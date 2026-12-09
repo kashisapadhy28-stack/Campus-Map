@@ -1,0 +1,487 @@
+{
+  "version": 1,
+  "buildingId": "main-academic",
+  "source": "Walkable network derived only from the pedestrian-path centerlines and internal road loop already drawn in the approved public/campus-map.svg, plus the entrance and floor information in buildings.json and indoor.json. No new coordinates, shortcuts or building pass-throughs were added.",
+  "map": {
+    "viewBox": "0 0 1600 1000",
+    "orientation": "north-up",
+    "scale": "not-to-scale"
+  },
+  "placeNodes": {
+    "main-gate": ["main-gate"],
+    "main-academic": ["academic-north", "academic-south"],
+    "padmabhushan": ["padmabhushan-entrance"],
+    "sports-complex": ["sports-entrance"],
+    "turf": ["turf-south"],
+    "parking-west": ["west-parking"],
+    "parking-south": ["south-parking"]
+  },
+  "nodes": [
+    {
+      "id": "service-road",
+      "x": 700,
+      "y": 176,
+      "kind": "approach",
+      "label": "Service road crossing",
+      "note": "Crosswalk and gate driveway drawn on the approved outdoor map."
+    },
+    {
+      "id": "main-gate",
+      "x": 700,
+      "y": 240,
+      "kind": "gate",
+      "label": "Main Gate",
+      "placeId": "main-gate"
+    },
+    {
+      "id": "academic-north",
+      "x": 700,
+      "y": 300,
+      "kind": "building-entrance",
+      "label": "North entrance",
+      "buildingId": "main-academic",
+      "note": "Canopy and steps at the north face of the main academic block."
+    },
+    {
+      "id": "academic-south",
+      "x": 700,
+      "y": 560,
+      "kind": "building-entrance",
+      "label": "South entrance",
+      "buildingId": "main-academic",
+      "note": "Steps onto the central campus green."
+    },
+    {
+      "id": "green-axis",
+      "x": 700,
+      "y": 600,
+      "kind": "junction",
+      "label": "Central green junction"
+    },
+    {
+      "id": "green-lawn",
+      "x": 700,
+      "y": 614,
+      "kind": "junction",
+      "label": "Central green walkway"
+    },
+    {
+      "id": "lawn-west",
+      "x": 430,
+      "y": 614,
+      "kind": "junction",
+      "label": "West end of the central green walkway"
+    },
+    {
+      "id": "lawn-padmabhushan",
+      "x": 620,
+      "y": 614,
+      "kind": "junction",
+      "label": "Padmabhushan turn-off"
+    },
+    {
+      "id": "lawn-sports",
+      "x": 1100,
+      "y": 614,
+      "kind": "junction",
+      "label": "Sports complex turn-off"
+    },
+    {
+      "id": "lawn-east",
+      "x": 1160,
+      "y": 614,
+      "kind": "junction",
+      "label": "East end of the central green walkway"
+    },
+    {
+      "id": "padmabhushan-entrance",
+      "x": 628,
+      "y": 620,
+      "kind": "building-entrance",
+      "label": "North entrance",
+      "buildingId": "padmabhushan",
+      "note": "Canopy and steps at the north face of the Padmabhushan building."
+    },
+    {
+      "id": "sports-entrance",
+      "x": 1120,
+      "y": 620,
+      "kind": "building-entrance",
+      "label": "North entrance",
+      "buildingId": "sports-complex",
+      "note": "Canopy and steps at the north face of the sports complex."
+    },
+    {
+      "id": "turf-south",
+      "x": 830,
+      "y": 850,
+      "kind": "landmark",
+      "label": "Turf south walkway",
+      "placeId": "turf"
+    },
+    {
+      "id": "turf-sw",
+      "x": 760,
+      "y": 850,
+      "kind": "junction",
+      "label": "Turf south-west corner"
+    },
+    {
+      "id": "turf-nw",
+      "x": 760,
+      "y": 655,
+      "kind": "junction",
+      "label": "Turf north-west corner"
+    },
+    {
+      "id": "turf-ne",
+      "x": 1048,
+      "y": 655,
+      "kind": "junction",
+      "label": "Turf north-east corner"
+    },
+    {
+      "id": "turf-se",
+      "x": 1048,
+      "y": 850,
+      "kind": "junction",
+      "label": "Turf south-east corner"
+    },
+    {
+      "id": "loop-parking",
+      "x": 830,
+      "y": 890,
+      "kind": "junction",
+      "label": "Campus loop at south parking"
+    },
+    {
+      "id": "south-parking",
+      "x": 830,
+      "y": 908,
+      "kind": "parking",
+      "label": "South Parking",
+      "placeId": "parking-south"
+    },
+    {
+      "id": "loop-gate",
+      "x": 700,
+      "y": 245,
+      "kind": "junction",
+      "label": "Campus loop at the main gate"
+    },
+    {
+      "id": "loop-tl",
+      "x": 375,
+      "y": 245,
+      "kind": "junction",
+      "label": "Campus loop north-west corner"
+    },
+    {
+      "id": "loop-tr",
+      "x": 1225,
+      "y": 245,
+      "kind": "junction",
+      "label": "Campus loop north-east corner"
+    },
+    {
+      "id": "loop-br",
+      "x": 1225,
+      "y": 890,
+      "kind": "junction",
+      "label": "Campus loop south-east corner"
+    },
+    {
+      "id": "loop-bl",
+      "x": 375,
+      "y": 890,
+      "kind": "junction",
+      "label": "Campus loop south-west corner"
+    },
+    {
+      "id": "loop-west",
+      "x": 375,
+      "y": 400,
+      "kind": "junction",
+      "label": "Campus loop on the west side"
+    },
+    {
+      "id": "west-parking",
+      "x": 430,
+      "y": 400,
+      "kind": "parking",
+      "label": "West Parking",
+      "placeId": "parking-west",
+      "note": "Access from the campus loop is recorded in buildings.json but the connector is not drawn on the map."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-service-gate",
+      "from": "service-road",
+      "to": "main-gate",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the main gate driveway"
+    },
+    {
+      "id": "e-gate-academic-north",
+      "from": "main-gate",
+      "to": "academic-north",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the main gate walkway"
+    },
+    {
+      "id": "e-gate-loop",
+      "from": "main-gate",
+      "to": "loop-gate",
+      "kind": "connector",
+      "confidence": "verified",
+      "label": "the gate approach"
+    },
+    {
+      "id": "e-academic-south-green",
+      "from": "academic-south",
+      "to": "green-axis",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the south entrance steps"
+    },
+    {
+      "id": "e-green-link",
+      "from": "green-axis",
+      "to": "green-lawn",
+      "kind": "connector",
+      "confidence": "verified",
+      "label": "the central green link"
+    },
+    {
+      "id": "e-lawn-central-west",
+      "from": "green-lawn",
+      "to": "lawn-padmabhushan",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the central green walkway"
+    },
+    {
+      "id": "e-lawn-west",
+      "from": "lawn-padmabhushan",
+      "to": "lawn-west",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the central green walkway"
+    },
+    {
+      "id": "e-lawn-central-east",
+      "from": "green-lawn",
+      "to": "lawn-sports",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the central green walkway"
+    },
+    {
+      "id": "e-lawn-east",
+      "from": "lawn-sports",
+      "to": "lawn-east",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the central green walkway"
+    },
+    {
+      "id": "e-padmabhushan-entrance",
+      "from": "lawn-padmabhushan",
+      "to": "padmabhushan-entrance",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the Padmabhushan entrance path",
+      "points": [[620, 614], [620, 620], [628, 620]]
+    },
+    {
+      "id": "e-sports-entrance",
+      "from": "lawn-sports",
+      "to": "sports-entrance",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the sports complex entrance path",
+      "points": [[1100, 614], [1100, 620], [1120, 620]]
+    },
+    {
+      "id": "e-turf-south-west",
+      "from": "turf-south",
+      "to": "turf-sw",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the turf perimeter walkway"
+    },
+    {
+      "id": "e-turf-west-north",
+      "from": "turf-sw",
+      "to": "turf-nw",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the turf perimeter walkway"
+    },
+    {
+      "id": "e-turf-north-east",
+      "from": "turf-nw",
+      "to": "turf-ne",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the turf perimeter walkway"
+    },
+    {
+      "id": "e-turf-east-south",
+      "from": "turf-ne",
+      "to": "turf-se",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the turf perimeter walkway"
+    },
+    {
+      "id": "e-turf-se-south",
+      "from": "turf-se",
+      "to": "turf-south",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the turf perimeter walkway"
+    },
+    {
+      "id": "e-turf-loop-parking",
+      "from": "turf-south",
+      "to": "loop-parking",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the south parking footpath"
+    },
+    {
+      "id": "e-loop-parking-south",
+      "from": "loop-parking",
+      "to": "south-parking",
+      "kind": "footpath",
+      "confidence": "verified",
+      "label": "the south parking footpath"
+    },
+    {
+      "id": "e-loop-gate-tl",
+      "from": "loop-gate",
+      "to": "loop-tl",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-loop-gate-tr",
+      "from": "loop-gate",
+      "to": "loop-tr",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-loop-tr-br",
+      "from": "loop-tr",
+      "to": "loop-br",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-loop-br-parking",
+      "from": "loop-br",
+      "to": "loop-parking",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-loop-parking-bl",
+      "from": "loop-parking",
+      "to": "loop-bl",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-loop-bl-west",
+      "from": "loop-bl",
+      "to": "loop-west",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-loop-west-tl",
+      "from": "loop-west",
+      "to": "loop-tl",
+      "kind": "road",
+      "confidence": "indicative",
+      "label": "the internal campus loop road",
+      "note": "Internal road drawn on the approved map; pedestrian use and footway position are not verified."
+    },
+    {
+      "id": "e-west-parking",
+      "from": "loop-west",
+      "to": "west-parking",
+      "kind": "connector",
+      "confidence": "indicative",
+      "label": "the west parking access",
+      "note": "buildings.json records access from the campus loop road, but the 55 px connector is not drawn on the map."
+    }
+  ],
+  "indoor": {
+    "status": "unavailable",
+    "reason": "The AICTE floor scans show circulation areas, but no verified corridor centerlines, door positions, staircase/lift locations or floor-served transitions have been recorded. Room pins are label anchors, not walkable positions, so the planner does not draw an indoor route.",
+    "missing": [
+      "Verified corridor centerlines for each floor",
+      "Door positions connecting rooms to corridors",
+      "Staircase and lift positions and the floors each serves",
+      "Indoor entrance nodes for the north and south entrances",
+      "Accessible-route and lift information"
+    ],
+    "floorTransitions": []
+  },
+  "verification": [
+    {
+      "id": "south-campus-link",
+      "label": "No drawn walkable link from the main gate to the southern campus",
+      "detail": "The approved map draws the central green walkway, the Padmabhushan and sports branches, the turf loop and the campus loop road, but it does not draw a connecting footpath between the gate/north side and the central green. Routes that would need that missing link are not generated.",
+      "affects": ["main-gate", "padmabhushan", "sports-complex", "turf", "parking-south", "academic-south"]
+    },
+    {
+      "id": "loop-pedestrian-use",
+      "label": "Campus loop is a road, not a verified footpath",
+      "detail": "The internal loop road is only used when “include indicative segments” is enabled. Confirm footway position, crossings and vehicle restrictions on site before treating it as a pedestrian route.",
+      "affects": ["parking-west", "turf", "parking-south", "main-gate"]
+    },
+    {
+      "id": "academic-entrances",
+      "label": "Main academic north and south entrance positions",
+      "detail": "Both canopies and steps are traced from the supplied satellite image. Confirm which entrance is open, step-free or accessible, and whether the south entrance connects to the central green walkway.",
+      "affects": ["main-academic"]
+    },
+    {
+      "id": "indoor-corridor-graph",
+      "label": "Indoor corridor, door and floor-transition graph",
+      "detail": "No indoor route can be drawn until corridors, doors, staircases and lifts are recorded as connected nodes on each floor. The routing engine already supports indoor edges in navigation.json.",
+      "affects": ["main-academic"]
+    },
+    {
+      "id": "west-parking-access",
+      "label": "West parking access link",
+      "detail": "buildings.json records access from the campus loop road, but the short connector to the parking area is not drawn. It is marked indicative and is only used when unverified segments are enabled.",
+      "affects": ["parking-west"]
+    },
+    {
+      "id": "map-scale",
+      "label": "Walking distance and time are not calculated",
+      "detail": "The outdoor map is explicitly not to scale, so the planner reports route steps and segment confidence only. It does not invent metres or walking times.",
+      "affects": ["main-gate", "main-academic", "padmabhushan", "sports-complex", "turf", "parking-west", "parking-south"]
+    }
+  ]
+}
