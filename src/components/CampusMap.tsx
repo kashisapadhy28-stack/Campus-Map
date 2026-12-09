@@ -1,0 +1,505 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CampusPlace, PlannedRoute, ViewBox } from '../types'
+import { publicUrl } from '../hooks/useCampusData'
+import { Icon } from './Icon'
+
+const MAP_W = 1600
+const MAP_H = 1000
+const INITIAL_VIEW: ViewBox = { x: 0, y: 0, w: MAP_W, h: MAP_H }
+const MIN_W = 190
+const MAX_W = 2100
+const MIN_FIT_W = 520
+const PAN_MARGIN = 140
+const FIT_PADDING = 90
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+function clampView(box: ViewBox): ViewBox {
+  const w = clamp(box.w, MIN_W, MAX_W)
+  const h = clamp(box.h, MIN_W, MAX_W)
+  const minX = -PAN_MARGIN
+  const maxX = MAP_W + PAN_MARGIN - w
+  const minY = -PAN_MARGIN
+  const maxY = MAP_H + PAN_MARGIN - h
+  return {
+    x: maxX < minX ? (MAP_W - w) / 2 : clamp(box.x, minX, maxX),
+    y: maxY < minY ? (MAP_H - h) / 2 : clamp(box.y, minY, maxY),
+    w,
+    h,
+  }
+}
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+interface CampusMapProps {
+  places: CampusPlace[]
+  selectedId: string | null
+  onSelect: (id: string) => void
+  zoomNonce?: number
+  route?: PlannedRoute | null
+}
+
+export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route = null }: CampusMapProps) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEW)
+  const viewBoxRef = useRef(viewBox)
+  const [markup, setMarkup] = useState('')
+  const [mapLoading, setMapLoading] = useState(true)
+  const [mapError, setMapError] = useState<string | null>(null)
+  const [mapAttempt, setMapAttempt] = useState(0)
+  const [panning, setPanning] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
+  const animationRef = useRef(0)
+  const hoverFrameRef = useRef(0)
+  const didDragRef = useRef(false)
+  const panRef = useRef<{
+    pointerId: number
+    startBox: ViewBox
+    startSvg: { x: number; y: number }
+    startClient: { x: number; y: number }
+    inverse: DOMMatrix
+    moved: boolean
+  } | null>(null)
+
+  useEffect(() => {
+    viewBoxRef.current = viewBox
+  }, [viewBox])
+
+  useEffect(() => {
+    let active = true
+    setMapLoading(true)
+    setMapError(null)
+    fetch(publicUrl('campus-map.svg'))
+      .then((response) => {
+        if (!response.ok) throw new Error(`campus-map.svg failed (${response.status})`)
+        return response.text()
+      })
+      .then((text) => {
+        if (!active) return
+        const inner = text
+          .replace(/<\?xml[\s\S]*?\?>/i, '')
+          .replace(/<!--[\s\S]*?-->/g, '')
+          .replace(/^[\s\S]*?<svg[^>]*>/i, '')
+          .replace(/<\/svg>\s*$/i, '')
+        setMarkup(inner)
+        setMapLoading(false)
+      })
+      .catch((reason: unknown) => {
+        if (!active) return
+        setMapError(reason instanceof Error ? reason.message : 'Unable to load the campus map')
+        setMapLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [mapAttempt])
+
+  const toSvgPoint = useCallback((clientX: number, clientY: number, inverse?: DOMMatrix) => {
+    const svg = svgRef.current
+    if (!svg) return { x: 0, y: 0 }
+    const matrix = inverse ?? svg.getScreenCTM()?.inverse()
+    if (!matrix) return { x: 0, y: 0 }
+    const point = svg.createSVGPoint()
+    point.x = clientX
+    point.y = clientY
+    const transformed = point.matrixTransform(matrix)
+    return { x: transformed.x, y: transformed.y }
+  }, [])
+
+  const animateTo = useCallback((target: ViewBox, duration = 520) => {
+    cancelAnimationFrame(animationRef.current)
+    const from = viewBoxRef.current
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration)
+      const k = easeInOutCubic(t)
+      const next: ViewBox = {
+        x: from.x + (target.x - from.x) * k,
+        y: from.y + (target.y - from.y) * k,
+        w: from.w + (target.w - from.w) * k,
+        h: from.h + (target.h - from.h) * k,
+      }
+      viewBoxRef.current = next
+      setViewBox(next)
+      if (t < 1) animationRef.current = requestAnimationFrame(step)
+    }
+    animationRef.current = requestAnimationFrame(step)
+  }, [])
+
+  const fitToPlace = useCallback(
+    (id: string, duration = 560) => {
+      const svg = svgRef.current
+      if (!svg) return
+      const element = svg.querySelector<SVGGraphicsElement>(
+        `[data-building-id="${CSS.escape(id)}"]`,
+      )
+      if (!element) return
+      let bbox: DOMRect
+      try {
+        bbox = element.getBBox()
+      } catch {
+        return
+      }
+      if (!bbox.width || !bbox.height) return
+
+      let targetW = bbox.width + FIT_PADDING * 2
+      let targetH = bbox.height + FIT_PADDING * 2
+      const rect = svg.getBoundingClientRect()
+      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
+      if (targetW / targetH < aspect) targetW = targetH * aspect
+      else targetH = targetW / aspect
+      if (targetW < MIN_FIT_W) {
+        targetW = MIN_FIT_W
+        targetH = targetW / aspect
+      }
+      const cx = bbox.x + bbox.width / 2
+      const cy = bbox.y + bbox.height / 2
+      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
+    },
+    [animateTo],
+  )
+
+  useEffect(() => {
+    if (!selectedId) return
+    fitToPlace(selectedId)
+  }, [selectedId, fitToPlace, markup])
+
+  const fitToRoute = useCallback(
+    (points: [number, number][], duration = 620) => {
+      if (points.length === 0) return
+      const svg = svgRef.current
+      if (!svg) return
+      const xs = points.map((point) => point[0])
+      const ys = points.map((point) => point[1])
+      const minX = Math.min(...xs)
+      const maxX = Math.max(...xs)
+      const minY = Math.min(...ys)
+      const maxY = Math.max(...ys)
+      let targetW = maxX - minX + FIT_PADDING * 2
+      let targetH = maxY - minY + FIT_PADDING * 2
+      const rect = svg.getBoundingClientRect()
+      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
+      if (targetW / targetH < aspect) targetW = targetH * aspect
+      else targetH = targetW / aspect
+      if (targetW < MIN_FIT_W) {
+        targetW = MIN_FIT_W
+        targetH = targetW / aspect
+      }
+      const cx = (minX + maxX) / 2
+      const cy = (minY + maxY) / 2
+      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
+    },
+    [animateTo],
+  )
+
+  useEffect(() => {
+    if (!route) return
+    fitToRoute(route.points)
+    // The route key changes only when the planned path changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.key, fitToRoute])
+
+  useEffect(() => {
+    if (!selectedId || zoomNonce === 0) return
+    fitToPlace(selectedId, 420)
+  }, [zoomNonce, selectedId, fitToPlace])
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    svg.querySelectorAll<SVGElement>('[data-building-id]').forEach((element) => {
+      element.classList.toggle(
+        'is-selected',
+        element.getAttribute('data-building-id') === selectedId,
+      )
+    })
+  }, [selectedId, markup])
+
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const current = viewBoxRef.current
+      const cursor = toSvgPoint(event.clientX, event.clientY)
+      const factor = event.deltaY > 0 ? 1.14 : 0.88
+      const nextW = clamp(current.w * factor, MIN_W, MAX_W)
+      const scale = nextW / current.w
+      const next = clampView({
+        x: cursor.x - (cursor.x - current.x) * scale,
+        y: cursor.y - (cursor.y - current.y) * scale,
+        w: nextW,
+        h: current.h * scale,
+      })
+      viewBoxRef.current = next
+      setViewBox(next)
+    }
+    svg.addEventListener('wheel', onWheel, { passive: false })
+    return () => svg.removeEventListener('wheel', onWheel)
+  }, [toSvgPoint])
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      cancelAnimationFrame(animationRef.current)
+      cancelAnimationFrame(hoverFrameRef.current)
+    }
+  }, [])
+
+  const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0) return
+    const svg = svgRef.current
+    if (!svg) return
+    const inverse = svg.getScreenCTM()?.inverse()
+    if (!inverse) return
+    const startSvg = toSvgPoint(event.clientX, event.clientY, inverse)
+    svg.setPointerCapture(event.pointerId)
+    panRef.current = {
+      pointerId: event.pointerId,
+      startBox: viewBoxRef.current,
+      startSvg,
+      startClient: { x: event.clientX, y: event.clientY },
+      inverse,
+      moved: false,
+    }
+    didDragRef.current = false
+    setPanning(true)
+    setHover(null)
+  }
+
+  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const pan = panRef.current
+    if (pan && pan.pointerId === event.pointerId) {
+      const current = toSvgPoint(event.clientX, event.clientY, pan.inverse)
+      const dx = pan.startSvg.x - current.x
+      const dy = pan.startSvg.y - current.y
+      if (
+        Math.abs(event.clientX - pan.startClient.x) > 4 ||
+        Math.abs(event.clientY - pan.startClient.y) > 4
+      ) {
+        pan.moved = true
+        didDragRef.current = true
+      }
+      const next = clampView({
+        x: pan.startBox.x + dx,
+        y: pan.startBox.y + dy,
+        w: pan.startBox.w,
+        h: pan.startBox.h,
+      })
+      viewBoxRef.current = next
+      setViewBox(next)
+      return
+    }
+
+    const target = event.target as Element
+    const element = target.closest('[data-building-id]')
+    if (!element) {
+      if (hover) setHover(null)
+      return
+    }
+    const id = element.getAttribute('data-building-id')
+    if (!id) return
+    cancelAnimationFrame(hoverFrameRef.current)
+    const { clientX, clientY } = event
+    hoverFrameRef.current = requestAnimationFrame(() => setHover({ id, x: clientX, y: clientY }))
+  }
+
+  const endPan = (event: React.PointerEvent<SVGSVGElement>) => {
+    const pan = panRef.current
+    if (pan && pan.pointerId === event.pointerId) {
+      try {
+        svgRef.current?.releasePointerCapture(event.pointerId)
+      } catch {
+        /* ignore */
+      }
+      panRef.current = null
+      setPanning(false)
+    }
+  }
+
+  const handleClick = (event: React.MouseEvent<SVGSVGElement>) => {
+    if (didDragRef.current) {
+      didDragRef.current = false
+      return
+    }
+    // Pointer capture retargets the click to the <svg>; fall back to hit-testing
+    // the release position so marker clicks keep working for real pointers.
+    const direct = (event.target as Element).closest('[data-building-id]')
+    const underPointer = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest('[data-building-id]')
+    const element = direct ?? underPointer
+    const id = element?.getAttribute('data-building-id')
+    if (id) onSelect(id)
+  }
+
+  const handleKeyDown = (event: React.KeyboardEvent<SVGSVGElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    const element = (event.target as Element).closest('[data-building-id]')
+    const id = element?.getAttribute('data-building-id')
+    if (id) {
+      event.preventDefault()
+      onSelect(id)
+    }
+  }
+
+  const zoomBy = (factor: number) => {
+    const current = viewBoxRef.current
+    const nextW = clamp(current.w * factor, MIN_W, MAX_W)
+    const scale = nextW / current.w
+    const nextH = current.h * scale
+    animateTo(
+      clampView({
+        x: current.x + (current.w - nextW) / 2,
+        y: current.y + (current.h - nextH) / 2,
+        w: nextW,
+        h: nextH,
+      }),
+      260,
+    )
+  }
+
+  const resetView = () => {
+    setHover(null)
+    animateTo(INITIAL_VIEW, 480)
+  }
+
+  const toggleFullscreen = async () => {
+    const wrap = wrapRef.current
+    if (!wrap) return
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await wrap.requestFullscreen()
+    } catch {
+      /* fullscreen may be blocked */
+    }
+  }
+
+  const hoveredPlace = hover ? places.find((place) => place.id === hover.id) : null
+
+  return (
+    <div className={`map-wrap${panning ? ' is-panning' : ''}`} ref={wrapRef}>
+      <svg
+        ref={svgRef}
+        className={`campus-svg${selectedId ? ' has-selection' : ''}`}
+        viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+        preserveAspectRatio="xMidYMid meet"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onPointerLeave={(event) => {
+          if (!panRef.current) setHover(null)
+          endPan(event)
+        }}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        role="application"
+        aria-label={
+          route
+            ? `Interactive outdoor campus map with a route from ${route.startNode.label} to ${route.endNode.label}. Drag to pan, scroll to zoom, and select a building for details.`
+            : 'Interactive outdoor campus map. Drag to pan, scroll to zoom, and select a building for details.'
+        }
+      >
+        <g dangerouslySetInnerHTML={{ __html: markup }} />
+        {route && route.points.length > 1 && (
+          <g className="route-overlay" aria-hidden="true">
+            <polyline
+              className="route-line route-line__casing"
+              points={route.points.map((point) => point.join(',')).join(' ')}
+            />
+            <polyline
+              className={`route-line${route.verified ? ' route-line--verified' : ' route-line--partial'}`}
+              points={route.points.map((point) => point.join(',')).join(' ')}
+            />
+            <circle
+              className="route-marker route-marker--start"
+              cx={route.points[0][0]}
+              cy={route.points[0][1]}
+              r={8}
+            />
+            <circle
+              className="route-marker route-marker--end-halo"
+              cx={route.points[route.points.length - 1][0]}
+              cy={route.points[route.points.length - 1][1]}
+              r={17}
+            />
+            <circle
+              className="route-marker route-marker--end"
+              cx={route.points[route.points.length - 1][0]}
+              cy={route.points[route.points.length - 1][1]}
+              r={8}
+            />
+          </g>
+        )}
+      </svg>
+
+      {mapLoading && (
+        <div className="map-state" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <p>Loading the traced campus map…</p>
+        </div>
+      )}
+
+      {mapError && (
+        <div className="map-state map-state--error" role="alert">
+          <Icon name="warning" size={24} />
+          <p>{mapError}</p>
+          <button type="button" className="btn btn--small" onClick={() => setMapAttempt((value) => value + 1)}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {!mapLoading && !mapError && (
+        <>
+          <div className="map-controls" role="group" aria-label="Map zoom controls">
+            <button type="button" className="map-control" onClick={() => zoomBy(0.8)} aria-label="Zoom in" title="Zoom in">
+              <Icon name="plus" size={18} />
+            </button>
+            <button type="button" className="map-control" onClick={() => zoomBy(1.25)} aria-label="Zoom out" title="Zoom out">
+              <Icon name="minus" size={18} />
+            </button>
+            <button type="button" className="map-control" onClick={resetView} aria-label="Fit the whole campus" title="Fit campus">
+              <Icon name="reset" size={18} />
+            </button>
+            <button
+              type="button"
+              className="map-control"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+            >
+              <Icon name="expand" size={17} />
+            </button>
+          </div>
+
+          {!selectedId && (
+            <div className="map-hint" aria-hidden="true">
+              <Icon name="locate" size={14} />
+              <span>Drag to pan · Scroll or use ± to zoom</span>
+            </div>
+          )}
+        </>
+      )}
+
+      {hoveredPlace && (
+        <div
+          className="map-tooltip"
+          style={{ left: hover!.x + 16, top: hover!.y + 16 }}
+          role="tooltip"
+        >
+          <span className="map-tooltip__abbr">{hoveredPlace.abbr}</span>
+          <span className="map-tooltip__name">{hoveredPlace.shortName}</span>
+        </div>
+      )}
+    </div>
+  )
+}
