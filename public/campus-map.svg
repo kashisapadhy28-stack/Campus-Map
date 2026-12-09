@@ -1,0 +1,503 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="map-title map-desc">
+  <title id="map-title">Vasantdada Patil Pratishthan's College of Engineering and Visual Arts — outdoor campus map</title>
+  <desc id="map-desc">A stylised top-down illustrated campus map traced from the supplied satellite screenshot. Yellow academic buildings, grey roads, beige pedestrian paths, green landscaping, a sports turf and parking areas.</desc>
+
+  <defs>
+    <filter id="bldg-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#6b4a1f" flood-opacity="0.22"/>
+    </filter>
+    <filter id="soft-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#36503a" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="brand-roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8ca6d"/>
+      <stop offset="1" stop-color="#f0b64c"/>
+    </linearGradient>
+    <pattern id="lawn-dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="8" r="1.4" fill="#c4daa5"/>
+      <circle cx="19" cy="19" r="1.1" fill="#c4daa5"/>
+    </pattern>
+  </defs>
+
+  <style>
+    .building, .place { cursor: pointer; }
+    .building .footprint, .place .footprint {
+      fill: url(#brand-roof);
+      stroke: #d9822b;
+      stroke-width: 2.6;
+      filter: url(#bldg-shadow);
+      transition: fill .18s ease, stroke .18s ease;
+    }
+    .building:hover .footprint, .place:hover .footprint { fill: #fbcf78; }
+    .building:focus, .place:focus { outline: none; }
+    .building:focus-visible .footprint, .place:focus-visible .footprint {
+      stroke: #245c43; stroke-width: 5;
+    }
+    .building.is-selected .footprint, .place.is-selected .footprint {
+      fill: #ffd37e;
+      stroke: #e05d00;
+      stroke-width: 6;
+      animation: selectedPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes selectedPulse {
+      0%, 100% { filter: drop-shadow(0 0 5px rgba(224,93,0,.5)) drop-shadow(0 6px 7px rgba(107,74,31,.22)); }
+      50% { filter: drop-shadow(0 0 18px rgba(224,93,0,.95)) drop-shadow(0 6px 7px rgba(107,74,31,.22)); }
+    }
+    .place.turf .footprint { fill: #7fbd5f; stroke: #4f8f3f; }
+    .place.turf:hover .footprint { fill: #8ccb6b; }
+    .place.turf.is-selected .footprint { fill: #97d678; stroke: #e05d00; }
+    .turf-line { fill: none; stroke: #f4f8ea; stroke-width: 1.8; opacity: .9; }
+    .turf-track { fill: none; stroke: #c96a4a; stroke-width: 12; }
+    .turf-inner { fill: #8cc96a; stroke: #e5f1da; stroke-width: 2; }
+    .building text, .place text, .map-label, .road-label, .context-label { pointer-events: none; }
+    .map-label { font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif; fill: #2c392f; paint-order: stroke; stroke: #fffaf0; stroke-width: 4px; stroke-linejoin: round; }
+    .label-eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 2.2px; fill: #8a6a2f; stroke-width: 3px; }
+    .label-main { font-size: 21px; font-weight: 800; letter-spacing: -0.3px; }
+    .label-sub { font-size: 13px; font-weight: 700; }
+    .label-small { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; }
+    .label-turf { font-size: 12px; font-weight: 800; letter-spacing: 1.6px; fill: #f7fbf2; stroke: #35652c; stroke-width: 4px; }
+    .road-label { font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif; paint-order: stroke; }
+    .highway-label { fill: #f5efdf; font-size: 17px; font-weight: 700; letter-spacing: 4.5px; stroke: #6f777d; stroke-width: 3px; }
+    .street-label { fill: #3f4a44; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; stroke: #f3eddd; stroke-width: 3px; }
+    .context-label { font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif; fill: #66736a; font-size: 11px; font-weight: 700; letter-spacing: .5px; paint-order: stroke; stroke: #f1ede2; stroke-width: 3px; }
+    .lane-line { stroke: #f2ead8; stroke-width: 2.5; stroke-dasharray: 42 30; opacity: .85; }
+    .lane-line.thin { stroke-width: 1.6; stroke-dasharray: 18 16; opacity: .65; }
+    .lane-edge { stroke: #e7dfcd; stroke-width: 1.4; opacity: .55; }
+    .roof-line { fill: none; stroke: #d08a30; stroke-width: 1.5; opacity: .55; }
+    .skylight { fill: #dfeef2; stroke: #a9c1c9; stroke-width: 1.6; }
+    .skylight-line { stroke: #b9d0d7; stroke-width: 1.1; }
+    .ac-unit { fill: #d7dde0; stroke: #98a4ab; stroke-width: 1.2; }
+    .canopy { fill: #eadbb9; stroke: #c9b183; stroke-width: 1.6; }
+    .steps { fill: #d9c8a3; stroke: #bda77e; stroke-width: 1.2; }
+    .tree-canopy { stroke: #4b833c; stroke-width: 2; }
+    .tree-highlight { opacity: .7; }
+    .path-outline { fill: none; stroke: #d8c39a; stroke-width: 19; stroke-linecap: round; stroke-linejoin: round; }
+    .path-fill { fill: none; stroke: #f1e3c3; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+    .path-dash { fill: none; stroke: #cdb78d; stroke-width: 1.6; stroke-dasharray: 8 10; opacity: .7; }
+    .parking-base { fill: #c3c9ce; stroke: #8f9aa1; stroke-width: 2; }
+    .parking-line { stroke: #f8f5ec; stroke-width: 2; opacity: .95; }
+    .car-body { stroke: #6e7a80; stroke-width: 1; }
+    .context-building { fill: #d2cec4; stroke: #a8a398; stroke-width: 2; }
+    .context-building-2 { fill: #ddd8cb; stroke: #b3ada0; stroke-width: 1.5; }
+    .fence { fill: none; stroke: #a9c18f; stroke-width: 2.4; stroke-dasharray: 10 7; opacity: .95; }
+    .water { fill: #b8d8dd; stroke: #92bcc4; stroke-width: 1.5; }
+  </style>
+
+  <!-- BASE LAND -->
+  <rect x="0" y="0" width="1600" height="1000" fill="#eef2e4"/>
+
+  <!-- SURROUNDING LAND PATCHES -->
+  <rect x="0" y="176" width="320" height="824" fill="#e8efdd"/>
+  <rect x="1430" y="0" width="170" height="1000" fill="#e8efdd"/>
+  <rect x="0" y="0" width="1600" height="20" fill="#e3ebd7"/>
+
+  <!-- WEST RESIDENTIAL CONTEXT -->
+  <g id="context-west">
+    <rect x="38" y="214" width="112" height="82" rx="4" class="context-building-2"/>
+    <rect x="166" y="214" width="106" height="82" rx="4" class="context-building-2"/>
+    <rect x="38" y="318" width="112" height="88" rx="4" class="context-building-2"/>
+    <rect x="166" y="318" width="106" height="88" rx="4" class="context-building-2"/>
+    <rect x="38" y="432" width="112" height="76" rx="4" class="context-building-2"/>
+    <rect x="166" y="432" width="106" height="76" rx="4" class="context-building-2"/>
+    <rect x="38" y="532" width="112" height="88" rx="4" class="context-building-2"/>
+    <rect x="166" y="532" width="106" height="88" rx="4" class="context-building-2"/>
+    <rect x="38" y="650" width="112" height="82" rx="4" class="context-building-2"/>
+    <rect x="166" y="650" width="106" height="82" rx="4" class="context-building-2"/>
+    <rect x="38" y="758" width="112" height="92" rx="4" class="context-building-2"/>
+    <rect x="166" y="758" width="106" height="92" rx="4" class="context-building-2"/>
+    <g class="context-label">
+      <text x="156" y="306" text-anchor="middle">EVERARD NAGAR</text>
+      <text x="156" y="420" text-anchor="middle">RAHUL NAGAR</text>
+      <text x="156" y="626" text-anchor="middle">CHUNABHATTI</text>
+    </g>
+  </g>
+
+  <!-- EAST CONTEXT LANDMARKS -->
+  <g id="context-east">
+    <rect x="1454" y="118" width="128" height="112" rx="5" class="context-building"/>
+    <rect x="1470" y="136" width="42" height="28" rx="3" fill="#b9b4a8"/>
+    <rect x="1524" y="136" width="42" height="28" rx="3" fill="#b9b4a8"/>
+    <rect x="1470" y="176" width="96" height="34" rx="3" fill="#b9b4a8"/>
+    <text x="1518" y="252" text-anchor="middle" class="context-label">RAUNAK CENTRUM</text>
+
+    <rect x="1454" y="610" width="118" height="96" rx="5" class="context-building"/>
+    <rect x="1470" y="626" width="34" height="26" rx="3" fill="#b9b4a8"/>
+    <rect x="1514" y="626" width="42" height="26" rx="3" fill="#b9b4a8"/>
+    <text x="1513" y="726" text-anchor="middle" class="context-label">AMOL DEULKAR</text>
+    <text x="1513" y="740" text-anchor="middle" class="context-label">GYMNASIUM</text>
+  </g>
+
+  <!-- EXPRESSWAY AND SERVICE ROAD -->
+  <g id="expressway">
+    <rect x="-20" y="18" width="1640" height="90" fill="#8c949b"/>
+    <path d="M -20 50 H 1620" class="lane-line"/>
+    <path d="M -20 76 H 1620" class="lane-line"/>
+    <path d="M -20 104 H 1620" class="lane-edge"/>
+    <rect x="-20" y="112" width="1640" height="11" fill="#e9dfc9"/>
+    <rect x="-20" y="126" width="1640" height="40" fill="#b1b8bd"/>
+    <path d="M -20 146 H 1620" class="lane-line thin"/>
+    <rect x="-20" y="166" width="1640" height="12" fill="#e9dfc9"/>
+    <text x="520" y="74" class="road-label highway-label">EASTERN EXPRESS HIGHWAY</text>
+    <text x="470" y="151" class="road-label street-label">CHUNABHATTI SERVICE ROAD</text>
+  </g>
+
+  <!-- SION-CHUNABHATTI ROAD -->
+  <g id="east-road">
+    <rect x="1340" y="-20" width="72" height="1040" fill="#9aa2a8"/>
+    <rect x="1320" y="-20" width="20" height="1040" fill="#e9dfc9"/>
+    <rect x="1412" y="-20" width="20" height="1040" fill="#e9dfc9"/>
+    <path d="M 1376 -20 V 1020" class="lane-line"/>
+    <path d="M 1342 -20 V 1020" class="lane-edge"/>
+    <path d="M 1410 -20 V 1020" class="lane-edge"/>
+    <text x="1392" y="520" transform="rotate(-90 1392 520)" text-anchor="middle" class="road-label highway-label" style="font-size:14px;letter-spacing:2.4px;">SION – CHUNABHATTI ROAD</text>
+  </g>
+
+  <!-- WEST LOCAL ROAD -->
+  <g id="west-road">
+    <rect x="286" y="178" width="30" height="822" fill="#b1b8bd"/>
+    <rect x="278" y="178" width="8" height="822" fill="#e9dfc9"/>
+    <rect x="316" y="178" width="8" height="822" fill="#e9dfc9"/>
+    <path d="M 301 178 V 1000" class="lane-line thin"/>
+  </g>
+
+  <!-- CAMPUS GROUNDS -->
+  <path id="campus-grounds" d="M 320 230 L 1260 230 L 1310 320 L 1310 870 L 1180 960 L 420 960 L 320 880 Z" fill="#e5f0d2"/>
+  <path id="campus-grounds-texture" d="M 320 230 L 1260 230 L 1310 320 L 1310 870 L 1180 960 L 420 960 L 320 880 Z" fill="url(#lawn-dots)" opacity=".55"/>
+
+  <!-- INTERNAL CAMPUS ROAD LOOP -->
+  <g id="campus-loop">
+    <rect x="375" y="245" width="850" height="645" rx="26" fill="none" stroke="#7f888f" stroke-width="38"/>
+    <rect x="375" y="245" width="850" height="645" rx="26" fill="none" stroke="#aab1b7" stroke-width="32"/>
+    <rect x="392" y="262" width="816" height="611" rx="18" fill="none" stroke="#ecdfc3" stroke-width="6"/>
+    <rect x="358" y="228" width="884" height="679" rx="34" fill="none" stroke="#e2d5b8" stroke-width="4" opacity=".7"/>
+  </g>
+
+  <!-- GATE DRIVEWAY FROM SERVICE ROAD -->
+  <g id="gate-driveway">
+    <rect x="678" y="176" width="44" height="72" fill="#aab1b7"/>
+    <rect x="670" y="176" width="8" height="72" fill="#e9dfc9"/>
+    <rect x="722" y="176" width="8" height="72" fill="#e9dfc9"/>
+    <g id="crosswalk">
+      <rect x="682" y="132" width="8" height="34" fill="#f8f5ec" opacity=".9"/>
+      <rect x="696" y="132" width="8" height="34" fill="#f8f5ec" opacity=".9"/>
+      <rect x="710" y="132" width="8" height="34" fill="#f8f5ec" opacity=".9"/>
+    </g>
+  </g>
+
+  <!-- CAMPUS BOUNDARY -->
+  <path id="campus-boundary" d="M 320 230 L 1260 230 L 1310 320 L 1310 870 L 1180 960 L 420 960 L 320 880 Z" class="fence"/>
+
+  <!-- LANDSCAPE / LAWNS -->
+  <g id="landscape">
+    <rect x="430" y="552" width="730" height="68" rx="16" fill="#d3e7b4"/>
+    <rect x="560" y="266" width="450" height="26" rx="10" fill="#d3e7b4"/>
+    <rect x="1018" y="300" width="160" height="300" rx="14" fill="#d3e7b4"/>
+    <rect x="430" y="905" width="300" height="45" rx="12" fill="#d3e7b4"/>
+    <rect x="540" y="598" width="200" height="16" rx="8" fill="#d3e7b4"/>
+    <rect x="730" y="620" width="34" height="140" rx="10" fill="#d3e7b4"/>
+    <rect x="758" y="655" width="16" height="196" rx="6" fill="#d3e7b4"/>
+    <rect x="1044" y="655" width="14" height="196" rx="6" fill="#d3e7b4"/>
+
+    <!-- garden beds by the gate and main entrance -->
+    <g id="flower-beds">
+      <rect x="590" y="272" width="56" height="18" rx="9" fill="#cfe3ae" stroke="#b7d191" stroke-width="1.4"/>
+      <rect x="794" y="272" width="56" height="18" rx="9" fill="#cfe3ae" stroke="#b7d191" stroke-width="1.4"/>
+      <rect x="648" y="306" width="16" height="10" rx="5" fill="#cfe3ae"/>
+      <rect x="736" y="306" width="16" height="10" rx="5" fill="#cfe3ae"/>
+      <circle cx="600" cy="281" r="3" fill="#e88f8f"/>
+      <circle cx="611" cy="278" r="2.5" fill="#f2c85b"/>
+      <circle cx="622" cy="282" r="3" fill="#e88f8f"/>
+      <circle cx="633" cy="279" r="2.4" fill="#f2c85b"/>
+      <circle cx="804" cy="281" r="3" fill="#f2c85b"/>
+      <circle cx="815" cy="278" r="2.5" fill="#e88f8f"/>
+      <circle cx="826" cy="282" r="3" fill="#f2c85b"/>
+      <circle cx="837" cy="279" r="2.4" fill="#e88f8f"/>
+    </g>
+
+    <!-- low bushes -->
+    <g id="bushes" fill="#7fb86a" stroke="#5d994d" stroke-width="1.2">
+      <ellipse cx="586" cy="552" rx="16" ry="8"/>
+      <ellipse cx="612" cy="552" rx="12" ry="7"/>
+      <ellipse cx="1004" cy="552" rx="15" ry="8"/>
+      <ellipse cx="978" cy="552" rx="11" ry="6"/>
+      <ellipse cx="540" cy="612" rx="14" ry="7"/>
+      <ellipse cx="748" cy="612" rx="14" ry="7"/>
+      <ellipse cx="1040" cy="618" rx="12" ry="6"/>
+      <ellipse cx="1238" cy="500" rx="13" ry="7"/>
+      <ellipse cx="1238" cy="470" rx="10" ry="6"/>
+    </g>
+  </g>
+  <!-- PEDESTRIAN PATHS -->
+  <defs>
+    <path id="p-main-axis" d="M 700 300 V 600"/>
+    <path id="p-padmabhushan" d="M 700 600 H 620 V 620"/>
+    <path id="p-sports" d="M 700 600 H 1100 V 620"/>
+    <path id="p-turf-loop" d="M 760 655 H 1048 V 850 H 760 Z"/>
+    <path id="p-parking-south" d="M 830 850 V 902"/>
+    <path id="p-lawn-edge" d="M 430 614 H 1160"/>
+  </defs>
+  <g id="paths">
+    <use href="#p-main-axis" class="path-outline"/>
+    <use href="#p-main-axis" class="path-fill"/>
+    <use href="#p-padmabhushan" class="path-outline"/>
+    <use href="#p-padmabhushan" class="path-fill"/>
+    <use href="#p-sports" class="path-outline"/>
+    <use href="#p-sports" class="path-fill"/>
+    <use href="#p-turf-loop" class="path-outline"/>
+    <use href="#p-turf-loop" class="path-fill"/>
+    <use href="#p-parking-south" class="path-outline"/>
+    <use href="#p-parking-south" class="path-fill"/>
+    <use href="#p-lawn-edge" class="path-outline"/>
+    <use href="#p-lawn-edge" class="path-fill"/>
+    <use href="#p-turf-loop" class="path-dash"/>
+  </g>
+
+  <!-- GATE PLAZA -->
+  <rect x="650" y="240" width="100" height="60" rx="10" fill="#f1e3c3" stroke="#d8c39a" stroke-width="2"/>
+  <path d="M 660 262 H 740 M 660 280 H 740" stroke="#d8c39a" stroke-width="1.4" opacity=".55"/>
+  <!-- PARKING (positions indicative — verify on site) -->
+  <g id="parking-west" class="place" data-building-id="parking-west" tabindex="0" role="button" aria-label="West parking area — position indicative">
+    <rect x="430" y="330" width="130" height="170" rx="8" class="footprint parking-base"/>
+    <rect x="392" y="395" width="40" height="26" fill="#b6bdc2"/>
+    <g class="parking-line">
+      <path d="M 430 340 H 560 M 430 366 H 560 M 430 392 H 560 M 430 418 H 560 M 430 444 H 560 M 430 470 H 560 M 430 496 H 560"/>
+      <path d="M 485 340 V 500"/>
+      <path d="M 505 340 V 500"/>
+    </g>
+    <path d="M 495 344 V 496" stroke="#f8f5ec" stroke-width="1.4" stroke-dasharray="7 7" opacity=".8"/>
+    <g class="cars">
+      <g transform="translate(436 370)"><rect width="19" height="22" rx="4" fill="#c96a52" class="car-body"/><rect x="3" y="4" width="13" height="6" rx="2" fill="#e9f0f2"/></g>
+      <g transform="translate(436 422)"><rect width="19" height="22" rx="4" fill="#5b7fa6" class="car-body"/><rect x="3" y="4" width="13" height="6" rx="2" fill="#e9f0f2"/></g>
+      <g transform="translate(436 474)"><rect width="19" height="22" rx="4" fill="#e8e2d2" class="car-body"/><rect x="3" y="4" width="13" height="6" rx="2" fill="#b9d1d8"/></g>
+      <g transform="translate(512 396)"><rect width="19" height="22" rx="4" fill="#e2ae4a" class="car-body"/><rect x="3" y="4" width="13" height="6" rx="2" fill="#e9f0f2"/></g>
+      <g transform="translate(512 448)"><rect width="19" height="22" rx="4" fill="#7fa86a" class="car-body"/><rect x="3" y="4" width="13" height="6" rx="2" fill="#e9f0f2"/></g>
+    </g>
+    <g class="map-label">
+      <circle cx="448" cy="351" r="12" fill="#5b7fa6"/>
+      <text x="448" y="356" text-anchor="middle" fill="#ffffff" stroke="none" style="font-size:14px;font-weight:800;">P</text>
+      <text x="495" y="520" text-anchor="middle" class="label-small">WEST PARKING</text>
+    </g>
+  </g>
+
+  <g id="parking-south" class="place" data-building-id="parking-south" tabindex="0" role="button" aria-label="South parking area — position indicative">
+    <rect x="760" y="908" width="140" height="44" rx="7" class="footprint parking-base"/>
+    <rect x="828" y="890" width="24" height="18" fill="#b6bdc2"/>
+    <g class="parking-line">
+      <path d="M 770 908 V 952 M 794 908 V 952 M 818 908 V 952 M 842 908 V 952 M 866 908 V 952 M 890 908 V 952"/>
+    </g>
+    <g class="cars">
+      <g transform="translate(773 914)"><rect width="17" height="32" rx="4" fill="#d8d2c4" class="car-body"/><rect x="3" y="5" width="11" height="8" rx="2" fill="#b9d1d8"/></g>
+      <g transform="translate(797 914)"><rect width="17" height="32" rx="4" fill="#a5544d" class="car-body"/><rect x="3" y="5" width="11" height="8" rx="2" fill="#e9f0f2"/></g>
+      <g transform="translate(845 914)"><rect width="17" height="32" rx="4" fill="#5b7fa6" class="car-body"/><rect x="3" y="5" width="11" height="8" rx="2" fill="#e9f0f2"/></g>
+      <g transform="translate(869 914)"><rect width="17" height="32" rx="4" fill="#e2ae4a" class="car-body"/><rect x="3" y="5" width="11" height="8" rx="2" fill="#e9f0f2"/></g>
+    </g>
+    <g class="map-label">
+      <circle cx="772" cy="886" r="11" fill="#5b7fa6"/>
+      <text x="772" y="891" text-anchor="middle" fill="#ffffff" stroke="none" style="font-size:13px;font-weight:800;">P</text>
+      <text x="830" y="978" text-anchor="middle" class="label-small">SOUTH PARKING</text>
+    </g>
+  </g>
+  <!-- BUILDINGS -->
+  <g id="bldg-main-academic" class="building" data-building-id="main-academic" tabindex="0" role="button" aria-label="College of Engineering and Visual Arts — main academic block">
+    <path class="footprint" d="M 590 300 H 880 V 540 H 590 Z"/>
+    <path class="footprint" d="M 900 330 H 1000 V 470 H 900 Z"/>
+    <path class="footprint" d="M 880 380 H 900 V 420 H 880 Z"/>
+
+    <!-- roof details -->
+    <path class="roof-line" d="M 604 314 H 866 V 526 H 604 Z"/>
+    <rect class="skylight" x="630" y="342" width="90" height="64" rx="6"/>
+    <path class="skylight-line" d="M 660 342 V 406 M 690 342 V 406 M 630 364 H 720 M 630 386 H 720"/>
+    <path class="roof-line" d="M 912 342 H 988 V 458 H 912 Z"/>
+    <rect class="skylight" x="924" y="356" width="52" height="36" rx="5"/>
+    <path class="skylight-line" d="M 950 356 V 392"/>
+    <rect class="ac-unit" x="612" y="470" width="16" height="11" rx="2"/>
+    <rect class="ac-unit" x="612" y="488" width="16" height="11" rx="2"/>
+    <rect class="ac-unit" x="842" y="470" width="16" height="11" rx="2"/>
+    <rect class="ac-unit" x="842" y="488" width="16" height="11" rx="2"/>
+    <rect class="ac-unit" x="968" y="438" width="14" height="10" rx="2"/>
+
+    <!-- north entrance and south entrance canopies -->
+    <rect class="canopy" x="682" y="286" width="36" height="16" rx="4"/>
+    <rect class="steps" x="676" y="300" width="48" height="9" rx="2"/>
+    <rect class="canopy" x="682" y="540" width="36" height="15" rx="4"/>
+    <rect class="steps" x="676" y="555" width="48" height="9" rx="2"/>
+
+    <!-- label -->
+    <g class="map-label">
+      <rect x="642" y="386" width="306" height="78" rx="14" fill="#fffaf0" opacity=".93" stroke="#e7dcc6" stroke-width="1.5"/>
+      <text x="795" y="406" text-anchor="middle" class="label-eyebrow">MAIN ACADEMIC BLOCK · G+6</text>
+      <text x="795" y="430" text-anchor="middle" class="label-main">College of Engineering</text>
+      <text x="795" y="452" text-anchor="middle" class="label-main">&amp; Visual Arts</text>
+    </g>
+    <g class="map-label">
+      <rect x="602" y="312" width="48" height="18" rx="9" fill="#d9822b"/>
+      <text x="626" y="325" text-anchor="middle" fill="#fff8e8" stroke="none" style="font-size:9px;font-weight:800;letter-spacing:1px;">CEVA</text>
+    </g>
+  </g>
+
+  <g id="bldg-padmabhushan" class="building" data-building-id="padmabhushan" tabindex="0" role="button" aria-label="Padmabhushan Vasantdada Patil building — function to be confirmed">
+    <path class="footprint" d="M 560 620 H 720 V 700 H 660 V 760 H 560 Z"/>
+    <path class="roof-line" d="M 572 632 H 708 V 688 H 648 V 748 H 572 Z"/>
+    <rect class="skylight" x="588" y="646" width="42" height="30" rx="4"/>
+    <rect class="ac-unit" x="690" y="644" width="13" height="10" rx="2"/>
+    <rect class="canopy" x="610" y="606" width="36" height="14" rx="4"/>
+    <rect class="steps" x="604" y="620" width="48" height="8" rx="2"/>
+    <g class="map-label">
+      <rect x="568" y="646" width="144" height="50" rx="11" fill="#fffaf0" opacity=".93" stroke="#e7dcc6" stroke-width="1.4"/>
+      <text x="640" y="665" text-anchor="middle" class="label-sub" style="font-size:12px;">Padmabhushan</text>
+      <text x="640" y="682" text-anchor="middle" class="label-sub" style="font-size:11px;">Vasantdada Patil Bldg.</text>
+    </g>
+  </g>
+
+  <g id="bldg-sports-complex" class="building" data-building-id="sports-complex" tabindex="0" role="button" aria-label="Sports complex and gymnasium — name to be confirmed">
+    <rect class="footprint" x="1060" y="620" width="120" height="120" rx="8"/>
+    <path class="roof-line" d="M 1074 634 H 1166 V 726 H 1074 Z"/>
+    <rect class="skylight" x="1080" y="644" width="80" height="72" rx="6"/>
+    <path class="skylight-line" d="M 1120 644 V 716 M 1080 680 H 1160"/>
+    <rect class="ac-unit" x="1170" y="628" width="8" height="14" rx="2"/>
+    <rect class="ac-unit" x="1060" y="730" width="14" height="8" rx="2"/>
+    <rect class="canopy" x="1102" y="606" width="36" height="14" rx="4"/>
+    <rect class="steps" x="1096" y="620" width="48" height="8" rx="2"/>
+    <g class="map-label">
+      <rect x="1068" y="656" width="104" height="52" rx="11" fill="#fffaf0" opacity=".93" stroke="#e7dcc6" stroke-width="1.4"/>
+      <text x="1120" y="675" text-anchor="middle" class="label-sub" style="font-size:11px;">Sports Complex</text>
+      <text x="1120" y="692" text-anchor="middle" class="label-sub" style="font-size:11px;">&amp; Gymnasium</text>
+    </g>
+  </g>
+
+  <g id="turf" class="place turf" data-building-id="turf" tabindex="0" role="button" aria-label="Vasantdada Patil turf — campus sports ground">
+    <rect class="footprint" x="780" y="670" width="260" height="170" rx="12"/>
+    <rect class="turf-inner" x="800" y="690" width="220" height="130" rx="12"/>
+    <rect class="turf-track" x="790" y="680" width="240" height="150" rx="16"/>
+    <g class="turf-line">
+      <path d="M 910 690 V 820"/>
+      <circle cx="910" cy="755" r="24"/>
+      <rect x="800" y="725" width="22" height="60" rx="2"/>
+      <rect x="998" y="725" width="22" height="60" rx="2"/>
+      <rect x="800" y="738" width="10" height="34" rx="1"/>
+      <rect x="1010" y="738" width="10" height="34" rx="1"/>
+    </g>
+    <g class="map-label">
+      <text x="910" y="864" text-anchor="middle" class="label-small" fill="#2f5d2a">VASANTDADA PATIL TURF</text>
+    </g>
+  </g>
+  <!-- MAIN GATE -->
+  <g id="main-gate" class="place" data-building-id="main-gate" tabindex="0" role="button" aria-label="Main campus gate — position to be confirmed">
+    <rect class="footprint" x="676" y="222" width="48" height="22" rx="4" fill="#d9c8a2" stroke="#a9864f"/>
+    <rect x="674" y="218" width="9" height="30" rx="2" fill="#b06a3b" stroke="#8e5128" stroke-width="1.4"/>
+    <rect x="717" y="218" width="9" height="30" rx="2" fill="#b06a3b" stroke="#8e5128" stroke-width="1.4"/>
+    <rect x="671" y="215" width="15" height="6" rx="2" fill="#d9c8a2" stroke="#a9864f" stroke-width="1"/>
+    <rect x="714" y="215" width="15" height="6" rx="2" fill="#d9c8a2" stroke="#a9864f" stroke-width="1"/>
+    <path d="M 682 238 L 716 230" stroke="#d94f3d" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="682" cy="238" r="3.5" fill="#d94f3d"/>
+    <g class="map-label">
+      <text x="700" y="207" text-anchor="middle" class="label-small">MAIN GATE</text>
+    </g>
+  </g>
+
+  <!-- TREES AND LANDSCAPE DETAIL -->
+  <g id="trees">
+    <!-- west buffer -->
+    <g transform="translate(345 300)"><circle r="13" class="tree-canopy" fill="#6aa957"/><circle cx="-4" cy="-4" r="6" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(345 360)"><circle r="11" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(345 440)"><circle r="14" class="tree-canopy" fill="#77b563"/><circle cx="-4" cy="-5" r="6" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(345 520)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="4" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(345 600)"><circle r="13" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-4" r="6" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(345 680)"><circle r="11" class="tree-canopy" fill="#77b563"/><circle cx="4" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(345 760)"><circle r="14" class="tree-canopy" fill="#6aa957"/><circle cx="-4" cy="-4" r="6" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(345 840)"><circle r="12" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+
+    <!-- north buffer -->
+    <g transform="translate(870 270)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="-4" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(915 270)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(960 270)"><circle r="12" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-4" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1005 270)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1050 270)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="-4" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1095 270)"><circle r="10" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-4" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1140 270)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="-4" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1185 270)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+
+    <!-- east buffer -->
+    <g transform="translate(1258 320)"><circle r="12" class="tree-canopy" fill="#64a253"/><circle cx="-4" cy="-4" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1258 390)"><circle r="14" class="tree-canopy" fill="#77b563"/><circle cx="4" cy="-4" r="6" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1258 460)"><circle r="11" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1258 530)"><circle r="13" class="tree-canopy" fill="#6aa957"/><circle cx="4" cy="-4" r="6" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1258 600)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="-4" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1258 670)"><circle r="14" class="tree-canopy" fill="#5d9b4d"/><circle cx="4" cy="-4" r="6" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1258 740)"><circle r="11" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1258 810)"><circle r="13" class="tree-canopy" fill="#77b563"/><circle cx="4" cy="-4" r="6" class="tree-highlight" fill="#97d183"/></g>
+
+    <!-- central lawn -->
+    <g transform="translate(480 580)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(540 580)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(620 580)"><circle r="10" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(780 580)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(860 580)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(940 580)"><circle r="12" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1020 580)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1100 580)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+
+    <!-- around padmabhushan -->
+    <g transform="translate(540 650)"><circle r="11" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(540 705)"><circle r="13" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(540 760)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(742 645)"><circle r="11" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(742 700)"><circle r="12" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-4" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(742 755)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(580 790)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(625 790)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(670 790)"><circle r="10" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(715 790)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+
+    <!-- around turf and gym -->
+    <g transform="translate(752 690)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(752 790)"><circle r="12" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1050 690)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1050 790)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1195 600)"><circle r="11" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1195 760)"><circle r="13" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#8cc777"/></g>
+
+    <!-- south buffer -->
+    <g transform="translate(450 930)"><circle r="11" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(500 930)"><circle r="13" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(550 930)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(620 930)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(690 930)"><circle r="11" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(930 930)"><circle r="10" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(980 930)"><circle r="12" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1030 930)"><circle r="10" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1080 930)"><circle r="13" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-4" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1130 930)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+
+    <!-- context trees -->
+    <g transform="translate(24 300)"><circle r="11" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(24 430)"><circle r="13" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(24 560)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(24 690)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(24 820)"><circle r="11" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(24 920)"><circle r="13" class="tree-canopy" fill="#77b563"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1438 340)"><circle r="11" class="tree-canopy" fill="#6aa957"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1438 470)"><circle r="13" class="tree-canopy" fill="#5d9b4d"/><circle cx="3" cy="-4" r="5" class="tree-highlight" fill="#80bf6c"/></g>
+    <g transform="translate(1438 540)"><circle r="10" class="tree-canopy" fill="#77b563"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#97d183"/></g>
+    <g transform="translate(1438 800)"><circle r="12" class="tree-canopy" fill="#6aa957"/><circle cx="3" cy="-3" r="5" class="tree-highlight" fill="#8cc777"/></g>
+    <g transform="translate(1438 900)"><circle r="10" class="tree-canopy" fill="#5d9b4d"/><circle cx="-3" cy="-3" r="4" class="tree-highlight" fill="#80bf6c"/></g>
+  </g>
+
+  <!-- BENCHES -->
+  <g id="benches" fill="#a97b4f" stroke="#7f5734" stroke-width="1.2">
+    <rect x="700" y="566" width="30" height="7" rx="3"/>
+    <rect x="920" y="566" width="30" height="7" rx="3"/>
+    <rect x="1080" y="566" width="30" height="7" rx="3"/>
+  </g>
+  <!-- MAP LABELS -->
+  <g id="labels">
+    <text x="800" y="884" text-anchor="middle" class="road-label street-label">CAMPUS LOOP</text>
+    <text x="600" y="547" class="map-label" style="font-size:10px;font-weight:700;letter-spacing:1.6px;fill:#6b8a52;">CENTRAL GREEN</text>
+  </g>
+  <!-- NORTH ARROW -->
+  <g id="compass" transform="translate(1524 72)">
+    <circle r="27" fill="#fffdf7" opacity=".94" stroke="#a9b59f" stroke-width="1.5"/>
+    <path d="M 0 -17 L 8 9 L 0 4 L -8 9 Z" fill="#245c43" stroke="#245c43" stroke-width="1"/>
+    <text x="0" y="-32" text-anchor="middle" style="font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;fill:#245c43;">N</text>
+  </g>
+</svg>
