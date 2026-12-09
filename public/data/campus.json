@@ -1,0 +1,42 @@
+{
+  "id": "pvppcoe-campus",
+  "name": "Vasantdada Patil Pratishthan's College of Engineering and Visual Arts",
+  "shortName": "PVPPCOE & Visual Arts",
+  "tagline": "One Campus. One Identity. One Navigation System.",
+  "address": "Vasantdada Patil Education Complex, Eastern Express Hwy, near Everard Nagar, Rahul Nagar, Chunabhatti, Sion, Mumbai, Maharashtra 400022",
+  "plusCode": "3V2H+59 Mumbai",
+  "contact": {
+    "phone": "091372 24047",
+    "website": "https://pvppcoe.ac.in"
+  },
+  "map": {
+    "svg": "/campus-map.svg",
+    "viewBox": "0 0 1600 1000",
+    "orientation": "north-up",
+    "scale": "not-to-scale"
+  },
+  "sources": [
+    {
+      "id": "satellite",
+      "label": "Google Maps satellite screenshot (provided)",
+      "detail": "1600 × 781 px",
+      "use": "Outdoor geometry reference"
+    },
+    {
+      "id": "blueprint",
+      "label": "AICTE Architect Plan.pdf (provided)",
+      "detail": "13 pages, 7 floor-plan sheets",
+      "use": "Indoor floor and room reference (Phase 2)"
+    },
+    {
+      "id": "reference",
+      "label": "Illustrated campus map reference (provided)",
+      "detail": "1520 × 1000 px",
+      "use": "Visual style only — not campus geometry"
+    }
+  ],
+  "dataConfidence": {
+    "level": "stylised-trace",
+    "note": "Outdoor footprints are stylised vector traces from the supplied satellite screenshot at its native resolution. The map is suitable for an interactive prototype, not for survey, signage or construction. Verify all positions on site before deployment. No buildings, rooms or roads have been invented; uncertain locations are marked partial or indicative."
+  }
+}
