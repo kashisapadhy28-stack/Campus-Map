@@ -33,6 +33,11 @@ export type IconName =
   | 'locate'
   | 'compass'
   | 'sparkle'
+  | 'qr'
+  | 'download'
+  | 'print'
+  | 'external'
+  | 'map'
 
 const paths: Record<IconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.4-3.4" /></>,
@@ -67,6 +72,23 @@ const paths: Record<IconName, ReactNode> = {
   locate: <><circle cx="12" cy="12" r="3.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /><circle cx="12" cy="12" r="8" /></>,
   compass: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" /></>,
   sparkle: <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z" />,
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3zM20 14h1M14 20h1M18 18h3v3h-3z" />
+    </>
+  ),
+  download: <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16" />,
+  print: (
+    <>
+      <path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2" />
+      <rect x="6" y="14" width="12" height="7" rx="1" />
+    </>
+  ),
+  external: <path d="M14 3h7v7M21 3l-9 9M19 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6" />,
+  map: <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />,
 }
 
 interface IconProps {

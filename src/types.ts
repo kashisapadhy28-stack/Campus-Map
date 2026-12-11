@@ -241,6 +241,7 @@ export interface PlannedRoute {
   startNode: NavNode
   verified: boolean
   indicativeEdges: NavEdge[]
+  sameBuilding: boolean
   steps: RouteStep[]
 }
 
@@ -254,3 +255,85 @@ export interface RouteFailure {
 export type RouteState =
   | { ok: true; route: PlannedRoute }
   | { ok: false; failure: RouteFailure }
+
+/* Phase 4 — QR identification -------------------------------------------- */
+
+export type QrRecordKind = 'campus' | 'building' | 'floor' | 'room'
+
+export type QrStatus = 'verified' | 'partial' | 'indicative' | 'unverified'
+
+export interface QrAsset {
+  svg: string
+  png: string
+}
+
+export interface QrRecord {
+  id: string
+  kind: QrRecordKind
+  targetId: string
+  buildingId: string | null
+  floorId: string | null
+  roomId: string | null
+  label: string
+  shortLabel: string
+  subtitle: string
+  status: QrStatus
+  instruction: string
+  verification: string
+  path: string
+  content: string
+  asset: QrAsset
+  tags: string[]
+  abbr?: string
+  category?: string
+  departments?: string[]
+  facilities?: string[]
+  entranceCount?: number
+  floorCount?: number
+  floors?: string[]
+  hasIndoor?: boolean
+  floorLabel?: string
+  shortFloorLabel?: string
+  level?: number
+  roomCount?: number
+  pinnedCount?: number
+  verifiedCount?: number
+  note?: string | null
+  planSvg?: string
+  needsVerification?: string[]
+  number?: string | null
+  name?: string
+  categoryLabel?: string
+  area?: string | null
+  hasPin?: boolean
+}
+
+export interface QrRegistryCounts {
+  total: number
+  buildings: number
+  buildingsVerified: number
+  buildingsMarked: number
+  floors: number
+  rooms: number
+  roomsPinned: number
+  roomsVerified: number
+  roomsMarked: number
+  markedUnverified: number
+}
+
+export interface QrRegistry {
+  version: number
+  phase: string
+  title: string
+  generatedAt: string
+  baseUrl: string
+  environment: 'development' | 'deployment'
+  generator: string
+  registryPath: string
+  signagePath: string
+  adminPath: string
+  note: string
+  counts: QrRegistryCounts
+  instructions: Record<QrRecordKind, string>
+  records: QrRecord[]
+}

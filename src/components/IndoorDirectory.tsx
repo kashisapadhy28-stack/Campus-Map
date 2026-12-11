@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
-import type { IndoorData, IndoorFloor, IndoorRoom } from '../types'
+import type { IndoorData, IndoorFloor, IndoorRoom, QrRecord } from '../types'
 import { Icon } from './Icon'
+import { QrCard } from './QrCard'
 
 interface IndoorDirectoryProps {
   indoor: IndoorData
   floor: IndoorFloor
+  qrRecord?: QrRecord | null
   query: string
   onQueryChange: (value: string) => void
   onFloorChange: (floorId: string) => void
@@ -17,6 +19,7 @@ interface IndoorDirectoryProps {
 export function IndoorDirectory({
   indoor,
   floor,
+  qrRecord,
   query,
   onQueryChange,
   onFloorChange,
@@ -177,6 +180,16 @@ export function IndoorDirectory({
         )}
       </section>
 
+      {qrRecord && (
+        <section className="panel-section">
+          <div className="section-heading section-heading--tight">
+            <h3>Floor QR board</h3>
+            <span className="section-note">Phase 4</span>
+          </div>
+          <QrCard record={qrRecord} context={`${floor.label} floor lobby · A3`} compact />
+        </section>
+      )}
+
       <button type="button" className="data-panel-card" onClick={onOpenData}>
         <span className="data-panel-card__icon">
           <Icon name="layers" size={19} />
@@ -188,7 +201,7 @@ export function IndoorDirectory({
         <Icon name="chevron-right" size={16} />
       </button>
 
-      <p className="panel__footer">Phase 3 · Indoor floor maps</p>
+      <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
     </aside>
   )
 }

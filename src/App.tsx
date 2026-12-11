@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './styles/app.css'
 import { BuildingPanel } from './components/BuildingPanel'
 import { CampusMap } from './components/CampusMap'
@@ -8,12 +8,15 @@ import { Icon } from './components/Icon'
 import { IndoorDirectory } from './components/IndoorDirectory'
 import { IndoorMap } from './components/IndoorMap'
 import { Legend } from './components/Legend'
+import { QrRegistryPage } from './components/QrRegistryPage'
 import { RoomPanel } from './components/RoomPanel'
 import { SearchPanel } from './components/SearchPanel'
 import type { ExploreMode } from './components/ExploreTabs'
+import { SignagePage } from './components/SignagePage'
 import { useCampusData } from './hooks/useCampusData'
 import { useIndoorData } from './hooks/useIndoorData'
 import { useNavigationData } from './hooks/useNavigationData'
+import { useQrRegistry } from './hooks/useQrRegistry'
 import { planRoute } from './lib/routing'
 import { buildSearchIndex } from './lib/search'
 import type { CampusFacility, CampusSearchResult, IndoorRoom, QuickLink } from './types'
@@ -41,10 +44,18 @@ function readParam(name: string) {
 
 const readBuildingFromUrl = () => readParam('building')
 
+interface AppNotice {
+  tone: 'info' | 'warning'
+  title: string
+  body: string
+}
+
 export default function App() {
+  const page = readParam('page')
   const { campus, buildings, loading, error, retry } = useCampusData()
   const { indoor } = useIndoorData()
   const { navigation, error: navigationError } = useNavigationData()
+  const { registry: qrRegistry, loading: qrLoading, error: qrError, retry: qrRetry } = useQrRegistry()
   const isCompact = useMediaQuery('(max-width: 1120px)')
   const [selectedId, setSelectedId] = useState<string | null>(readBuildingFromUrl)
   const [query, setQuery] = useState('')
@@ -67,6 +78,8 @@ export default function App() {
   const [pendingDestinationId, setPendingDestinationId] = useState<string | null>(() => readParam('to'))
   const [navDestination, setNavDestination] = useState<CampusSearchResult | null>(null)
   const [includeIndicative, setIncludeIndicative] = useState(false)
+  const [notice, setNotice] = useState<AppNotice | null>(null)
+  const deepLinkChecked = useRef(false)
 
   const places = useMemo(() => buildings?.buildings ?? [], [buildings])
   const selected = useMemo(
@@ -85,6 +98,33 @@ export default function App() {
     }
     return null
   }, [indoor, selectedRoomId])
+  const buildingQrRecord = useMemo(() => {
+    if (!qrRegistry || !selectedId) return null
+    return (
+      qrRegistry.records.find(
+        (record) => record.kind === 'building' && record.buildingId === selectedId,
+      ) ?? null
+    )
+  }, [qrRegistry, selectedId])
+  const floorQrRecord = useMemo(() => {
+    if (!qrRegistry || !indoor || !activeFloor) return null
+    return (
+      qrRegistry.records.find(
+        (record) =>
+          record.kind === 'floor' &&
+          record.buildingId === indoor.buildingId &&
+          record.floorId === activeFloor.id,
+      ) ?? null
+    )
+  }, [qrRegistry, indoor, activeFloor])
+  const roomQrRecord = useMemo(() => {
+    if (!qrRegistry || !selectedRoomId) return null
+    return (
+      qrRegistry.records.find(
+        (record) => record.kind === 'room' && record.roomId === selectedRoomId,
+      ) ?? null
+    )
+  }, [qrRegistry, selectedRoomId])
   const searchIndex = useMemo(
     () =>
       buildings
@@ -121,6 +161,130 @@ export default function App() {
     })
   }, [navigation, navDestination, startResult, includeIndicative])
 
+  // Validate deep links once the source data is available. Unknown IDs are
+  // surfaced explicitly instead of being silently swapped for a default.
+  useEffect(() => {
+    if (!buildings || deepLinkChecked.current) return
+    const wantsFloor = Boolean(readParam('floor'))
+    const wantsRoom = Boolean(readParam('room'))
+    if ((wantsFloor || wantsRoom) && !indoor) return
+    deepLinkChecked.current = true
+
+    const source = readParam('src')
+    const visitor = readParam('visitor') === '1'
+    const buildingParam = readParam('building')
+    const floorParam = readParam('floor')
+    const roomParam = readParam('room')
+
+    const building = buildingParam
+      ? (buildings.buildings.find((place) => place.id === buildingParam) ?? null)
+      : null
+    const floor =
+      floorParam && indoor
+        ? (indoor.floors.find((entry) => entry.id === floorParam) ?? null)
+        : null
+    const room =
+      roomParam && indoor
+        ? (indoor.floors
+            .flatMap((entry) => entry.rooms)
+            .find((entry) => entry.id === roomParam) ?? null)
+        : null
+    const roomFloor =
+      room && indoor
+        ? (indoor.floors.find((entry) => entry.rooms.some((item) => item.id === room.id)) ?? null)
+        : null
+
+    const problems: string[] = []
+    if (buildingParam && !building) {
+      problems.push(`Building “${buildingParam}” is not in the verified building list.`)
+    }
+    if (floorParam && !floor) {
+      problems.push(`Floor “${floorParam}” is not in the approved floor directory.`)
+    }
+    if (roomParam && !room) {
+      problems.push(`Room “${roomParam}” is not in the room directory.`)
+    }
+
+    const url = new URL(window.location.href)
+    let cleaned = false
+    if (buildingParam && !building) {
+      url.searchParams.delete('building')
+      url.searchParams.delete('floor')
+      url.searchParams.delete('room')
+      cleaned = true
+      setIndoorOpen(false)
+      setSelectedRoomId(null)
+    } else {
+      if (floorParam && !floor) {
+        url.searchParams.delete('floor')
+        if (!room) url.searchParams.delete('room')
+        cleaned = true
+        setIndoorOpen(false)
+      }
+      if (roomParam && !room) {
+        url.searchParams.delete('room')
+        cleaned = true
+      }
+    }
+    if (cleaned) window.history.replaceState(null, '', url)
+
+    if (problems.length > 0) {
+      setNotice({
+        tone: 'warning',
+        title: source === 'qr' ? 'QR destination not recognised' : 'This link could not be matched',
+        body: `${problems.join(' ')} The map is shown without guessing the missing destination.`,
+      })
+      return
+    }
+
+    if (visitor) {
+      setNotice({
+        tone: 'info',
+        title: 'Welcome to PVPPCOE & Visual Arts',
+        body: 'Search for a department or room, or tap a building to explore its floor directory, departments and facilities. The outdoor map is stylised and not to scale.',
+      })
+      return
+    }
+
+    if (source === 'qr') {
+      if (room) {
+        setNotice({
+          tone: 'info',
+          title: `Scanned · Room ${room.number ?? room.name}`,
+          body: `${room.name}${roomFloor ? `, ${roomFloor.label} floor` : ''}. ${
+            room.hasPin
+              ? 'The room pin is highlighted on the floor map.'
+              : 'No verified pin exists for this room, so the directory record opens without a map marker.'
+          }${room.confidence !== 'verified' ? ' The room label is marked for on-site verification.' : ''}`,
+        })
+      } else if (floor) {
+        setNotice({
+          tone: 'info',
+          title: `Scanned · ${floor.label} floor`,
+          body: `${floor.roomCount} rooms with ${floor.pinnedCount} mapped pins. Open the room directory to search this floor.`,
+        })
+      } else if (building) {
+        setNotice({
+          tone: 'info',
+          title: `Scanned · ${building.shortName}`,
+          body: `${building.name}. Open the building panel for its floor directory, departments and facilities.${
+            building.confidence !== 'verified'
+              ? ` This building is marked “${
+                  building.confidence === 'partial' ? 'needs verification' : 'indicative'
+                }” in the campus data — verify it on site.`
+              : ''
+          }`,
+        })
+      } else {
+        setNotice({
+          tone: 'warning',
+          title: 'QR destination not recognised',
+          body: 'This QR link does not match a building, floor or room in the verified campus data.',
+        })
+      }
+    }
+  }, [buildings, indoor])
+
   useEffect(() => {
     if (!indoor) return
     const roomFloor = selectedRoomId
@@ -152,7 +316,7 @@ export default function App() {
       setPendingDestinationId(null)
       return
     }
-    if (indoor) setPendingDestinationId(null)
+    if (searchIndex.length > 0 && indoor) setPendingDestinationId(null)
   }, [pendingDestinationId, searchIndex, indoor])
 
   useEffect(() => {
@@ -174,7 +338,12 @@ export default function App() {
     window.history.replaceState(null, '', url)
   }, [leftMode, navStartId, navDestination, pendingDestinationId])
 
+  const initialCompact = useRef(isCompact)
   useEffect(() => {
+    // Keep deep-link panel state on first mount; only react to real resizes.
+    // Comparing against the initial value also survives StrictMode's double run.
+    if (isCompact === initialCompact.current) return
+    initialCompact.current = isCompact
     if (isCompact) {
       setLeftOpen(false)
       setRightOpen(false)
@@ -188,10 +357,19 @@ export default function App() {
     if (!buildings) return
     if (selectedId && !places.some((place) => place.id === selectedId)) {
       setSelectedId(null)
-    } else if (selectedId) {
-      setRightOpen(true)
     }
   }, [buildings, places, selectedId])
+
+  useEffect(() => {
+    if (!buildings) return
+    // A building deep link should open its details on compact screens, but a
+    // directions deep link should leave the map visible beside the planner.
+    if (selectedId && !readParam('mode') && !readParam('to')) {
+      setRightOpen(true)
+    }
+    // Only for the initial load; later selections open details in handleSelect.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buildings])
 
   useEffect(() => {
     if (!selectedId) return
@@ -411,6 +589,33 @@ export default function App() {
     }
   }, [selectedId])
 
+  if (page === 'qr') {
+    return (
+      <QrRegistryPage
+        registry={qrRegistry}
+        loading={qrLoading}
+        error={qrError}
+        onRetry={qrRetry}
+      />
+    )
+  }
+
+  if (page === 'signage') {
+    return (
+      <SignagePage
+        registry={qrRegistry}
+        indoor={indoor}
+        campus={campus}
+        loading={qrLoading || loading}
+        error={qrError ?? error}
+        onRetry={() => {
+          qrRetry()
+          retry()
+        }}
+      />
+    )
+  }
+
   if (loading || !campus || !buildings) {
     if (error) {
       return (
@@ -472,10 +677,10 @@ export default function App() {
           <span className={`phase-badge${indoorOpen ? ' phase-badge--indoor' : ''}`}>
             <span className="phase-badge__dot" aria-hidden="true" />
             {indoorOpen
-              ? 'Phase 3 · Indoor map'
+              ? 'Phase 4 · Indoor map'
               : leftMode === 'directions'
-                ? 'Phase 3 · Directions'
-                : 'Phase 3 · Smart search'}
+                ? 'Phase 4 · Directions'
+                : 'Phase 4 · Smart search'}
           </span>
           <button
             type="button"
@@ -518,6 +723,23 @@ export default function App() {
             <Icon name="building" size={17} />
             <span>{indoorOpen ? 'Room' : 'Buildings'}</span>
           </button>
+          <a
+            className="header-btn"
+            href="?page=qr"
+            aria-label="Open the QR registry"
+            title="QR registry"
+          >
+            <Icon name="qr" size={17} />
+            <span>QR codes</span>
+          </a>
+          <a
+            className="header-btn header-btn--icon"
+            href="?page=signage"
+            aria-label="Open the physical signage family"
+            title="Signage family"
+          >
+            <Icon name="print" size={17} />
+          </a>
           <button
             type="button"
             className="header-btn header-btn--icon"
@@ -530,6 +752,29 @@ export default function App() {
         </div>
       </header>
 
+      {notice && (
+        <div
+          className={`qr-notice${notice.tone === 'warning' ? ' qr-notice--warning' : ''}`}
+          role={notice.tone === 'warning' ? 'alert' : 'status'}
+        >
+          <span className="qr-notice__icon">
+            <Icon name={notice.tone === 'warning' ? 'warning' : 'qr'} size={18} />
+          </span>
+          <div className="qr-notice__body">
+            <strong>{notice.title}</strong>
+            <p>{notice.body}</p>
+          </div>
+          <button
+            type="button"
+            className="qr-notice__close"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss message"
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </div>
+      )}
+
       <div className={bodyClasses}>
         {indoorOpen && indoor && activeFloor ? (
           <>
@@ -537,6 +782,7 @@ export default function App() {
               <IndoorDirectory
                 indoor={indoor}
                 floor={activeFloor}
+                qrRecord={floorQrRecord}
                 query={roomQuery}
                 onQueryChange={setRoomQuery}
                 onFloorChange={handleFloorChange}
@@ -575,6 +821,8 @@ export default function App() {
                 indoor={indoor}
                 floor={activeFloor}
                 selectedRoom={selectedRoom}
+                floorQrRecord={floorQrRecord}
+                roomQrRecord={roomQrRecord}
                 onSelectRoom={handleRoomSelect}
                 onClearRoom={() => setSelectedRoomId(null)}
                 onFloorChange={handleFloorChange}
@@ -665,6 +913,7 @@ export default function App() {
                 categories={buildings.categories}
                 selected={selected}
                 indoor={indoor}
+                qrRecord={buildingQrRecord}
                 onSelect={handleSelect}
                 onClose={() => setRightOpen(false)}
                 onBack={handleBack}
@@ -694,6 +943,7 @@ export default function App() {
         campus={campus}
         indoor={indoor}
         navigation={navigation}
+        qrRegistry={qrRegistry}
         onClose={() => setDataOpen(false)}
       />
     </div>

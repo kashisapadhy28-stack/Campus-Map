@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { CampusData, IndoorData, NavigationData } from '../types'
+import type { CampusData, IndoorData, NavigationData, QrRegistry } from '../types'
 import { Icon } from './Icon'
 
 interface DataModalProps {
@@ -7,10 +7,18 @@ interface DataModalProps {
   campus: CampusData
   indoor?: IndoorData | null
   navigation?: NavigationData | null
+  qrRegistry?: QrRegistry | null
   onClose: () => void
 }
 
-export function DataModal({ open, campus, indoor, navigation, onClose }: DataModalProps) {
+export function DataModal({
+  open,
+  campus,
+  indoor,
+  navigation,
+  qrRegistry,
+  onClose,
+}: DataModalProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (event: KeyboardEvent) => {
@@ -165,20 +173,129 @@ export function DataModal({ open, campus, indoor, navigation, onClose }: DataMod
             </>
           )}
 
+          {navigation && (
+            <>
+              <h3>Remaining verification</h3>
+              <p className="muted">
+                These items must be surveyed before the routing layer can be treated as authoritative. The planner
+                refuses to draw a route while a required link is missing.
+              </p>
+              <ul className="verify-list">
+                {navigation.verification.map((item) => (
+                  <li key={item.id}>
+                    <Icon name="warning" size={14} />
+                    <span>
+                      <strong>{item.label}.</strong> {item.detail}
+                    </span>
+                  </li>
+                ))}
+                {navigation.indoor.missing.map((item) => (
+                  <li key={item}>
+                    <Icon name="warning" size={14} />
+                    <span>
+                      <strong>{item}.</strong> Required before room-to-room indoor routes can be enabled.
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {qrRegistry && (
+            <>
+              <h3>QR identification &amp; signage</h3>
+              <p>
+                Phase 4 adds a static QR registry generated from the stable IDs already used by the map. Each
+                building, floor and room has one code and one destination; nothing is inferred, and no backend is
+                required.
+              </p>
+              <div className="modal__qr-stats">
+                <div>
+                  <strong>{qrRegistry.counts.buildings}</strong>
+                  <span>buildings</span>
+                </div>
+                <div>
+                  <strong>{qrRegistry.counts.floors}</strong>
+                  <span>floors</span>
+                </div>
+                <div>
+                  <strong>{qrRegistry.counts.rooms}</strong>
+                  <span>rooms</span>
+                </div>
+                <div>
+                  <strong>{qrRegistry.counts.roomsPinned}</strong>
+                  <span>rooms with pins</span>
+                </div>
+                <div>
+                  <strong>{qrRegistry.counts.markedUnverified}</strong>
+                  <span>marked to verify</span>
+                </div>
+              </div>
+              <ul className="confidence-key">
+                <li>
+                  <span className="confidence confidence--verified">
+                    <span className="confidence__dot" aria-hidden="true" />
+                    Verified destination
+                  </span>
+                  <span>Identity and location are confirmed. The code opens the matching building, floor or room.</span>
+                </li>
+                <li>
+                  <span className="confidence confidence--partial">
+                    <span className="confidence__dot" aria-hidden="true" />
+                    Verify before mounting
+                  </span>
+                  <span>
+                    The destination exists, but its label or position is partly confirmed. The board carries the
+                    same warning.
+                  </span>
+                </li>
+              </ul>
+              <div className="modal__callout">
+                <Icon name="warning" size={18} />
+                <p>
+                  {qrRegistry.counts.rooms - qrRegistry.counts.roomsPinned} rooms have no verified map pin. Their
+                  codes open the directory record only and never draw a guessed marker. Department boards reuse the
+                  building code because department floor locations are not recorded.
+                </p>
+              </div>
+              <div className="modal__callout">
+                <Icon name="qr" size={18} />
+                <p>
+                  The assets currently resolve to <code>{qrRegistry.baseUrl}</code>
+                  {qrRegistry.environment === 'development'
+                    ? ' (local development). Regenerate with the public campus domain before printing production signs.'
+                    : ' (configured deployment base). Regenerate whenever that domain changes.'}
+                </p>
+              </div>
+              <p className="modal__links">
+                <a className="btn btn--ghost btn--small" href="?page=qr">
+                  <Icon name="qr" size={15} />
+                  QR registry
+                </a>
+                <a className="btn btn--ghost btn--small" href="?page=signage">
+                  <Icon name="print" size={15} />
+                  Signage family
+                </a>
+              </p>
+            </>
+          )}
+
           <h3>Important</h3>
           <div className="modal__callout">
             <Icon name="warning" size={18} />
             <p>
               The outdoor geometry is a stylised trace of a 1600 × 781 satellite screenshot. It is not a survey,
               CAD drawing or navigation-grade dataset. Do not use it for construction, signage fabrication or
-              emergency planning without an on-site survey.
+              emergency planning without an on-site survey. The Phase 4 signage sheets are design mockups; confirm
+              the room, floor and building labels before mounting anything on a wall.
             </p>
           </div>
 
           <h3>Next phase</h3>
           <p className="muted">
-            Phase 3 delivers smart search, outdoor route visualisation and the indoor routing foundation. QR
-            identification and voice navigation are not part of this release and have not been started.
+            Phase 4 delivers QR identification, the structured QR registry and the physical signage family. Phase 5
+            has not been started. Voice navigation and verified step-free indoor routing remain out of scope until
+            the missing surveys are completed.
           </p>
         </div>
 

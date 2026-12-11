@@ -209,31 +209,24 @@ export function DirectionsPanel({
             <div>
               <h3>{routeState.failure.reason}</h3>
               <p>{routeState.failure.detail}</p>
-              {routeState.failure.indicativeAlternative && (
+            </div>
+          </div>
+
+          {routeState.failure.indicativeAlternative && (
+            <div className="route-warning route-warning--inline">
+              <Icon name="warning" size={16} />
+              <div>
+                <p>
+                  An indicative route exists via the campus loop road. It is not verified as a pedestrian route.
+                </p>
                 <button
                   type="button"
                   className="btn btn--ghost btn--small"
                   onClick={() => onIncludeIndicativeChange(true)}
                 >
-                  Enable indicative segments to preview
+                  Preview indicative route
                 </button>
-              )}
-            </div>
-          </div>
-
-          {routeState.failure.missing.length > 0 && (
-            <div className="route-block">
-              <div className="section-heading section-heading--tight">
-                <h3>Needs verification</h3>
               </div>
-              <ul className="verify-list">
-                {routeState.failure.missing.map((item) => (
-                  <li key={item}>
-                    <Icon name="warning" size={14} />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
           )}
 
@@ -460,19 +453,32 @@ function RouteSummary({
         <div className="route-summary__head">
           <span className={`confidence confidence--${route.verified ? 'verified' : 'partial'}`}>
             <span className="confidence__dot" aria-hidden="true" />
-            {route.verified ? 'Verified walkable route' : 'Partly unverified route'}
+            {route.sameBuilding
+              ? 'No outdoor route needed'
+              : route.verified
+                ? 'Verified walkable route'
+                : 'Partly unverified route'}
           </span>
           <span className="route-summary__count">
-            {route.edges.length} {route.edges.length === 1 ? 'segment' : 'segments'}
+            {route.sameBuilding
+              ? 'Destination is indoors'
+              : `${route.edges.length} ${route.edges.length === 1 ? 'segment' : 'segments'}`}
           </span>
         </div>
         <h3>
           {start?.title ?? route.startNode.label} <span aria-hidden="true">→</span> {destination.title}
         </h3>
-        <p>
-          Outdoor route ends at the <strong>{route.endNode.label.toLowerCase()}</strong>.
-          {destination.floorLabel ? ` ${destination.floorLabel} floor destination.` : ''}
-        </p>
+        {route.sameBuilding ? (
+          <p>
+            You are already at <strong>{destination.buildingShortName}</strong>.
+            {destination.floorLabel ? ` ${destination.floorLabel} floor destination.` : ''}
+          </p>
+        ) : (
+          <p>
+            Outdoor route ends at the <strong>{route.endNode.label.toLowerCase()}</strong>.
+            {destination.floorLabel ? ` ${destination.floorLabel} floor destination.` : ''}
+          </p>
+        )}
         <p className="fine-print">
           Walking distance and time are not calculated because the outdoor map is not to scale.
         </p>

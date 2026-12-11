@@ -1,13 +1,15 @@
 import { useMemo } from 'react'
-import type { CampusPlace, Category, IndoorData } from '../types'
+import type { CampusPlace, Category, IndoorData, QrRecord } from '../types'
 import { ConfidenceBadge } from './ConfidenceBadge'
 import { Icon } from './Icon'
+import { QrCard } from './QrCard'
 
 interface BuildingPanelProps {
   places: CampusPlace[]
   categories: Category[]
   selected: CampusPlace | null
   indoor: IndoorData | null
+  qrRecord?: QrRecord | null
   onSelect: (id: string) => void
   onClose: () => void
   onBack: () => void
@@ -23,6 +25,7 @@ export function BuildingPanel({
   categories,
   selected,
   indoor,
+  qrRecord,
   onSelect,
   onClose,
   onBack,
@@ -92,7 +95,7 @@ export function BuildingPanel({
           <Icon name="chevron-right" size={16} />
         </button>
 
-        <p className="panel__footer">Phase 3 · Search, routes &amp; indoor maps</p>
+        <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
       </aside>
     )
   }
@@ -202,6 +205,24 @@ export function BuildingPanel({
               </button>
             ))}
           </div>
+        </section>
+      )}
+
+      {qrRecord && (
+        <section className="detail-section">
+          <div className="section-heading section-heading--tight">
+            <h3>QR identification</h3>
+            <span className="section-note">Phase 4</span>
+          </div>
+          <p className="qr-panel-lede">
+            This code is the building&apos;s permanent entrance link. It opens this information page, including the
+            floor directory, departments and facilities.
+          </p>
+          <QrCard
+            record={qrRecord}
+            context={selected.confidence === 'verified' ? 'Entrance board · A2' : 'Draft board · verify first'}
+            compact
+          />
         </section>
       )}
 
@@ -340,7 +361,7 @@ export function BuildingPanel({
         </button>
       </section>
 
-      <p className="panel__footer">Phase 3 · Search, routes &amp; indoor maps</p>
+      <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
     </aside>
   )
 }

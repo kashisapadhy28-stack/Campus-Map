@@ -177,19 +177,35 @@ export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route =
       const maxX = Math.max(...xs)
       const minY = Math.min(...ys)
       const maxY = Math.max(...ys)
-      let targetW = maxX - minX + FIT_PADDING * 2
-      let targetH = maxY - minY + FIT_PADDING * 2
       const rect = svg.getBoundingClientRect()
-      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
-      if (targetW / targetH < aspect) targetW = targetH * aspect
-      else targetH = targetW / aspect
-      if (targetW < MIN_FIT_W) {
-        targetW = MIN_FIT_W
-        targetH = targetW / aspect
+      // Below 1120 px the left panel overlays the map instead of taking a column.
+      // Keep the route centred in the part of the map the panel does not cover.
+      let insetLeft = 0
+      const overlayPanel = document.querySelector<HTMLElement>('.panel--left')
+      if (overlayPanel) {
+        const panelStyle = window.getComputedStyle(overlayPanel)
+        const panelRect = overlayPanel.getBoundingClientRect()
+        if (panelStyle.position === 'fixed' && panelRect.width > 0) {
+          insetLeft = Math.min(panelRect.right, rect.width * 0.5)
+        }
       }
+      const availableWidth = Math.max(rect.width - insetLeft, 160)
+      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
+      // The SVG fills the viewport with preserveAspectRatio, so size the viewBox
+      // for the full viewport and scale it until the padded route fits the
+      // visible strip beside the overlay panel.
+      let targetW = Math.max(
+        (maxX - minX + FIT_PADDING * 2) * (rect.width / availableWidth),
+        (maxY - minY + FIT_PADDING * 2) * aspect,
+        MIN_FIT_W,
+      )
+      if (targetW > MAX_W) targetW = MAX_W
+      const targetH = targetW / aspect
       const cx = (minX + maxX) / 2
       const cy = (minY + maxY) / 2
-      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
+      const visibleCenterX = insetLeft + availableWidth / 2
+      const x = cx - (visibleCenterX / rect.width) * targetW
+      animateTo(clampView({ x, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
     },
     [animateTo],
   )

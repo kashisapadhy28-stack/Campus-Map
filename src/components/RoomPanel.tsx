@@ -1,10 +1,13 @@
-import type { IndoorData, IndoorFloor, IndoorRoom } from '../types'
+import type { IndoorData, IndoorFloor, IndoorRoom, QrRecord } from '../types'
 import { Icon } from './Icon'
+import { QrCard } from './QrCard'
 
 interface RoomPanelProps {
   indoor: IndoorData
   floor: IndoorFloor
   selectedRoom: IndoorRoom | null
+  floorQrRecord?: QrRecord | null
+  roomQrRecord?: QrRecord | null
   onSelectRoom: (room: IndoorRoom) => void
   onClearRoom: () => void
   onFloorChange: (floorId: string) => void
@@ -36,6 +39,8 @@ export function RoomPanel({
   indoor,
   floor,
   selectedRoom,
+  floorQrRecord,
+  roomQrRecord,
   onSelectRoom,
   onClearRoom,
   onFloorChange,
@@ -155,6 +160,20 @@ export function RoomPanel({
           </div>
         </section>
 
+        {floorQrRecord && (
+          <section className="detail-section">
+            <div className="section-heading section-heading--tight">
+              <h3>Floor QR board</h3>
+              <span className="section-note">Phase 4</span>
+            </div>
+            <p className="qr-panel-lede">
+              Mount this code in the floor lobby or stair landing. It reopens this floor directory and the room
+              search from any phone.
+            </p>
+            <QrCard record={floorQrRecord} context="Floor lobby board · A3" compact />
+          </section>
+        )}
+
         <section className="detail-section">
           <button type="button" className="data-panel-card data-panel-card--flat" onClick={onExit}>
             <span className="data-panel-card__icon">
@@ -178,7 +197,7 @@ export function RoomPanel({
           </button>
         </section>
 
-        <p className="panel__footer">Phase 3 · Indoor floor maps</p>
+        <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
       </aside>
     )
   }
@@ -259,6 +278,25 @@ export function RoomPanel({
         </button>
       </div>
 
+      {roomQrRecord && (
+        <section className="detail-section">
+          <div className="section-heading section-heading--tight">
+            <h3>Room QR plate</h3>
+            <span className="section-note">Phase 4</span>
+          </div>
+          <p className="qr-panel-lede">
+            {selectedRoom.hasPin
+              ? 'Mount this plate beside the door. Scanning highlights this room pin on the floor map.'
+              : 'This room has no verified map pin. The plate opens the directory record only — use the printed plan labels on site.'}
+          </p>
+          <QrCard
+            record={roomQrRecord}
+            context={selectedRoom.hasPin ? 'Room plate · 150 × 100 mm' : 'Directory-only plate'}
+            compact
+          />
+        </section>
+      )}
+
       <section className="detail-section">
         <h3>About this room</h3>
         <p>
@@ -310,7 +348,7 @@ export function RoomPanel({
         </section>
       )}
 
-      <p className="panel__footer">Phase 3 · Indoor floor maps</p>
+      <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
     </aside>
   )
 }

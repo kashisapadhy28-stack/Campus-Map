@@ -150,7 +150,29 @@ function buildSteps(
   startNode: NavNode,
   endNode: NavNode,
   destination: CampusSearchResult,
+  sameBuilding: boolean,
 ): RouteStep[] {
+  if (sameBuilding) {
+    const steps: RouteStep[] = [
+      {
+        id: 'step-start',
+        kind: 'start',
+        text: `You are already at ${destination.buildingShortName}.`,
+      },
+    ]
+    steps.push({
+      id: 'step-indoor',
+      kind: 'indoor',
+      text: destination.roomId
+        ? `Indoor route to ${destination.title} is not available yet.`
+        : `${destination.title} is inside this building.`,
+      detail: destination.roomId
+        ? `${destination.floorLabel ?? 'Unknown'} floor. Corridor, door and floor-transition data still needs verification.`
+        : 'Indoor routing data has not been recorded, so only the building location is shown.',
+    })
+    return steps
+  }
+
   const steps: RouteStep[] = [
     {
       id: 'step-start',
@@ -233,6 +255,7 @@ function buildRoute(
     throw new Error('Route nodes are missing from navigation data')
   }
   const indicativeEdges = result.edges.filter((edge) => edge.confidence === 'indicative')
+  const sameBuilding = input.startPlaceId === input.destination.buildingId
   return {
     key: `${input.startPlaceId}->${input.destination.id}:${result.edges
       .map((edge) => edge.id)
@@ -244,6 +267,7 @@ function buildRoute(
     endNode,
     verified: indicativeEdges.length === 0,
     indicativeEdges,
+    sameBuilding,
     steps: buildSteps(
       navigation,
       result.nodeIds,
@@ -251,6 +275,7 @@ function buildRoute(
       startNode,
       endNode,
       input.destination,
+      sameBuilding,
     ),
   }
 }
