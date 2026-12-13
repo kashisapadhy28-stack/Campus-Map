@@ -223,6 +223,62 @@
   transition: opacity 0.2s ease;
 }
 
+.campus-svg .is-filtered-out {
+  display: none;
+}
+
+/* Facility and department markers (building-level index) ----------------- */
+.facility-marker {
+  cursor: pointer;
+}
+
+.facility-marker__dot {
+  fill: #fffdf8;
+  stroke: #5b7fa6;
+  stroke-width: 2;
+  transition: fill 0.16s ease, stroke 0.16s ease;
+}
+
+.facility-marker__code {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  fill: #2f4f63;
+  pointer-events: none;
+}
+
+.facility-marker__label {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #33505f;
+  paint-order: stroke;
+  stroke: #f7f5ec;
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.facility-marker:hover .facility-marker__dot,
+.facility-marker:focus-visible .facility-marker__dot,
+.facility-marker.is-selected .facility-marker__dot {
+  fill: #5b7fa6;
+  stroke: #fffdf8;
+}
+
+.facility-marker:hover .facility-marker__code,
+.facility-marker:focus-visible .facility-marker__code,
+.facility-marker.is-selected .facility-marker__code {
+  fill: #fffdf8;
+}
+
+.facility-marker:focus-visible {
+  outline: none;
+}
+
+.facility-marker:focus-visible .facility-marker__dot {
+  stroke-width: 3.4;
+}
+
 .map-title-chip {
   position: absolute;
   top: 16px;
@@ -479,6 +535,11 @@
   color: var(--ink-3);
 }
 
+.legend__note--verify {
+  margin-top: 4px;
+  color: #8a6626;
+}
+
 /* Panels ----------------------------------------------------------------- */
 .panel__top {
   display: flex;
@@ -632,6 +693,48 @@
   font-size: 9px;
   font-weight: 800;
   opacity: 0.65;
+}
+
+.filter-scope,
+.filter-hidden {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.filter-scope strong,
+.filter-hidden strong {
+  color: var(--ink);
+}
+
+.filter-scope .text-btn,
+.filter-hidden .text-btn {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.filter-scope__dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 3px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #2d7a55;
+  box-shadow: 0 0 0 3px rgba(45, 122, 85, 0.14);
+}
+
+.filter-hidden {
+  border-color: #f0dfbc;
+  background: var(--amber-soft);
+  color: #7a5311;
 }
 
 .panel-section {
@@ -1051,6 +1154,212 @@
 .building-card > svg {
   flex: 0 0 auto;
   color: #a9b3ab;
+}
+
+/* Facility directory ------------------------------------------------------ */
+.facility-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.facility-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.facility-card:hover {
+  border-color: #c9d8e8;
+  background: #f7fafc;
+}
+
+.facility-card__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--blue-soft);
+  color: #41617f;
+}
+
+.facility-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.facility-card__body strong {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.facility-card__body small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  color: var(--ink-3);
+}
+
+.facility-card > svg {
+  flex: 0 0 auto;
+  color: #a9b3ab;
+}
+
+.facility-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.facility-hero__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #e9f0f8, #dbe6f1);
+  color: #33587a;
+}
+
+.facility-hero h2 {
+  margin: 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 22px;
+  line-height: 1.08;
+}
+
+.facility-hero p:last-child {
+  margin: 3px 0 0;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.facility-position {
+  display: flex;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.facility-position--ok {
+  border-color: #cfe1cd;
+  background: #eef6e9;
+}
+
+.facility-position--warn {
+  border-color: #f0dfbc;
+  background: var(--amber-soft);
+}
+
+.facility-position__dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: #d98a2b;
+}
+
+.facility-position--ok .facility-position__dot {
+  background: #2d7a55;
+}
+
+.facility-position strong {
+  display: block;
+  font-size: 10.5px;
+}
+
+.facility-position p {
+  margin: 3px 0 0;
+  font-size: 9.8px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.facility-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.facility-room {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.facility-room:hover {
+  border-color: #c9d8e8;
+  background: #f7fafc;
+}
+
+.facility-room__badge {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 42px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.facility-room__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.facility-room__body strong {
+  display: block;
+  font-size: 10.5px;
+}
+
+.facility-room__body small {
+  display: block;
+  margin-top: 2px;
+  font-size: 8.8px;
+  color: var(--ink-3);
+}
+
+.facility-room > svg {
+  flex: 0 0 auto;
+  color: #a9b3ab;
+}
+
+.facility-floor-tag {
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  cursor: pointer;
+}
+
+.facility-floor-tag:hover {
+  border-color: var(--green);
+  color: var(--green);
 }
 
 .cat-dot {

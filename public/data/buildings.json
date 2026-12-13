@@ -167,12 +167,84 @@
     }
   ],
   "facilities": [
-    { "id": "library", "label": "Library", "icon": "book", "buildingId": "main-academic", "note": "Located inside the main academic block. The AICTE plan shows a library, reading room and reference section; open the building's indoor maps to browse floors." },
-    { "id": "computer-centre", "label": "Computer Centre", "icon": "monitor", "buildingId": "main-academic", "note": "Located inside the main academic block according to the AICTE plan; open the building's indoor maps to browse floors." },
-    { "id": "canteen", "label": "Canteen", "icon": "food", "buildingId": "main-academic", "note": "Located inside the main academic block according to the AICTE plan; open the building's indoor maps to browse floors." },
-    { "id": "first-aid", "label": "First Aid", "icon": "first-aid", "buildingId": "main-academic", "note": "First-aid room shown on the ground floor of the AICTE plan; confirm the exact location on site." },
-    { "id": "seminar-hall", "label": "Seminar Hall", "icon": "users", "buildingId": "main-academic", "note": "Seminar halls are shown on the second and sixth floors of the AICTE plan; open the building's indoor maps to browse floors." },
-    { "id": "drawing-hall", "label": "Drawing Hall", "icon": "pen", "buildingId": "main-academic", "note": "Drawing hall shown on the fourth floor of the AICTE plan; open the building's indoor maps to browse floors." }
+    {
+      "id": "library",
+      "label": "Library",
+      "icon": "book",
+      "buildingId": "main-academic",
+      "category": "academic",
+      "floorIds": ["first", "sixth"],
+      "roomIds": ["first-113", "sixth-605", "sixth-615"],
+      "positionStatus": "building-level",
+      "mapPosition": null,
+      "note": "Library and reading room on the first floor; digital library and library room 615 on the sixth floor. Open the building's indoor maps to browse the exact room records.",
+      "verification": "Rooms recorded in the AICTE plan. The exact entrance and service desk are not verified on site."
+    },
+    {
+      "id": "computer-centre",
+      "label": "Computer Centre",
+      "icon": "monitor",
+      "buildingId": "main-academic",
+      "category": "academic",
+      "floorIds": ["ground", "sixth"],
+      "roomIds": ["ground-019", "sixth-606"],
+      "positionStatus": "building-level",
+      "mapPosition": null,
+      "note": "Computer centre on the ground floor and a further computer centre room 606 on the sixth floor, as recorded in the AICTE plan.",
+      "verification": "Room labels are recorded from the AICTE plan; confirm access and opening hours on site."
+    },
+    {
+      "id": "canteen",
+      "label": "Canteen",
+      "icon": "food",
+      "buildingId": "main-academic",
+      "category": "academic",
+      "floorIds": ["ground"],
+      "roomIds": ["ground-006-b"],
+      "positionStatus": "building-level",
+      "mapPosition": null,
+      "note": "Canteen room 006-B on the ground floor, as recorded in the AICTE plan.",
+      "verification": "Room label is recorded from the AICTE plan; confirm the serving area and seating on site."
+    },
+    {
+      "id": "first-aid",
+      "label": "First Aid",
+      "icon": "first-aid",
+      "buildingId": "main-academic",
+      "category": "academic",
+      "floorIds": ["ground"],
+      "roomIds": ["ground-018"],
+      "positionStatus": "building-level",
+      "mapPosition": null,
+      "note": "First Aid Room 018 on the ground floor, as recorded in the AICTE plan.",
+      "verification": "Room label is recorded from the AICTE plan. Confirm the current first-aid service point and emergency contacts on site."
+    },
+    {
+      "id": "seminar-hall",
+      "label": "Seminar Hall",
+      "icon": "users",
+      "buildingId": "main-academic",
+      "category": "academic",
+      "floorIds": ["second", "sixth"],
+      "roomIds": ["second-216", "sixth-602"],
+      "positionStatus": "building-level",
+      "mapPosition": null,
+      "note": "Seminar Hall 216 on the second floor and Seminar Hall 602 on the sixth floor, as recorded in the AICTE plan.",
+      "verification": "Room 216 is verified in the indoor data; room 602 is marked for on-site label verification."
+    },
+    {
+      "id": "drawing-hall",
+      "label": "Drawing Hall",
+      "icon": "pen",
+      "buildingId": "main-academic",
+      "category": "academic",
+      "floorIds": ["fourth"],
+      "roomIds": ["fourth-402-403"],
+      "positionStatus": "building-level",
+      "mapPosition": null,
+      "note": "Drawing Hall 402/403 on the fourth floor, as recorded in the AICTE plan.",
+      "verification": "Room label is verified in the indoor data; confirm the drawing-hall access on site."
+    }
   ],
   "quickLinks": [
     { "label": "Main Gate", "buildingId": "main-gate", "icon": "gate" },

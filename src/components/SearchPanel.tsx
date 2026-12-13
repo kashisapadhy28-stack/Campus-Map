@@ -58,29 +58,43 @@ export function SearchPanel({
     () => buildSearchIndex(places, facilities, indoor, categories),
     [places, facilities, indoor, categories],
   )
-  const results = useMemo(() => searchCampus(index, query, 80), [index, query])
+  const results = useMemo(() => searchCampus(index, query, 400), [index, query])
+
+  const categoryById = useMemo(
+    () => new Map(places.map((place) => [place.id, place.category])),
+    [places],
+  )
+  const matchesCategory = useMemo(
+    () => (result: CampusSearchResult) =>
+      category === 'all' || categoryById.get(result.buildingId) === category,
+    [category, categoryById],
+  )
+  const filteredResults = useMemo(
+    () => results.filter((result) => matchesCategory(result)),
+    [results, matchesCategory],
+  )
 
   const buildingResults = useMemo(
-    () =>
-      results.filter(
-        (result) => result.kind === 'building' && (category === 'all' || result.category === category),
-      ),
-    [results, category],
+    () => filteredResults.filter((result) => result.kind === 'building'),
+    [filteredResults],
   )
-  const roomResults = useMemo(
-    () => (category === 'all' ? results.filter((result) => result.kind === 'room').slice(0, 24) : []),
-    [results, category],
+  const roomMatches = useMemo(
+    () => filteredResults.filter((result) => result.kind === 'room'),
+    [filteredResults],
   )
+  const roomResults = useMemo(() => roomMatches.slice(0, 24), [roomMatches])
   const facilityResults = useMemo(
-    () => (category === 'all' ? results.filter((result) => result.kind === 'facility') : []),
-    [results, category],
+    () => filteredResults.filter((result) => result.kind === 'facility'),
+    [filteredResults],
   )
   const departmentResults = useMemo(
-    () => (category === 'all' ? results.filter((result) => result.kind === 'department') : []),
-    [results, category],
+    () => filteredResults.filter((result) => result.kind === 'department'),
+    [filteredResults],
   )
   const totalResults =
-    buildingResults.length + roomResults.length + facilityResults.length + departmentResults.length
+    buildingResults.length + roomMatches.length + facilityResults.length + departmentResults.length
+  const hiddenByFilter = results.length - filteredResults.length
+  const activeCategory = categories.find((entry) => entry.id === category)
 
   const parking = useMemo(
     () => places.filter((place) => place.category === 'parking'),
@@ -182,6 +196,19 @@ export function SearchPanel({
         })}
       </div>
 
+      {category !== 'all' && (
+        <div className="filter-scope" role="status">
+          <span className="filter-scope__dot" aria-hidden="true" />
+          <span>
+            Showing <strong>{activeCategory?.label ?? category}</strong> places only. The map, directory and search
+            results use the same filter.
+          </span>
+          <button type="button" className="text-btn" onClick={() => onCategoryChange('all')}>
+            Show all
+          </button>
+        </div>
+      )}
+
       {showResults ? (
         <section className="panel-section" aria-live="polite">
           <div className="section-heading">
@@ -192,6 +219,19 @@ export function SearchPanel({
               </button>
             )}
           </div>
+
+          {hiddenByFilter > 0 && query.trim().length > 0 && (
+            <div className="filter-hidden" role="status">
+              <Icon name="info" size={15} />
+              <span>
+                {hiddenByFilter} more {hiddenByFilter === 1 ? 'result is' : 'results are'} hidden by the{' '}
+                <strong>{activeCategory?.label ?? category}</strong> filter.
+              </span>
+              <button type="button" className="text-btn" onClick={() => onCategoryChange('all')}>
+                Reveal
+              </button>
+            </div>
+          )}
 
           {totalResults === 0 ? (
             <div className="empty-state">
@@ -212,7 +252,15 @@ export function SearchPanel({
               )}
 
               {roomResults.length > 0 && (
-                <ResultGroup title="Rooms" count={roomResults.length} note="Building and floor shown">
+                <ResultGroup
+                  title="Rooms"
+                  count={roomMatches.length}
+                  note={
+                    roomResults.length < roomMatches.length
+                      ? `Showing ${roomResults.length} of ${roomMatches.length}`
+                      : 'Building and floor shown'
+                  }
+                >
                   {roomResults.map((result) => (
                     <ResultRow key={result.id} result={result} onSelect={handleResult} />
                   ))}

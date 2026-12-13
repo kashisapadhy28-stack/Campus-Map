@@ -29,6 +29,9 @@ export function Legend() {
         </li>
       </ul>
       <p className="legend__note">Not to scale · stylised trace</p>
+      <p className="legend__note legend__note--verify">
+        Facilities are building-level only · verify indoors
+      </p>
     </div>
   )
 }

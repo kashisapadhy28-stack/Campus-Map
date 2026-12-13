@@ -24,35 +24,22 @@ function placeCategoryLabel(place: CampusPlace, categories: Category[]) {
   return categories.find((entry) => entry.id === place.category)?.label ?? place.category
 }
 
-const floorWords = ['ground', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth']
-
-/**
- * Reads explicit floor mentions out of an existing facility note, e.g.
- * “shown on the ground floor” or “second and sixth floors”. It only recognises
- * whole words next to the word “floor”; it never guesses a floor from a room.
- */
-function floorsFromNote(note: string): string[] {
-  const tokens = note.toLowerCase().split(/\s+/).map((token) => token.replace(/[^a-z-]/g, ''))
-  const floorTokenIndexes = tokens
-    .map((token, index) => (token.startsWith('floor') ? index : -1))
-    .filter((index) => index >= 0)
-  const found = new Set<string>()
-  for (const floorIndex of floorTokenIndexes) {
-    for (let offset = 1; offset <= 4; offset += 1) {
-      const token = tokens[floorIndex - offset]
-      if (!token) break
-      if (floorWords.includes(token)) {
-        found.add(token)
-      }
-    }
+function facilityFloorText(facility: CampusFacility) {
+  const labels: Record<string, string> = {
+    ground: 'Ground',
+    first: 'First',
+    second: 'Second',
+    third: 'Third',
+    fourth: 'Fourth',
+    fifth: 'Fifth',
+    sixth: 'Sixth',
   }
-  return floorWords.filter((word) => found.has(word)).map((word) => word[0].toUpperCase() + word.slice(1))
-}
-
-function facilityFloorText(note: string) {
-  const floors = floorsFromNote(note)
+  const floors = facility.floorIds
+    .map((id) => labels[id] ?? id)
+    .filter(Boolean)
   if (floors.length === 0) return 'Floor not recorded'
-  return `${floors.join(' & ')} floor${floors.length > 1 ? 's' : ''}`
+  if (floors.length === 1) return `${floors[0]} floor`
+  return `${floors.slice(0, -1).join(', ')} & ${floors[floors.length - 1]} floors`
 }
 
 export function buildSearchIndex(
@@ -109,14 +96,23 @@ export function buildSearchIndex(
       id: `facility:${facility.id}`,
       kind: 'facility',
       title: facility.label,
-      subtitle: `${place.shortName} · Facility · ${facilityFloorText(facility.note)}`,
+      subtitle: `${place.shortName} · Facility · ${facilityFloorText(facility)}`,
       badge: 'FAC',
       color: '#5b7fa6',
       buildingId: place.id,
       buildingName: place.name,
       buildingShortName: place.shortName,
       category: place.category,
-      searchText: `${facility.label} ${facility.note} ${place.shortName} facility`.toLowerCase(),
+      searchText: [
+        facility.label,
+        facility.note,
+        place.shortName,
+        'facility',
+        ...facility.floorIds,
+        ...facility.roomIds,
+      ]
+        .join(' ')
+        .toLowerCase(),
     })
   }
 

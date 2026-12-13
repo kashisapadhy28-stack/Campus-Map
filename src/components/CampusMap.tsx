@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CampusPlace, PlannedRoute, ViewBox } from '../types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CampusFacility, CampusPlace, PlannedRoute, ViewBox } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
 import { Icon } from './Icon'
 
@@ -33,13 +33,35 @@ const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2
 
 interface CampusMapProps {
   places: CampusPlace[]
+  facilities?: CampusFacility[]
+  category?: string
   selectedId: string | null
+  selectedFacilityId?: string | null
   onSelect: (id: string) => void
+  onFacilitySelect?: (id: string) => void
   zoomNonce?: number
   route?: PlannedRoute | null
 }
 
-export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route = null }: CampusMapProps) {
+const facilityCode = (label: string) =>
+  label
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join('')
+    .slice(0, 3)
+    .toUpperCase()
+
+export function CampusMap({
+  places,
+  facilities = [],
+  category = 'all',
+  selectedId,
+  selectedFacilityId = null,
+  onSelect,
+  onFacilitySelect,
+  zoomNonce = 0,
+  route = null,
+}: CampusMapProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
   const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEW)
@@ -128,6 +150,27 @@ export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route =
     animationRef.current = requestAnimationFrame(step)
   }, [])
 
+  const fitToBox = useCallback(
+    (bbox: { x: number; y: number; width: number; height: number }, duration = 560) => {
+      const svg = svgRef.current
+      if (!svg) return
+      const rect = svg.getBoundingClientRect()
+      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
+      let targetW = bbox.width + FIT_PADDING * 2
+      let targetH = bbox.height + FIT_PADDING * 2
+      if (targetW / targetH < aspect) targetW = targetH * aspect
+      else targetH = targetW / aspect
+      if (targetW < MIN_FIT_W) {
+        targetW = MIN_FIT_W
+        targetH = targetW / aspect
+      }
+      const cx = bbox.x + bbox.width / 2
+      const cy = bbox.y + bbox.height / 2
+      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
+    },
+    [animateTo],
+  )
+
   const fitToPlace = useCallback(
     (id: string, duration = 560) => {
       const svg = svgRef.current
@@ -143,22 +186,9 @@ export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route =
         return
       }
       if (!bbox.width || !bbox.height) return
-
-      let targetW = bbox.width + FIT_PADDING * 2
-      let targetH = bbox.height + FIT_PADDING * 2
-      const rect = svg.getBoundingClientRect()
-      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
-      if (targetW / targetH < aspect) targetW = targetH * aspect
-      else targetH = targetW / aspect
-      if (targetW < MIN_FIT_W) {
-        targetW = MIN_FIT_W
-        targetH = targetW / aspect
-      }
-      const cx = bbox.x + bbox.width / 2
-      const cy = bbox.y + bbox.height / 2
-      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
+      fitToBox(bbox, duration)
     },
-    [animateTo],
+    [fitToBox],
   )
 
   useEffect(() => {
@@ -398,6 +428,67 @@ export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route =
     }
   }
 
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    svg.querySelectorAll<SVGElement>('[data-building-id]').forEach((element) => {
+      const id = element.getAttribute('data-building-id')
+      const place = places.find((entry) => entry.id === id)
+      const visible = category === 'all' || place?.category === category
+      element.classList.toggle('is-filtered-out', !visible)
+    })
+  }, [category, places, markup])
+
+  const previousCategoryRef = useRef(category)
+
+  useEffect(() => {
+    if (!markup) return
+    const svg = svgRef.current
+    if (!svg) return
+    const changed = previousCategoryRef.current !== category
+    previousCategoryRef.current = category
+    if (!changed) return
+    if (category === 'all') {
+      animateTo(INITIAL_VIEW, 480)
+      return
+    }
+    const visible = Array.from(
+      svg.querySelectorAll<SVGGraphicsElement>('[data-building-id]'),
+    ).filter((element) => !element.classList.contains('is-filtered-out'))
+    if (visible.length === 0) return
+    const boxes = visible.flatMap((element) => {
+      try {
+        const box = element.getBBox()
+        return box.width > 0 && box.height > 0 ? [box] : []
+      } catch {
+        return []
+      }
+    })
+    if (boxes.length === 0) return
+    const minX = Math.min(...boxes.map((box) => box.x))
+    const minY = Math.min(...boxes.map((box) => box.y))
+    const maxX = Math.max(...boxes.map((box) => box.x + box.width))
+    const maxY = Math.max(...boxes.map((box) => box.y + box.height))
+    fitToBox({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, 480)
+  }, [category, markup, fitToBox, animateTo])
+
+  const facilityMarkers = useMemo(
+    () =>
+      facilities
+        .filter((facility) => {
+          if (facility.positionStatus !== 'recorded' || !facility.mapPosition) return false
+          if (category === 'all') return true
+          const place = places.find((entry) => entry.id === facility.buildingId)
+          return place?.category === category
+        })
+        .map((facility) => ({
+          facility,
+          x: facility.mapPosition!.x,
+          y: facility.mapPosition!.y,
+        })),
+    [facilities, places, category],
+  )
+
   const hoveredPlace = hover ? places.find((place) => place.id === hover.id) : null
 
   return (
@@ -453,6 +544,40 @@ export function CampusMap({ places, selectedId, onSelect, zoomNonce = 0, route =
               cy={route.points[route.points.length - 1][1]}
               r={8}
             />
+          </g>
+        )}
+
+        {facilityMarkers.length > 0 && (
+          <g className="facility-layer" aria-label="Facilities with recorded map positions">
+            {facilityMarkers.map(({ facility, x, y }) => (
+              <g
+                key={facility.id}
+                className={`facility-marker${selectedFacilityId === facility.id ? ' is-selected' : ''}`}
+                data-facility-id={facility.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`${facility.label} in ${facility.buildingId}. Recorded map position.`}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onFacilitySelect?.(facility.id)
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return
+                  event.preventDefault()
+                  onFacilitySelect?.(facility.id)
+                }}
+              >
+                <circle className="facility-marker__dot" cx={x} cy={y} r={13} />
+                <text className="facility-marker__code" x={x} y={y + 3.5} textAnchor="middle">
+                  {facilityCode(facility.label)}
+                </text>
+                <text className="facility-marker__label" x={x + 19} y={y + 3.5}>
+                  {facility.label}
+                </text>
+                <title>{facility.label} · recorded map position</title>
+              </g>
+            ))}
           </g>
         )}
       </svg>

@@ -4,6 +4,7 @@ import { BuildingPanel } from './components/BuildingPanel'
 import { CampusMap } from './components/CampusMap'
 import { DataModal } from './components/DataModal'
 import { DirectionsPanel } from './components/DirectionsPanel'
+import { FacilityPanel } from './components/FacilityPanel'
 import { Icon } from './components/Icon'
 import { IndoorDirectory } from './components/IndoorDirectory'
 import { IndoorMap } from './components/IndoorMap'
@@ -58,6 +59,7 @@ export default function App() {
   const { registry: qrRegistry, loading: qrLoading, error: qrError, retry: qrRetry } = useQrRegistry()
   const isCompact = useMediaQuery('(max-width: 1120px)')
   const [selectedId, setSelectedId] = useState<string | null>(readBuildingFromUrl)
+  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(() => readParam('facility'))
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const [leftOpen, setLeftOpen] = useState(
@@ -86,6 +88,14 @@ export default function App() {
     () => places.find((place) => place.id === selectedId) ?? null,
     [places, selectedId],
   )
+  const selectedFacility = useMemo(() => {
+    if (!buildings || !selectedFacilityId) return null
+    return buildings.facilities.find((facility) => facility.id === selectedFacilityId) ?? null
+  }, [buildings, selectedFacilityId])
+  const facilityPlace = useMemo(() => {
+    if (!selectedFacility) return null
+    return places.find((place) => place.id === selectedFacility.buildingId) ?? null
+  }, [places, selectedFacility])
   const activeFloor = useMemo(() => {
     if (!indoor) return null
     return indoor.floors.find((floor) => floor.id === indoorFloorId) ?? indoor.floors[0] ?? null
@@ -175,9 +185,13 @@ export default function App() {
     const buildingParam = readParam('building')
     const floorParam = readParam('floor')
     const roomParam = readParam('room')
+    const facilityParam = readParam('facility')
 
     const building = buildingParam
       ? (buildings.buildings.find((place) => place.id === buildingParam) ?? null)
+      : null
+    const facility = facilityParam
+      ? (buildings.facilities.find((entry) => entry.id === facilityParam) ?? null)
       : null
     const floor =
       floorParam && indoor
@@ -204,6 +218,9 @@ export default function App() {
     if (roomParam && !room) {
       problems.push(`Room “${roomParam}” is not in the room directory.`)
     }
+    if (facilityParam && !facility) {
+      problems.push(`Facility “${facilityParam}” is not in the verified facility directory.`)
+    }
 
     const url = new URL(window.location.href)
     let cleaned = false
@@ -223,6 +240,11 @@ export default function App() {
       }
       if (roomParam && !room) {
         url.searchParams.delete('room')
+        cleaned = true
+      }
+      if (facilityParam && !facility) {
+        url.searchParams.delete('facility')
+        setSelectedFacilityId(null)
         cleaned = true
       }
     }
@@ -379,6 +401,18 @@ export default function App() {
   }, [selectedId])
 
   useEffect(() => {
+    if (!selectedFacility) return
+    if (selectedId !== selectedFacility.buildingId) setSelectedId(selectedFacility.buildingId)
+  }, [selectedFacility, selectedId])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (selectedFacilityId) url.searchParams.set('facility', selectedFacilityId)
+    else url.searchParams.delete('facility')
+    window.history.replaceState(null, '', url)
+  }, [selectedFacilityId])
+
+  useEffect(() => {
     if (!indoorOpen || selectedId || !indoor) return
     setSelectedId(indoor.buildingId)
   }, [indoorOpen, selectedId, indoor])
@@ -406,6 +440,7 @@ export default function App() {
     (id: string) => {
       if (!places.some((place) => place.id === id)) return
       setSelectedId(id)
+      setSelectedFacilityId(null)
       setIndoorOpen(false)
       setSelectedRoomId(null)
       setRightOpen(true)
@@ -548,33 +583,71 @@ export default function App() {
 
   const handleBack = useCallback(() => {
     setSelectedId(null)
+    setSelectedFacilityId(null)
     const url = new URL(window.location.href)
     url.searchParams.delete('building')
+    url.searchParams.delete('facility')
     window.history.replaceState(null, '', url)
   }, [])
-
-  const handleQuickLink = useCallback(
-    (link: QuickLink) => {
-      const place = places.find((entry) => entry.id === link.buildingId)
-      if (!place) return
-      handleSelect(link.buildingId)
-      if (link.facility) {
-        setToast(`${link.facility} is inside ${place.shortName}. Open the building panel to use its indoor floor maps.`)
-      } else {
-        setToast(`${place.name} selected on the map.`)
-      }
-    },
-    [handleSelect, places],
-  )
 
   const handleFacility = useCallback(
     (facility: CampusFacility) => {
       const place = places.find((entry) => entry.id === facility.buildingId)
       if (!place) return
-      handleSelect(facility.buildingId)
-      setToast(facility.note)
+      setSelectedFacilityId(facility.id)
+      setSelectedId(facility.buildingId)
+      setIndoorOpen(false)
+      setSelectedRoomId(null)
+      setRightOpen(true)
+      if (isCompact) setLeftOpen(false)
     },
-    [handleSelect, places],
+    [places, isCompact],
+  )
+
+  const handleQuickLink = useCallback(
+    (link: QuickLink) => {
+      const place = places.find((entry) => entry.id === link.buildingId)
+      if (!place) return
+      if (link.facility && buildings) {
+        const facility = buildings.facilities.find(
+          (entry) =>
+            entry.buildingId === link.buildingId &&
+            entry.label.toLowerCase() === link.facility?.toLowerCase(),
+        )
+        if (facility) {
+          handleFacility(facility)
+          return
+        }
+      }
+      handleSelect(link.buildingId)
+      setToast(`${place.name} selected on the map.`)
+    },
+    [buildings, handleFacility, handleSelect, places],
+  )
+
+  const handleCategoryChange = useCallback(
+    (value: string) => {
+      setCategory(value)
+      if (value === 'all') return
+      if (selected && selected.category !== value) {
+        setSelectedId(null)
+        setSelectedFacilityId(null)
+        const url = new URL(window.location.href)
+        url.searchParams.delete('building')
+        url.searchParams.delete('facility')
+        window.history.replaceState(null, '', url)
+      }
+      if (selectedFacility) {
+        const place = places.find((entry) => entry.id === selectedFacility.buildingId)
+        if (place && place.category !== value) {
+          setSelectedFacilityId(null)
+          const url = new URL(window.location.href)
+          url.searchParams.delete('facility')
+          window.history.replaceState(null, '', url)
+        }
+      }
+    },
+    [selected, selectedFacility, places],
   )
 
   const handleShare = useCallback(async () => {
@@ -871,7 +944,7 @@ export default function App() {
                   query={query}
                   onQueryChange={setQuery}
                   category={category}
-                  onCategoryChange={setCategory}
+                  onCategoryChange={handleCategoryChange}
                   onSelect={handleSelect}
                   onQuickLink={handleQuickLink}
                   onFacility={handleFacility}
@@ -894,8 +967,15 @@ export default function App() {
 
               <CampusMap
                 places={places}
+                facilities={buildings.facilities}
+                category={category}
                 selectedId={selectedId}
+                selectedFacilityId={selectedFacilityId}
                 onSelect={handleSelect}
+                onFacilitySelect={(facilityId) => {
+                  const facility = buildings.facilities.find((entry) => entry.id === facilityId)
+                  if (facility) handleFacility(facility)
+                }}
                 zoomNonce={zoomNonce}
                 route={routeState?.ok ? routeState.route : null}
               />
@@ -907,23 +987,41 @@ export default function App() {
               </div>
             </main>
 
-            {rightOpen && (
-              <BuildingPanel
-                places={places}
-                categories={buildings.categories}
-                selected={selected}
-                indoor={indoor}
-                qrRecord={buildingQrRecord}
-                onSelect={handleSelect}
-                onClose={() => setRightOpen(false)}
-                onBack={handleBack}
-                onZoom={handleZoom}
-                onShare={handleShare}
-                onOpenData={() => setDataOpen(true)}
-                onOpenIndoor={handleOpenIndoor}
-                onDirections={handleDirectionsToBuilding}
-              />
-            )}
+            {rightOpen &&
+              (selectedFacility && facilityPlace ? (
+                <FacilityPanel
+                  facility={selectedFacility}
+                  place={facilityPlace}
+                  indoor={indoor}
+                  onOpenBuilding={handleSelect}
+                  onDirections={handleDirectionsToBuilding}
+                  onOpenRoom={handleRoomSelect}
+                  onOpenIndoor={handleOpenIndoor}
+                  onBack={handleBack}
+                  onClose={() => setRightOpen(false)}
+                  onOpenData={() => setDataOpen(true)}
+                />
+              ) : (
+                <BuildingPanel
+                  places={places}
+                  categories={buildings.categories}
+                  facilities={buildings.facilities}
+                  category={category}
+                  selected={selected}
+                  indoor={indoor}
+                  qrRecord={buildingQrRecord}
+                  onSelect={handleSelect}
+                  onFacility={handleFacility}
+                  onCategoryChange={handleCategoryChange}
+                  onClose={() => setRightOpen(false)}
+                  onBack={handleBack}
+                  onZoom={handleZoom}
+                  onShare={handleShare}
+                  onOpenData={() => setDataOpen(true)}
+                  onOpenIndoor={handleOpenIndoor}
+                  onDirections={handleDirectionsToBuilding}
+                />
+              ))}
           </>
         )}
       </div>

@@ -1,16 +1,20 @@
 import { useMemo } from 'react'
-import type { CampusPlace, Category, IndoorData, QrRecord } from '../types'
+import type { CampusFacility, CampusPlace, Category, IndoorData, QrRecord } from '../types'
 import { ConfidenceBadge } from './ConfidenceBadge'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { QrCard } from './QrCard'
 
 interface BuildingPanelProps {
   places: CampusPlace[]
   categories: Category[]
+  facilities: CampusFacility[]
+  category: string
   selected: CampusPlace | null
   indoor: IndoorData | null
   qrRecord?: QrRecord | null
   onSelect: (id: string) => void
+  onFacility: (facility: CampusFacility) => void
+  onCategoryChange: (value: string) => void
   onClose: () => void
   onBack: () => void
   onZoom: () => void
@@ -23,10 +27,14 @@ interface BuildingPanelProps {
 export function BuildingPanel({
   places,
   categories,
+  facilities,
+  category,
   selected,
   indoor,
   qrRecord,
   onSelect,
+  onFacility,
+  onCategoryChange,
   onClose,
   onBack,
   onZoom,
@@ -39,6 +47,11 @@ export function BuildingPanel({
     () => new Map(categories.map((entry) => [entry.id, entry])),
     [categories],
   )
+  const visiblePlaces = useMemo(
+    () => (category === 'all' ? places : places.filter((place) => place.category === category)),
+    [places, category],
+  )
+  const activeCategory = categories.find((entry) => entry.id === category)
 
   if (!selected) {
     return (
@@ -57,9 +70,22 @@ export function BuildingPanel({
           supplied satellite image.
         </p>
 
+        {category !== 'all' && (
+          <div className="filter-scope" role="status">
+            <span className="filter-scope__dot" aria-hidden="true" />
+            <span>
+              Showing {visiblePlaces.length} of {places.length} places ·{' '}
+              <strong>{activeCategory?.label ?? category}</strong>
+            </span>
+            <button type="button" className="text-btn" onClick={() => onCategoryChange('all')}>
+              Show all
+            </button>
+          </div>
+        )}
+
         <div className="building-list">
-          {places.map((place) => {
-            const category = categoryMap.get(place.category)
+          {visiblePlaces.map((place) => {
+            const placeCategory = categoryMap.get(place.category)
             return (
               <button
                 key={place.id}
@@ -72,7 +98,7 @@ export function BuildingPanel({
                   <span className="building-card__name">{place.name}</span>
                   <span className="building-card__meta">
                     <span className={`cat-dot cat-dot--${place.category}`} aria-hidden="true" />
-                    {category?.label ?? place.category}
+                    {placeCategory?.label ?? place.category}
                     {place.confidence !== 'verified' && (
                       <span className="building-card__flag"> · verify</span>
                     )}
@@ -83,6 +109,14 @@ export function BuildingPanel({
             )
           })}
         </div>
+
+        {visiblePlaces.length === 0 && (
+          <div className="empty-state">
+            <Icon name="search" size={22} />
+            <p>No places in this category.</p>
+            <small>Choose “Show all” to return to the full campus directory.</small>
+          </div>
+        )}
 
         <button type="button" className="data-panel-card" onClick={onOpenData}>
           <span className="data-panel-card__icon">
@@ -100,10 +134,11 @@ export function BuildingPanel({
     )
   }
 
-  const category = categoryMap.get(selected.category)
+  const selectedCategory = categoryMap.get(selected.category)
   const hasContact = Boolean(selected.contact.phone || selected.contact.website || selected.contact.email)
   const hasIndoor = Boolean(indoor && indoor.buildingId === selected.id)
   const indoorFloors = hasIndoor ? indoor!.floors : []
+  const selectedFacilities = facilities.filter((facility) => facility.buildingId === selected.id)
 
   return (
     <aside className="panel panel--right" aria-label={`${selected.name} details`}>
@@ -134,7 +169,7 @@ export function BuildingPanel({
           <span className={`abbr-badge abbr-badge--${selected.category}`}>{selected.abbr}</span>
           <span className="cat-label">
             <span className={`cat-dot cat-dot--${selected.category}`} aria-hidden="true" />
-            {category?.label ?? selected.category}
+            {selectedCategory?.label ?? selected.category}
           </span>
         </div>
         <h2>{selected.name}</h2>
@@ -177,6 +212,61 @@ export function BuildingPanel({
         <h3>About</h3>
         <p>{selected.description}</p>
       </section>
+
+      <section className="detail-section">
+        <div className="section-heading section-heading--tight">
+          <h3>Location verification</h3>
+          <ConfidenceBadge confidence={selected.confidence} />
+        </div>
+        <p>
+          {selected.confidence === 'verified'
+            ? 'The building name and footprint position are confirmed in the supplied satellite reference. Entrance positions, step-free access and opening hours still need an on-site check.'
+            : selected.confidence === 'partial'
+              ? 'The building is visible in the supplied reference, but its full name, function or entrance position is only partly confirmed. Treat the footprint as an approximate trace and verify it on site.'
+              : 'This place is shown indicatively. Its position and markings are traced from paved space in the satellite reference and are not survey-accurate. Verify before printing or mounting signage.'}
+        </p>
+        <p className="fine-print">
+          No verified building photograph is supplied. The panel keeps a clean placeholder instead of using an
+          unrelated internet image.
+        </p>
+      </section>
+
+      {selectedFacilities.length > 0 && (
+        <section className="detail-section">
+          <div className="section-heading section-heading--tight">
+            <h3>Facilities in this building</h3>
+            <span className="section-note">{selectedFacilities.length}</span>
+          </div>
+          <div className="facility-list">
+            {selectedFacilities.map((facility) => (
+              <button
+                key={facility.id}
+                type="button"
+                className="facility-card"
+                onClick={() => onFacility(facility)}
+              >
+                <span className="facility-card__icon">
+                  <Icon name={facility.icon as IconName} size={17} />
+                </span>
+                <span className="facility-card__body">
+                  <strong>{facility.label}</strong>
+                  <small>
+                    {facility.floorIds.length > 0
+                      ? `${facility.floorIds.map((id) => id[0].toUpperCase() + id.slice(1)).join(', ')} floor`
+                      : 'Floor not recorded'}{' '}
+                    · building-level marker
+                  </small>
+                </span>
+                <Icon name="chevron-right" size={15} />
+              </button>
+            ))}
+          </div>
+          <p className="fine-print">
+            Facility markers on the outdoor map show the building only. Exact room positions are not recorded
+            outdoors; open a facility to see the linked rooms and floors.
+          </p>
+        </section>
+      )}
 
       {hasIndoor && (
         <section className="detail-section indoor-cta">

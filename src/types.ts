@@ -38,12 +38,27 @@ export interface CampusPlace {
   keywords: string[]
 }
 
+export type FacilityPositionStatus =
+  | 'recorded'
+  | 'building-level'
+  | 'unrecorded'
+
 export interface CampusFacility {
   id: string
   label: string
   icon: string
   buildingId: string
   note: string
+  category: string
+  /** Floors where the facility is recorded in the approved indoor data. */
+  floorIds: string[]
+  /** Room records that carry the facility, used to open the floor plan. */
+  roomIds: string[]
+  /** How precisely the facility can be placed on the outdoor map. */
+  positionStatus: FacilityPositionStatus
+  /** Optional exact outdoor-map anchor; only set when a source records one. */
+  mapPosition: { x: number; y: number; confidence: Confidence } | null
+  verification: string
 }
 
 export interface QuickLink {
