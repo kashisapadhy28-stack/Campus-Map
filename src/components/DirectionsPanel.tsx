@@ -84,7 +84,9 @@ export function DirectionsPanel({
     return picks.filter((entry): entry is CampusSearchResult => Boolean(entry))
   }, [index])
 
-  const canSwap = destination?.kind === 'building'
+  const canSwap = Boolean(
+    destination && start && destination.buildingId !== start.buildingId,
+  )
 
   const relevantVerification = useMemo(() => {
     if (!navigation) return []
@@ -124,7 +126,11 @@ export function DirectionsPanel({
           className="route-swap"
           onClick={onSwap}
           disabled={!canSwap}
-          title={canSwap ? 'Swap start and destination' : 'A room destination cannot be used as an outdoor start'}
+          title={
+            canSwap
+              ? 'Swap start and destination (the destination building becomes the start)'
+              : 'Choose two different places before swapping'
+          }
           aria-label="Swap start and destination"
         >
           <Icon name="reset" size={16} />
@@ -217,7 +223,8 @@ export function DirectionsPanel({
               <Icon name="warning" size={16} />
               <div>
                 <p>
-                  An indicative route exists via the campus loop road. It is not verified as a pedestrian route.
+                  An indicative route exists using campus-road segments. Those segments are not verified as a
+                  pedestrian route.
                 </p>
                 <button
                   type="button"
@@ -482,6 +489,12 @@ function RouteSummary({
         <p className="fine-print">
           Walking distance and time are not calculated because the outdoor map is not to scale.
         </p>
+        {route.verified && (
+          <p className="fine-print">
+            Every segment is marked verified in the approved navigation data. Entrance doors, gates and step-free
+            access still need an on-site check.
+          </p>
+        )}
       </div>
 
       {route.indicativeEdges.length > 0 && (
@@ -534,6 +547,13 @@ function DestinationCard({
         </span>
         <strong>{destination.title}</strong>
         <small>{destination.subtitle}</small>
+        <p className="route-destination__status">
+          {destination.confidence && destination.confidence !== 'verified'
+            ? 'This destination is marked for on-site verification.'
+            : destination.kind === 'facility' || destination.kind === 'department'
+              ? 'Building-level destination. The exact room and entrance are not recorded; verify indoors.'
+              : 'Outdoor position recorded. The entrance and step-free access still need an on-site check.'}
+        </p>
         <div className="route-destination__actions">
           {room && (
             <button type="button" className="btn btn--primary btn--small" onClick={() => onSelectRoom(room)}>

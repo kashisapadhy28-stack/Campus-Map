@@ -45,6 +45,13 @@ function readParam(name: string) {
 
 const readBuildingFromUrl = () => readParam('building')
 
+/** Stable `to` token for a directions deep link: room ID, facility ID, or building ID. */
+function destinationToken(result: CampusSearchResult) {
+  if (result.roomId) return result.roomId
+  if (result.kind === 'facility') return result.id.replace(/^facility:/, '')
+  return result.buildingId
+}
+
 interface AppNotice {
   tone: 'info' | 'warning'
   title: string
@@ -326,10 +333,13 @@ export default function App() {
 
   useEffect(() => {
     if (!pendingDestinationId) return
+    const id = pendingDestinationId
     const match = searchIndex.find(
       (result) =>
-        result.roomId === pendingDestinationId ||
-        (result.kind === 'building' && result.buildingId === pendingDestinationId),
+        result.roomId === id ||
+        result.id === id ||
+        result.id === `facility:${id}` ||
+        (result.kind === 'building' && result.buildingId === id),
     )
     if (match) {
       setNavDestination(match)
@@ -338,7 +348,17 @@ export default function App() {
       setPendingDestinationId(null)
       return
     }
-    if (searchIndex.length > 0 && indoor) setPendingDestinationId(null)
+    if (searchIndex.length > 0 && indoor) {
+      setPendingDestinationId(null)
+      const url = new URL(window.location.href)
+      url.searchParams.delete('to')
+      window.history.replaceState(null, '', url)
+      setNotice({
+        tone: 'warning',
+        title: 'Directions destination not recognised',
+        body: `“${id}” does not match a building, room or facility in the approved campus data. The planner was left empty instead of guessing a destination.`,
+      })
+    }
   }, [pendingDestinationId, searchIndex, indoor])
 
   useEffect(() => {
@@ -348,7 +368,7 @@ export default function App() {
       url.searchParams.set('mode', 'directions')
       url.searchParams.set('from', navStartId)
       if (navDestination) {
-        url.searchParams.set('to', navDestination.roomId ?? navDestination.buildingId)
+        url.searchParams.set('to', destinationToken(navDestination))
       } else {
         url.searchParams.delete('to')
       }
@@ -507,14 +527,15 @@ export default function App() {
   }, [])
 
   const handleSwapRoute = useCallback(() => {
-    if (!navDestination || navDestination.kind !== 'building') return
+    if (!navDestination || !startResult) return
+    if (navDestination.buildingId === navStartId) return
     const nextDestination = searchIndex.find(
       (result) => result.kind === 'building' && result.buildingId === navStartId,
     )
     if (!nextDestination) return
     setNavStartId(navDestination.buildingId)
     setNavDestination(nextDestination)
-  }, [navDestination, navStartId, searchIndex])
+  }, [navDestination, navStartId, startResult, searchIndex])
 
   const handleClearRoute = useCallback(() => {
     setNavDestination(null)
