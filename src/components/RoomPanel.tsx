@@ -54,6 +54,7 @@ export function RoomPanel({
   if (!selectedRoom) {
     const verified = floor.rooms.filter((room) => room.confidence === 'verified').length
     const pinned = floor.rooms.filter((room) => room.hasPin).length
+    const unpinnedRooms = floor.rooms.filter((room) => !room.hasPin)
     const categoryCounts = new Map<string, number>()
     for (const room of floor.rooms) {
       categoryCounts.set(room.categoryLabel, (categoryCounts.get(room.categoryLabel) ?? 0) + 1)
@@ -74,7 +75,7 @@ export function RoomPanel({
 
         <p className="panel__intro">{floor.note}</p>
 
-        <div className="indoor-summary indoor-summary--panel">
+        <div className="indoor-summary indoor-summary--four indoor-summary--panel">
           <div>
             <strong>{floor.roomCount}</strong>
             <span>rooms</span>
@@ -82,6 +83,10 @@ export function RoomPanel({
           <div>
             <strong>{pinned}</strong>
             <span>mapped pins</span>
+          </div>
+          <div>
+            <strong>{floor.roomCount - pinned}</strong>
+            <span>no pin</span>
           </div>
           <div>
             <strong>{verified}</strong>
@@ -141,6 +146,61 @@ export function RoomPanel({
           ) : (
             <p className="muted">No open questions recorded for this floor.</p>
           )}
+        </section>
+
+        <section className="detail-section">
+          <div className="section-heading section-heading--tight">
+            <h3>Not placed on the plan</h3>
+            <span className="section-note">{unpinnedRooms.length} rooms</span>
+          </div>
+          {unpinnedRooms.length > 0 ? (
+            <>
+              <p className="fine-print">
+                These rooms are listed in the AICTE area statement, but no reliable label position was found on
+                the scanned sheet. No marker is invented; use the printed plan labels on site.
+              </p>
+              <div className="room-pick-grid">
+                {unpinnedRooms.map((room) => (
+                  <button
+                    key={room.id}
+                    type="button"
+                    className="room-pick room-pick--unpinned"
+                    onClick={() => onSelectRoom(room)}
+                    title={`${room.name} · no map pin`}
+                  >
+                    <span className="room-pick__dot" style={{ background: room.color }} />
+                    <span>{room.number ?? room.name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="muted">Every room on this floor has a marker from the scanned plan.</p>
+          )}
+        </section>
+
+        <section className="detail-section">
+          <h3>What this floor map can and cannot do</h3>
+          <ul className="info-list">
+            <li>
+              <Icon name="check" size={15} />
+              <span>Identifies room numbers, names and pin positions read from the AICTE plan.</span>
+            </li>
+            <li>
+              <Icon name="warning" size={15} />
+              <span>
+                Corridor, door, stair and lift routes are not recorded, so no turn-by-turn indoor directions
+                are given.
+              </span>
+            </li>
+            <li>
+              <Icon name="warning" size={15} />
+              <span>
+                Step-free, accessible and emergency routes have not been surveyed. Ask at reception for
+                assistance.
+              </span>
+            </li>
+          </ul>
         </section>
 
         <section className="detail-section">
@@ -270,7 +330,7 @@ export function RoomPanel({
           onClick={() => onDirections(selectedRoom)}
         >
           <Icon name="compass" size={16} />
-          Directions to this room
+          {selectedRoom.hasPin ? 'Directions to this room' : 'Directions to the building'}
         </button>
         <button type="button" className="btn btn--ghost" onClick={onClearRoom}>
           <Icon name="layers" size={16} />

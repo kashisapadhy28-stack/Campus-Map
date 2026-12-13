@@ -361,7 +361,7 @@ export function IndoorMap({
               aria-pressed={entry.id === floor.id}
               className={`floor-tab${entry.id === floor.id ? ' is-active' : ''}`}
               onClick={() => onFloorChange(entry.id)}
-              title={`${entry.label} floor · ${entry.roomCount} rooms`}
+              title={`${entry.label} floor · ${entry.pinnedCount} of ${entry.roomCount} rooms have a map pin`}
             >
               <span className="floor-tab__short">{entry.shortLabel}</span>
               <span className="floor-tab__long">{entry.label}</span>
@@ -378,6 +378,11 @@ export function IndoorMap({
           <Icon name="arrow-left" size={15} />
           <span>Outdoor map</span>
         </button>
+      </div>
+
+      <div className="indoor-status" role="note">
+        <Icon name="info" size={13} />
+        <span>Corridor navigation unavailable · room identification only</span>
       </div>
 
       <svg

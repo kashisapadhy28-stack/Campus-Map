@@ -891,8 +891,8 @@ export default function App() {
               <div className="map-title-chip">
                 <span className="map-title-chip__dot" aria-hidden="true" />
                 <span>
-                  <strong>Indoor floor map · {activeFloor.label} floor</strong>
-                  <small>Main Academic Block · AICTE plan</small>
+                  <strong>Indoor floor map — {activeFloor.label} floor</strong>
+                  <small>Room identification only · corridor navigation unavailable</small>
                 </span>
               </div>
 

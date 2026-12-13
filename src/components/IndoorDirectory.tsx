@@ -1,7 +1,23 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { IndoorData, IndoorFloor, IndoorRoom, QrRecord } from '../types'
 import { Icon } from './Icon'
 import { QrCard } from './QrCard'
+
+const CATEGORY_ORDER = [
+  'Classroom',
+  'Laboratory',
+  'Tutorial room',
+  'Workshop',
+  'Studio / hall',
+  'Office',
+  'Faculty room',
+  'Library',
+  'Amenity',
+  'Utility',
+  'Circulation',
+  'Administration',
+  'Other',
+]
 
 interface IndoorDirectoryProps {
   indoor: IndoorData
@@ -29,40 +45,67 @@ export function IndoorDirectory({
   onOpenData,
 }: IndoorDirectoryProps) {
   const rooms = useMemo(() => indoor.floors.flatMap((entry) => entry.rooms), [indoor])
+  const roomFloor = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const entry of indoor.floors) {
+      for (const room of entry.rooms) map.set(room.id, entry.id)
+    }
+    return map
+  }, [indoor.floors])
+
+  const [category, setCategory] = useState('all')
+  const [unpinnedOnly, setUnpinnedOnly] = useState(false)
 
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const searching = terms.length > 0
+  const scope = useMemo(
+    () => (searching ? rooms : floor.rooms),
+    [searching, rooms, floor.rooms],
+  )
 
-  const results = useMemo(() => {
-    if (!searching) return floor.rooms
-    return rooms.filter((room) => {
-      const haystack = [
-        room.number ?? '',
-        room.name,
-        room.categoryLabel,
-        room.area ?? '',
-        room.note ?? '',
-      ]
-        .join(' ')
-        .toLowerCase()
-      return terms.every((term) => haystack.includes(term))
-    })
-  }, [rooms, floor.rooms, searching, terms])
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const room of scope) {
+      counts.set(room.categoryLabel, (counts.get(room.categoryLabel) ?? 0) + 1)
+    }
+    return counts
+  }, [scope])
+
+  const categories = CATEGORY_ORDER.filter((label) => categoryCounts.has(label))
+
+  const results = scope.filter((room) => {
+    if (category !== 'all' && room.categoryLabel !== category) return false
+    if (unpinnedOnly && room.hasPin) return false
+    if (!searching) return true
+    const haystack = [
+      room.number ?? '',
+      room.name,
+      room.categoryLabel,
+      room.area ?? '',
+      room.note ?? '',
+    ]
+      .join(' ')
+      .toLowerCase()
+    return terms.every((term) => haystack.includes(term))
+  })
+
+  const filtered = category !== 'all' || unpinnedOnly
 
   const grouped = useMemo(() => {
     if (!searching) return null
     const map = new Map<string, IndoorRoom[]>()
     for (const room of results) {
-      const floorId = room.id.split('-')[0]
+      const floorId = roomFloor.get(room.id)
+      if (!floorId) continue
       const bucket = map.get(floorId) ?? []
       bucket.push(room)
       map.set(floorId, bucket)
     }
     return map
-  }, [results, searching])
+  }, [results, searching, roomFloor])
 
-  const verified = floor.rooms.filter((room) => room.confidence === 'verified').length
   const flagged = floor.rooms.filter((room) => room.confidence !== 'verified').length
+  const unpinned = floor.rooms.filter((room) => !room.hasPin).length
 
   return (
     <aside className="panel panel--left indoor-directory" aria-label="Indoor room directory">
@@ -97,6 +140,48 @@ export function IndoorDirectory({
         )}
       </label>
 
+      <div className="indoor-limit-note" role="note">
+        <Icon name="info" size={15} />
+        <span>
+          <strong>Identification only.</strong> Corridor, stair, lift and step-free routes are not recorded on
+          this plan, so no indoor directions are given.
+        </span>
+      </div>
+
+      <div className="room-filters">
+        <div className="room-filters__chips" role="group" aria-label="Filter rooms by type">
+          <button
+            type="button"
+            className={`chip chip--tiny${category === 'all' ? ' is-active' : ''}`}
+            aria-pressed={category === 'all'}
+            onClick={() => setCategory('all')}
+          >
+            All <em>{scope.length}</em>
+          </button>
+          {categories.map((label) => (
+            <button
+              key={label}
+              type="button"
+              className={`chip chip--tiny${category === label ? ' is-active' : ''}`}
+              aria-pressed={category === label}
+              onClick={() => setCategory(category === label ? 'all' : label)}
+            >
+              {label} <em>{categoryCounts.get(label)}</em>
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={`room-filter-toggle${unpinnedOnly ? ' is-active' : ''}`}
+          aria-pressed={unpinnedOnly}
+          onClick={() => setUnpinnedOnly((value) => !value)}
+          title="Show only rooms with no marker on the scanned floor plan"
+        >
+          <Icon name="warning" size={13} />
+          No map pin · {scope.filter((room) => !room.hasPin).length}
+        </button>
+      </div>
+
       {!searching && (
         <>
           <div className="floor-strip" role="group" aria-label="Floor">
@@ -107,21 +192,26 @@ export function IndoorDirectory({
                 aria-pressed={entry.id === floor.id}
                 className={`floor-chip${entry.id === floor.id ? ' is-active' : ''}`}
                 onClick={() => onFloorChange(entry.id)}
+                title={`${entry.label} floor · ${entry.pinnedCount} of ${entry.roomCount} rooms have a map pin`}
               >
                 <span>{entry.shortLabel}</span>
-                <small>{entry.label}</small>
+                <small>{entry.pinnedCount}/{entry.roomCount}</small>
               </button>
             ))}
           </div>
 
-          <div className="indoor-summary">
+          <div className="indoor-summary indoor-summary--four">
             <div>
               <strong>{floor.roomCount}</strong>
               <span>rooms listed</span>
             </div>
             <div>
-              <strong>{verified}</strong>
-              <span>verified labels</span>
+              <strong>{floor.pinnedCount}</strong>
+              <span>with a map pin</span>
+            </div>
+            <div>
+              <strong>{unpinned}</strong>
+              <span>no map pin</span>
             </div>
             <div>
               <strong>{flagged}</strong>
@@ -138,9 +228,17 @@ export function IndoorDirectory({
               ? `${results.length} ${results.length === 1 ? 'match' : 'matches'}`
               : `${floor.label} floor · ${results.length} rooms`}
           </h3>
-          {searching && (
-            <button type="button" className="text-btn" onClick={() => onQueryChange('')}>
-              Clear
+          {(searching || filtered) && (
+            <button
+              type="button"
+              className="text-btn"
+              onClick={() => {
+                onQueryChange('')
+                setCategory('all')
+                setUnpinnedOnly(false)
+              }}
+            >
+              Clear filters
             </button>
           )}
         </div>
@@ -148,8 +246,26 @@ export function IndoorDirectory({
         {results.length === 0 ? (
           <div className="empty-state">
             <Icon name="search" size={22} />
-            <p>No rooms match “{query}”.</p>
-            <small>Try a room number such as 211, or a name such as “seminar”, “library” or “lab”.</small>
+            <p>
+              {searching
+                ? `No rooms match “${query}”${filtered ? ' with the current filters' : ''}.`
+                : 'No rooms match the current filters.'}
+            </p>
+            <small>
+              Try a room number such as 211, or a name such as “seminar”, “library” or “lab”.
+            </small>
+            {filtered && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--small"
+                onClick={() => {
+                  setCategory('all')
+                  setUnpinnedOnly(false)
+                }}
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         ) : searching && grouped ? (
           indoor.floors
@@ -245,6 +361,7 @@ function RoomList({
             <span className="room-row__meta">
               {room.categoryLabel}
               {room.area ? ` · ${room.area}` : ''}
+              {!room.hasPin && <em> · no pin</em>}
               {room.confidence !== 'verified' && <em> · verify</em>}
             </span>
           </span>
