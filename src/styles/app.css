@@ -4430,7 +4430,7 @@ a.header-btn {
   }
 
   .map-recentre-btn {
-    right: 60px;
+    right: 10px;
     bottom: 12px;
     height: 36px;
     padding: 0 11px;
@@ -4470,8 +4470,8 @@ a.header-btn {
 
 .map-recentre-btn {
   position: absolute;
-  right: 72px;
-  bottom: 52px;
+  right: 16px;
+  bottom: 48px;
   z-index: 6;
   display: inline-flex;
   align-items: center;
@@ -5038,8 +5038,8 @@ a.header-btn {
 
 .map-drag-toggle {
   position: absolute;
-  right: 72px;
-  bottom: 98px;
+  right: 16px;
+  bottom: 94px;
   z-index: 6;
   display: inline-flex;
   padding: 3px;
@@ -5074,7 +5074,7 @@ a.header-btn {
 
 @media (max-width: 640px) {
   .map-drag-toggle {
-    right: 60px;
-    bottom: 56px;
+    right: 10px;
+    bottom: 54px;
   }
 }

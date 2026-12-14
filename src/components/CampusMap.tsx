@@ -71,7 +71,6 @@ export function CampusMap({
 
   const [panning, setPanning] = useState(false)
   const [dragMode, setDragMode] = useState<'rotate' | 'pan'>('rotate')
-  const [isFullscreen, setIsFullscreen] = useState(false)
   const [webglError, setWebglError] = useState<string | null>(null)
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
 
@@ -448,12 +447,6 @@ export function CampusMap({
   }, [selectedId, zoomNonce, flyTo])
 
   useEffect(() => {
-    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [])
-
-  useEffect(() => {
     const controls = controlsRef.current
     if (!controls) return
     if (dragMode === 'rotate') {
@@ -480,30 +473,6 @@ export function CampusMap({
     controls.update()
   }, [dragMode])
 
-  const rotateBy = (angleRad: number) => {
-    const camera = cameraRef.current
-    const controls = controlsRef.current
-    if (!camera || !controls) return
-    const offset = camera.position.clone().sub(controls.target)
-    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), angleRad)
-    flyTo(controls.target.clone(), offset, 360)
-  }
-
-  const zoomBy = (factor: number) => {
-    const camera = cameraRef.current
-    const controls = controlsRef.current
-    if (!camera || !controls) return
-    const offset = camera.position.clone().sub(controls.target)
-    const nextLen = THREE.MathUtils.clamp(offset.length() * factor, 180, 1700)
-    offset.setLength(nextLen)
-    flyTo(controls.target.clone(), offset, 260)
-  }
-
-  const resetView = () => {
-    setHover(null)
-    flyTo(DEFAULT_TARGET, DEFAULT_OFFSET, 520)
-  }
-
   const recentreView = () => {
     setHover(null)
     if (userLocation) {
@@ -518,18 +487,7 @@ export function CampusMap({
       onRequestLocation()
       return
     }
-    resetView()
-  }
-
-  const toggleFullscreen = async () => {
-    const wrap = wrapRef.current
-    if (!wrap) return
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else await wrap.requestFullscreen()
-    } catch {
-      /* fullscreen may be blocked */
-    }
+    flyTo(DEFAULT_TARGET, DEFAULT_OFFSET, 520)
   }
 
   const hoveredPlace = hover ? places.find((place) => place.id === hover.id) : null
@@ -650,60 +608,6 @@ export function CampusMap({
             <Icon name="locate" size={16} />
             <span>Recentre</span>
           </button>
-
-          <div className="map-controls" role="group" aria-label="Map zoom and rotation controls">
-            <button
-              type="button"
-              className="map-control"
-              onClick={() => rotateBy(-Math.PI / 4)}
-              aria-label="Rotate campus left"
-              title="Rotate left 45°"
-            >
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 9 A6 6 0 1 1 6.5 14.5" />
-                <polyline points="4 4 4 9 9 9" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="map-control"
-              onClick={() => rotateBy(Math.PI / 4)}
-              aria-label="Rotate campus right"
-              title="Rotate right 45°"
-            >
-              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M16 9 A6 6 0 1 0 13.5 14.5" />
-                <polyline points="16 4 16 9 11 9" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className="map-control"
-              onClick={recentreView}
-              aria-label={userLocation ? 'Recentre on my location' : 'Set my location'}
-              title={userLocation ? 'Recentre on my location' : 'Set my location'}
-            >
-              <Icon name="locate" size={18} />
-            </button>
-            <button type="button" className="map-control" onClick={() => zoomBy(0.8)} aria-label="Zoom in" title="Zoom in">
-              <Icon name="plus" size={18} />
-            </button>
-            <button type="button" className="map-control" onClick={() => zoomBy(1.25)} aria-label="Zoom out" title="Zoom out">
-              <Icon name="minus" size={18} />
-            </button>
-            <button type="button" className="map-control" onClick={resetView} aria-label="Reset 3D aerial view" title="Reset 3D view">
-              <Icon name="reset" size={18} />
-            </button>
-            <button
-              type="button"
-              className="map-control"
-              onClick={toggleFullscreen}
-              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            >
-              <Icon name="expand" size={17} />
-            </button>
-          </div>
 
           {!selectedId && (
             <div className="map-hint" aria-hidden="true">
