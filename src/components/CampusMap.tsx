@@ -5,9 +5,7 @@ import { Icon } from './Icon'
 
 const MAP_W = 1600
 const MAP_H = 1000
-const AERIAL_W = 1024
-const AERIAL_H = 682
-const INITIAL_VIEW: ViewBox = { x: 0, y: 0, w: AERIAL_W, h: AERIAL_H }
+const INITIAL_VIEW: ViewBox = { x: 0, y: 0, w: MAP_W, h: MAP_H }
 const MIN_W = 190
 const MAX_W = 2100
 const MIN_FIT_W = 520
@@ -16,42 +14,27 @@ const FIT_PADDING = 90
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-function clampView(box: ViewBox, stageW = MAP_W, stageH = MAP_H): ViewBox {
-  const maxW = stageW === AERIAL_W ? 1280 : MAX_W
-  const margin = stageW === AERIAL_W ? 90 : PAN_MARGIN
-  const w = clamp(box.w, MIN_W, maxW)
-  const h = clamp(box.h, MIN_W, maxW)
-  const minX = -margin
-  const maxX = stageW + margin - w
-  const minY = -margin
-  const maxY = stageH + margin - h
+function clampView(box: ViewBox): ViewBox {
+  const w = clamp(box.w, MIN_W, MAX_W)
+  const h = clamp(box.h, MIN_W, MAX_W)
+  const minX = -PAN_MARGIN
+  const maxX = MAP_W + PAN_MARGIN - w
+  const minY = -PAN_MARGIN
+  const maxY = MAP_H + PAN_MARGIN - h
   return {
-    x: maxX < minX ? (stageW - w) / 2 : clamp(box.x, minX, maxX),
-    y: maxY < minY ? (stageH - h) / 2 : clamp(box.y, minY, maxY),
+    x: maxX < minX ? (MAP_W - w) / 2 : clamp(box.x, minX, maxX),
+    y: maxY < minY ? (MAP_H - h) / 2 : clamp(box.y, minY, maxY),
     w,
     h,
   }
 }
 
-function computeWholeCampusView(
-  svg: SVGSVGElement | null,
-  mapStyle: 'aerial' | 'vector' = 'vector',
-): ViewBox {
-  const stageW = mapStyle === 'aerial' ? AERIAL_W : MAP_W
-  const stageH = mapStyle === 'aerial' ? AERIAL_H : MAP_H
-  const fallback: ViewBox = { x: 0, y: 0, w: stageW, h: stageH }
-  if (!svg) return fallback
+function computeWholeCampusView(svg: SVGSVGElement | null): ViewBox {
+  if (!svg) return INITIAL_VIEW
   const rect = svg.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return fallback
+  if (rect.width <= 0 || rect.height <= 0) return INITIAL_VIEW
   const aspect = rect.width / rect.height
-  if (mapStyle === 'aerial') {
-    if (aspect >= 0.82) return fallback
-    const targetH = AERIAL_H
-    const targetW = clamp(targetH * aspect, 420, AERIAL_W)
-    const x = clamp(AERIAL_W / 2 - targetW / 2, 0, AERIAL_W - targetW)
-    return { x, y: 0, w: targetW, h: targetH }
-  }
-  if (aspect >= 1.05) return fallback
+  if (aspect >= 1.05) return INITIAL_VIEW
   // On portrait viewports (mobile / tablet), fit the full 1000-unit campus height
   // and centre horizontally on the main academic block / turf axis so the map
   // fills the frame instead of sitting in tall empty vertical bands.
@@ -64,11 +47,10 @@ function computeWholeCampusView(
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-export interface CampusMapProps {
+interface CampusMapProps {
   places: CampusPlace[]
   facilities?: CampusFacility[]
   category?: string
-  mapStyle?: 'aerial' | 'vector'
   selectedId: string | null
   selectedFacilityId?: string | null
   onSelect: (id: string) => void
@@ -104,29 +86,10 @@ const LANDMARK_BADGES: Array<{
   { id: 'main-gate', x: 700, y: 184, bg: '#b91c1c', label: 'Main Gate', kind: 'gate' },
 ]
 
-const AERIAL_PIN_COORDS: Record<string, { x: number; y: number }> = {
-  'main-gate': { x: 435, y: 180 },
-  'main-academic': { x: 525, y: 270 },
-  padmabhushan: { x: 412, y: 355 },
-  'sports-complex': { x: 492, y: 472 },
-  turf: { x: 685, y: 158 },
-  'parking-west': { x: 255, y: 325 },
-  'parking-south': { x: 640, y: 550 },
-}
-
-const AERIAL_HOTSPOTS: Array<{ id: string; x: number; y: number; w: number; h: number; label: string }> = [
-  { id: 'main-gate', x: 398, y: 132, w: 180, h: 60, label: 'Main Entrance / Gate' },
-  { id: 'main-academic', x: 430, y: 198, w: 235, h: 165, label: 'College of Engineering & Visual Arts' },
-  { id: 'padmabhushan', x: 375, y: 310, w: 115, h: 120, label: 'Padmabhushan Bldg.' },
-  { id: 'sports-complex', x: 400, y: 405, w: 215, h: 135, label: 'Sports Complex & Gymnasium' },
-  { id: 'turf', x: 622, y: 105, w: 170, h: 110, label: 'Vasantdada Patil Turf' },
-]
-
 export function CampusMap({
   places,
   facilities = [],
   category = 'all',
-  mapStyle = 'vector',
   selectedId,
   selectedFacilityId = null,
   onSelect,
@@ -138,13 +101,9 @@ export function CampusMap({
   userLocation = null,
   onRequestLocation,
 }: CampusMapProps) {
-  const stageW = mapStyle === 'aerial' ? AERIAL_W : MAP_W
-  const stageH = mapStyle === 'aerial' ? AERIAL_H : MAP_H
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
-  const [viewBox, setViewBox] = useState<ViewBox>(() =>
-    mapStyle === 'aerial' ? INITIAL_VIEW : { x: 0, y: 0, w: MAP_W, h: MAP_H },
-  )
+  const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEW)
   const viewBoxRef = useRef(viewBox)
   const [markup, setMarkup] = useState('')
   const [mapLoading, setMapLoading] = useState(true)
@@ -236,24 +195,20 @@ export function CampusMap({
       const svg = svgRef.current
       if (!svg) return
       const rect = svg.getBoundingClientRect()
-      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : stageW / stageH
+      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
       let targetW = bbox.width + FIT_PADDING * 2
       let targetH = bbox.height + FIT_PADDING * 2
       if (targetW / targetH < aspect) targetW = targetH * aspect
       else targetH = targetW / aspect
-      const minFitW = mapStyle === 'aerial' ? 360 : MIN_FIT_W
-      if (targetW < minFitW) {
-        targetW = minFitW
+      if (targetW < MIN_FIT_W) {
+        targetW = MIN_FIT_W
         targetH = targetW / aspect
       }
       const cx = bbox.x + bbox.width / 2
       const cy = bbox.y + bbox.height / 2
-      animateTo(
-        clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }, stageW, stageH),
-        duration,
-      )
+      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
     },
-    [animateTo, stageW, stageH, mapStyle],
+    [animateTo],
   )
 
   const fitToPlace = useCallback(
@@ -276,25 +231,14 @@ export function CampusMap({
     [fitToBox],
   )
 
-  const previousStyleRef = useRef(mapStyle)
   useEffect(() => {
-    if (previousStyleRef.current === mapStyle) return
-    previousStyleRef.current = mapStyle
-    cancelAnimationFrame(animationRef.current)
-    const next = computeWholeCampusView(svgRef.current, mapStyle)
-    viewBoxRef.current = next
-    setViewBox(next)
-  }, [mapStyle])
-
-  useEffect(() => {
-    if (initialFramingAppliedRef.current) return
-    if (mapStyle === 'vector' && !markup) return
+    if (!markup || initialFramingAppliedRef.current) return
     initialFramingAppliedRef.current = true
     if (selectedId || route) return
-    const next = computeWholeCampusView(svgRef.current, mapStyle)
+    const next = computeWholeCampusView(svgRef.current)
     viewBoxRef.current = next
     setViewBox(next)
-  }, [markup, selectedId, route, mapStyle])
+  }, [markup, selectedId, route])
 
   useEffect(() => {
     if (!selectedId) return
@@ -378,22 +322,18 @@ export function CampusMap({
       const factor = event.deltaY > 0 ? 1.14 : 0.88
       const nextW = clamp(current.w * factor, MIN_W, MAX_W)
       const scale = nextW / current.w
-      const next = clampView(
-        {
-          x: cursor.x - (cursor.x - current.x) * scale,
-          y: cursor.y - (cursor.y - current.y) * scale,
-          w: nextW,
-          h: current.h * scale,
-        },
-        stageW,
-        stageH,
-      )
+      const next = clampView({
+        x: cursor.x - (cursor.x - current.x) * scale,
+        y: cursor.y - (cursor.y - current.y) * scale,
+        w: nextW,
+        h: current.h * scale,
+      })
       viewBoxRef.current = next
       setViewBox(next)
     }
     svg.addEventListener('wheel', onWheel, { passive: false })
     return () => svg.removeEventListener('wheel', onWheel)
-  }, [toSvgPoint, stageW, stageH])
+  }, [toSvgPoint])
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -442,16 +382,12 @@ export function CampusMap({
         pan.moved = true
         didDragRef.current = true
       }
-      const next = clampView(
-        {
-          x: pan.startBox.x + dx,
-          y: pan.startBox.y + dy,
-          w: pan.startBox.w,
-          h: pan.startBox.h,
-        },
-        stageW,
-        stageH,
-      )
+      const next = clampView({
+        x: pan.startBox.x + dx,
+        y: pan.startBox.y + dy,
+        w: pan.startBox.w,
+        h: pan.startBox.h,
+      })
       viewBoxRef.current = next
       setViewBox(next)
       return
@@ -511,45 +447,36 @@ export function CampusMap({
 
   const zoomBy = (factor: number) => {
     const current = viewBoxRef.current
-    const maxW = mapStyle === 'aerial' ? 1280 : MAX_W
-    const nextW = clamp(current.w * factor, MIN_W, maxW)
+    const nextW = clamp(current.w * factor, MIN_W, MAX_W)
     const scale = nextW / current.w
     const nextH = current.h * scale
     animateTo(
-      clampView(
-        {
-          x: current.x + (current.w - nextW) / 2,
-          y: current.y + (current.h - nextH) / 2,
-          w: nextW,
-          h: nextH,
-        },
-        stageW,
-        stageH,
-      ),
+      clampView({
+        x: current.x + (current.w - nextW) / 2,
+        y: current.y + (current.h - nextH) / 2,
+        w: nextW,
+        h: nextH,
+      }),
       260,
     )
   }
 
   const resetView = () => {
     setHover(null)
-    animateTo(computeWholeCampusView(svgRef.current, mapStyle), 480)
+    animateTo(computeWholeCampusView(svgRef.current), 480)
   }
 
   const recentreView = () => {
     setHover(null)
     if (userLocation) {
-      const coords =
-        mapStyle === 'aerial'
-          ? (AERIAL_PIN_COORDS[userLocation.placeId] ?? { x: 435, y: 180 })
-          : { x: userLocation.x, y: userLocation.y }
-      fitToBox({ x: coords.x - 140, y: coords.y - 140, width: 280, height: 280 }, 520)
+      fitToBox({ x: userLocation.x - 160, y: userLocation.y - 160, width: 320, height: 320 }, 520)
       return
     }
     if (onRequestLocation) {
       onRequestLocation()
       return
     }
-    animateTo(computeWholeCampusView(svgRef.current, mapStyle), 480)
+    animateTo(computeWholeCampusView(svgRef.current), 480)
   }
 
   const toggleFullscreen = async () => {
@@ -584,7 +511,7 @@ export function CampusMap({
     previousCategoryRef.current = category
     if (!changed) return
     if (category === 'all') {
-      animateTo(computeWholeCampusView(svgRef.current, mapStyle), 480)
+      animateTo(computeWholeCampusView(svgRef.current), 480)
       return
     }
     const visible = Array.from(
@@ -605,7 +532,7 @@ export function CampusMap({
     const maxX = Math.max(...boxes.map((box) => box.x + box.width))
     const maxY = Math.max(...boxes.map((box) => box.y + box.height))
     fitToBox({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, 480)
-  }, [category, markup, mapStyle, fitToBox, animateTo])
+  }, [category, markup, fitToBox, animateTo])
 
   const facilityMarkers = useMemo(
     () =>
@@ -627,7 +554,7 @@ export function CampusMap({
   const hoveredPlace = hover ? places.find((place) => place.id === hover.id) : null
 
   return (
-    <div className={`map-wrap${mapStyle === 'aerial' ? ' map-wrap--aerial' : ''}${panning ? ' is-panning' : ''}`} ref={wrapRef}>
+    <div className={`map-wrap${panning ? ' is-panning' : ''}`} ref={wrapRef}>
       <svg
         ref={svgRef}
         className={`campus-svg${selectedId ? ' has-selection' : ''}`}
@@ -650,37 +577,8 @@ export function CampusMap({
             : 'Interactive outdoor campus map. Drag to pan, scroll to zoom, and select a building for details.'
         }
       >
-        {mapStyle === 'aerial' ? (
-          <g className="aerial-layer">
-            <image
-              href={publicUrl('campus-aerial.jpg')}
-              x={0}
-              y={0}
-              width={AERIAL_W}
-              height={AERIAL_H}
-              preserveAspectRatio="none"
-            />
-            {AERIAL_HOTSPOTS.map((spot) => (
-              <rect
-                key={spot.id}
-                x={spot.x}
-                y={spot.y}
-                width={spot.w}
-                height={spot.h}
-                rx={16}
-                fill="transparent"
-                className="aerial-hotspot"
-                data-building-id={spot.id}
-                tabIndex={0}
-                role="button"
-                aria-label={spot.label}
-              />
-            ))}
-          </g>
-        ) : (
-          <g dangerouslySetInnerHTML={{ __html: markup }} />
-        )}
-        {mapStyle === 'vector' && route && route.points.length > 1 && (
+        <g dangerouslySetInnerHTML={{ __html: markup }} />
+        {route && route.points.length > 1 && (
           <g className="route-overlay" aria-hidden="true">
             <polyline
               className="route-line route-line__casing"
@@ -746,7 +644,7 @@ export function CampusMap({
           </g>
         )}
 
-        {mapStyle === 'vector' && facilityMarkers.length > 0 && (
+        {facilityMarkers.length > 0 && (
           <g className="facility-layer" aria-label="Facilities with recorded map positions">
             {facilityMarkers.map(({ facility, x, y }) => (
               <g
@@ -780,7 +678,6 @@ export function CampusMap({
           </g>
         )}
 
-        {mapStyle === 'vector' && (
         <g className="campus-callout-layer" aria-hidden="true">
           {LANDMARK_BADGES.map((badge) => {
             if (badge.id === 'main-gate' && userLocation?.placeId === 'main-gate') return null
@@ -837,20 +734,14 @@ export function CampusMap({
             )
           })}
         </g>
-        )}
 
         {userLocation && (() => {
-          const coords =
-            mapStyle === 'aerial'
-              ? (AERIAL_PIN_COORDS[userLocation.placeId] ?? { x: 435, y: 180 })
-              : { x: userLocation.x, y: userLocation.y }
-          const pinScale = mapStyle === 'aerial' ? 0.78 : 1
           const pinText = userLocation.label ? `You are here · ${userLocation.label}` : 'You are here'
           const pillW = Math.max(106, Math.round(pinText.length * 6.4 + 22))
           return (
           <g
             className="user-pin-layer"
-            transform={`translate(${coords.x}, ${coords.y}) scale(${pinScale})`}
+            transform={`translate(${userLocation.x}, ${userLocation.y})`}
             aria-label={`Your current location: ${userLocation.label}`}
           >
             <defs>
@@ -917,14 +808,14 @@ export function CampusMap({
         })()}
       </svg>
 
-      {mapStyle === 'vector' && mapLoading && (
+      {mapLoading && (
         <div className="map-state" role="status">
           <span className="spinner" aria-hidden="true" />
           <p>Loading the traced campus map…</p>
         </div>
       )}
 
-      {mapStyle === 'vector' && mapError && (
+      {mapError && (
         <div className="map-state map-state--error" role="alert">
           <Icon name="warning" size={24} />
           <p>{mapError}</p>
@@ -934,7 +825,7 @@ export function CampusMap({
         </div>
       )}
 
-      {(mapStyle === 'aerial' || (!mapLoading && !mapError)) && (
+      {!mapLoading && !mapError && (
         <>
           <button
             type="button"
@@ -977,7 +868,7 @@ export function CampusMap({
             </button>
           </div>
 
-          {!selectedId && mapStyle === 'vector' && (
+          {!selectedId && (
             <div className="map-hint" aria-hidden="true">
               <Icon name="locate" size={14} />
               <span>Drag to pan · Scroll or use ± to zoom</span>

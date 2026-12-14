@@ -4760,59 +4760,6 @@ a.header-btn {
   background: transparent;
 }
 
-.map-wrap--aerial {
-  background: #121d2b;
-}
-
-.aerial-hotspot {
-  cursor: pointer;
-}
-
-.map-style-toggle {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  z-index: 6;
-  transform: translateX(-50%);
-  display: inline-flex;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 999px;
-  background: rgba(18, 34, 58, 0.9);
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(8px);
-}
-
-.map-style-toggle__btn {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: 0.15s ease;
-}
-
-.map-style-toggle__btn:hover {
-  color: #ffffff;
-}
-
-.map-style-toggle__btn.is-active {
-  background: #ffffff;
-  color: #14253b;
-}
-
-@media (max-width: 640px) {
-  .map-style-toggle {
-    left: 10px;
-    bottom: 12px;
-    transform: none;
-  }
-}
-
 @media (max-width: 1380px) and (min-width: 641px) {
   .map-location-banner {
     top: 72px;
