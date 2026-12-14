@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CampusFacility, CampusPlace, PlannedRoute, ViewBox } from '../types'
+import type { CampusFacility, CampusPlace, PlannedRoute, UserLocation, ViewBox } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
 import { Icon } from './Icon'
 
@@ -57,6 +57,8 @@ interface CampusMapProps {
   onFacilitySelect?: (id: string) => void
   zoomNonce?: number
   route?: PlannedRoute | null
+  userLocation?: UserLocation | null
+  onRequestLocation?: () => void
 }
 
 const facilityCode = (label: string) =>
@@ -77,6 +79,8 @@ export function CampusMap({
   onFacilitySelect,
   zoomNonce = 0,
   route = null,
+  userLocation = null,
+  onRequestLocation,
 }: CampusMapProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -443,6 +447,19 @@ export function CampusMap({
     animateTo(computeWholeCampusView(svgRef.current), 480)
   }
 
+  const recentreView = () => {
+    setHover(null)
+    if (userLocation) {
+      fitToBox({ x: userLocation.x - 160, y: userLocation.y - 160, width: 320, height: 320 }, 520)
+      return
+    }
+    if (onRequestLocation) {
+      onRequestLocation()
+      return
+    }
+    animateTo(computeWholeCampusView(svgRef.current), 480)
+  }
+
   const toggleFullscreen = async () => {
     const wrap = wrapRef.current
     if (!wrap) return
@@ -606,6 +623,65 @@ export function CampusMap({
             ))}
           </g>
         )}
+
+        {userLocation && (
+          <g
+            className="user-pin-layer"
+            transform={`translate(${userLocation.x}, ${userLocation.y})`}
+            aria-label={`Your current location: ${userLocation.label}`}
+          >
+            <defs>
+              <linearGradient id="user-pin-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#ff4d4d" />
+                <stop offset="55%" stopColor="#ef2323" />
+                <stop offset="100%" stopColor="#b91c1c" />
+              </linearGradient>
+            </defs>
+            <ellipse
+              className="user-pin__pulse"
+              cx={0}
+              cy={0}
+              rx={24}
+              ry={7}
+              fill="none"
+              stroke="#ef2323"
+              strokeWidth={2.4}
+            />
+            <ellipse
+              className="user-pin__ring"
+              cx={0}
+              cy={0}
+              rx={20}
+              ry={5.5}
+              fill="none"
+              stroke="#e11d1d"
+              strokeWidth={2.6}
+            />
+            <path
+              className="user-pin__body"
+              d="M0 0 C-10 -15 -22 -27 -22 -40 C-22 -52.15 -12.15 -62 0 -62 C12.15 -62 22 -52.15 22 -40 C22 -27 10 -15 0 0 Z"
+              fill="url(#user-pin-grad)"
+              stroke="#991b1b"
+              strokeWidth={2}
+            />
+            <circle cx={0} cy={-40} r={8.8} fill="#ffffff" />
+            <g transform="translate(0, -72)">
+              <rect x={-48} y={-14} width={96} height={22} rx={11} fill="#143d2c" stroke="#fffdf8" strokeWidth={1.6} />
+              <text
+                x={0}
+                y={0.5}
+                textAnchor="middle"
+                fill="#fffdf8"
+                fontSize={10}
+                fontWeight={800}
+                letterSpacing={0.3}
+              >
+                You are here
+              </text>
+            </g>
+            <title>{`You are here: ${userLocation.label}`}</title>
+          </g>
+        )}
       </svg>
 
       {mapLoading && (
@@ -627,7 +703,27 @@ export function CampusMap({
 
       {!mapLoading && !mapError && (
         <>
+          <button
+            type="button"
+            className={`map-recentre-btn${userLocation ? ' has-location' : ''}`}
+            onClick={recentreView}
+            aria-label={userLocation ? `Recentre map on ${userLocation.label}` : 'Share location and recentre'}
+            title={userLocation ? `Recentre on ${userLocation.label}` : 'Share location & recentre'}
+          >
+            <Icon name="locate" size={16} />
+            <span>Recentre</span>
+          </button>
+
           <div className="map-controls" role="group" aria-label="Map zoom controls">
+            <button
+              type="button"
+              className="map-control"
+              onClick={recentreView}
+              aria-label={userLocation ? 'Recentre on my location' : 'Set my location'}
+              title={userLocation ? 'Recentre on my location' : 'Set my location'}
+            >
+              <Icon name="locate" size={18} />
+            </button>
             <button type="button" className="map-control" onClick={() => zoomBy(0.8)} aria-label="Zoom in" title="Zoom in">
               <Icon name="plus" size={18} />
             </button>

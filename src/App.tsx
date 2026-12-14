@@ -11,6 +11,7 @@ import { Icon } from './components/Icon'
 import { IndoorDirectory } from './components/IndoorDirectory'
 import { IndoorMap } from './components/IndoorMap'
 import { Legend } from './components/Legend'
+import { LocationPromptModal } from './components/LocationPromptModal'
 import { PresentationPage } from './components/PresentationPage'
 import { QrRegistryPage } from './components/QrRegistryPage'
 import { RoomPanel } from './components/RoomPanel'
@@ -23,7 +24,7 @@ import { useNavigationData } from './hooks/useNavigationData'
 import { useQrRegistry } from './hooks/useQrRegistry'
 import { planRoute } from './lib/routing'
 import { buildSearchIndex } from './lib/search'
-import type { CampusFacility, CampusSearchResult, IndoorRoom, QuickLink } from './types'
+import type { CampusFacility, CampusSearchResult, IndoorRoom, QuickLink, UserLocation } from './types'
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() =>
@@ -83,13 +84,21 @@ export default function App() {
   const [indoorFloorId, setIndoorFloorId] = useState(() => readParam('floor') ?? 'ground')
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(() => readParam('room'))
   const [roomQuery, setRoomQuery] = useState('')
-  const [leftMode, setLeftMode] = useState<ExploreMode>(() =>
-    readParam('mode') === 'directions' || readParam('to') ? 'directions' : 'search',
-  )
+  const [leftMode, setLeftMode] = useState<ExploreMode>('directions')
   const [navStartId, setNavStartId] = useState(() => readParam('from') ?? 'main-gate')
   const [pendingDestinationId, setPendingDestinationId] = useState<string | null>(() => readParam('to'))
   const [navDestination, setNavDestination] = useState<CampusSearchResult | null>(null)
   const [includeIndicative, setIncludeIndicative] = useState(false)
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
+  const [locationModalOpen, setLocationModalOpen] = useState(
+    () =>
+      !readParam('page') &&
+      !readParam('src') &&
+      !readParam('building') &&
+      !readParam('floor') &&
+      !readParam('room') &&
+      !readParam('to'),
+  )
   const [notice, setNotice] = useState<AppNotice | null>(null)
   const deepLinkChecked = useRef(false)
 
@@ -988,6 +997,8 @@ export default function App() {
                   destination={navDestination}
                   routeState={routeState}
                   includeIndicative={includeIndicative}
+                  userLocation={userLocation}
+                  onRequestLocation={() => setLocationModalOpen(true)}
                   onStartChange={handleStartChange}
                   onDestinationChange={handleDestinationChange}
                   onIncludeIndicativeChange={setIncludeIndicative}
@@ -1045,6 +1056,8 @@ export default function App() {
                 }}
                 zoomNonce={zoomNonce}
                 route={routeState?.ok ? routeState.route : null}
+                userLocation={userLocation}
+                onRequestLocation={() => setLocationModalOpen(true)}
               />
 
               <Legend />
@@ -1110,6 +1123,23 @@ export default function App() {
         navigation={navigation}
         qrRegistry={qrRegistry}
         onClose={() => setDataOpen(false)}
+      />
+
+      <LocationPromptModal
+        open={locationModalOpen}
+        places={places}
+        navigation={navigation}
+        currentLocation={userLocation}
+        onSelectLocation={(location) => {
+          setUserLocation(location)
+          setNavStartId(location.placeId)
+          setToast(`Location pin placed at ${location.label}.`)
+        }}
+        onClearLocation={() => {
+          setUserLocation(null)
+          setToast('Location pin cleared.')
+        }}
+        onClose={() => setLocationModalOpen(false)}
       />
     </div>
   )

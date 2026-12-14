@@ -352,3 +352,16 @@ export interface QrRegistry {
   instructions: Record<QrRecordKind, string>
   records: QrRecord[]
 }
+
+export interface UserLocation {
+  placeId: string
+  label: string
+  x: number
+  y: number
+  source: 'gps' | 'campus-spot'
+  coords?: {
+    lat: number
+    lng: number
+    accuracy: number
+  }
+}

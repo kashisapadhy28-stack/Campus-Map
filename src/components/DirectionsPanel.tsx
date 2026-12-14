@@ -8,10 +8,13 @@ import type {
   IndoorRoom,
   NavigationData,
   RouteState,
+  UserLocation,
 } from '../types'
 import { buildSearchIndex, searchCampus } from '../lib/search'
 import { ExploreTabs, type ExploreMode } from './ExploreTabs'
 import { Icon } from './Icon'
+
+export type NavScope = 'outdoor' | 'indoor'
 
 interface DirectionsPanelProps {
   places: CampusPlace[]
@@ -24,6 +27,8 @@ interface DirectionsPanelProps {
   destination: CampusSearchResult | null
   routeState: RouteState | null
   includeIndicative: boolean
+  userLocation?: UserLocation | null
+  onRequestLocation?: () => void
   onStartChange: (placeId: string) => void
   onDestinationChange: (result: CampusSearchResult | null) => void
   onIncludeIndicativeChange: (value: boolean) => void
@@ -48,6 +53,8 @@ export function DirectionsPanel({
   destination,
   routeState,
   includeIndicative,
+  userLocation,
+  onRequestLocation,
   onStartChange,
   onDestinationChange,
   onIncludeIndicativeChange,
@@ -60,11 +67,24 @@ export function DirectionsPanel({
   onModeChange,
   onClose,
 }: DirectionsPanelProps) {
+  const [scopeOverride, setScopeOverride] = useState<NavScope | null>(null)
+  const navScope: NavScope =
+    scopeOverride ??
+    (destination ? (destination.kind === 'building' ? 'outdoor' : 'indoor') : 'outdoor')
+
   const index = useMemo(
     () => buildSearchIndex(places, facilities, indoor, categories),
     [places, facilities, indoor, categories],
   )
   const startOptions = useMemo(() => index.filter((result) => result.kind === 'building'), [index])
+  const destinationOptions = useMemo(
+    () =>
+      navScope === 'outdoor'
+        ? index.filter((result) => result.kind === 'building')
+        : index.filter((result) => result.kind !== 'building'),
+    [index, navScope],
+  )
+
   const destinationRoom = useMemo(() => {
     if (!indoor || !destination?.roomId) return null
     for (const floor of indoor.floors) {
@@ -74,15 +94,39 @@ export function DirectionsPanel({
     return null
   }, [indoor, destination])
 
+  const destinationFacilityRooms = useMemo(() => {
+    if (!indoor || !destination || destination.kind !== 'facility') return []
+    const facilityId = destination.id.replace(/^facility:/, '')
+    const facility = facilities.find((entry) => entry.id === facilityId)
+    if (!facility) return []
+    return facility.roomIds
+      .map((roomId) => {
+        for (const floor of indoor.floors) {
+          const room = floor.rooms.find((entry) => entry.id === roomId)
+          if (room) return { room, floorLabel: floor.label, floorId: floor.id }
+        }
+        return null
+      })
+      .filter((entry): entry is { room: IndoorRoom; floorLabel: string; floorId: string } => Boolean(entry))
+  }, [indoor, destination, facilities])
+
   const examples = useMemo(() => {
-    const picks = [
-      index.find((result) => result.roomId === 'second-216'),
-      index.find((result) => result.roomId === 'first-113'),
-      index.find((result) => result.kind === 'building' && result.buildingId === 'padmabhushan'),
-      index.find((result) => result.kind === 'building' && result.buildingId === 'sports-complex'),
-    ]
+    const picks =
+      navScope === 'outdoor'
+        ? [
+            index.find((result) => result.kind === 'building' && result.buildingId === 'turf'),
+            index.find((result) => result.kind === 'building' && result.buildingId === 'padmabhushan'),
+            index.find((result) => result.kind === 'building' && result.buildingId === 'sports-complex'),
+            index.find((result) => result.kind === 'building' && result.buildingId === 'main-academic'),
+          ]
+        : [
+            index.find((result) => result.id === 'facility:library'),
+            index.find((result) => result.roomId === 'second-216'),
+            index.find((result) => result.id === 'facility:canteen'),
+            index.find((result) => result.id === 'facility:first-aid'),
+          ]
     return picks.filter((entry): entry is CampusSearchResult => Boolean(entry))
-  }, [index])
+  }, [index, navScope])
 
   const canSwap = Boolean(
     destination && start && destination.buildingId !== start.buildingId,
@@ -103,7 +147,7 @@ export function DirectionsPanel({
       <div className="panel__top">
         <div>
           <p className="eyebrow">Outdoor + indoor</p>
-          <h2 className="panel__title">Directions</h2>
+          <h2 className="panel__title">Route &amp; Navigate</h2>
         </div>
         <button type="button" className="icon-btn panel__close" onClick={onClose} aria-label="Close directions panel">
           <Icon name="close" size={18} />
@@ -112,14 +156,44 @@ export function DirectionsPanel({
 
       <ExploreTabs mode={mode} onModeChange={onModeChange} />
 
+      <div className="nav-scope-switch" role="group" aria-label="Navigation mode: Outdoor or Indoor">
+        <button
+          type="button"
+          className={`nav-scope-btn${navScope === 'outdoor' ? ' is-active' : ''}`}
+          aria-pressed={navScope === 'outdoor'}
+          onClick={() => setScopeOverride('outdoor')}
+        >
+          <Icon name="compass" size={14} />
+          <span>Outdoor</span>
+          <small>Campus places</small>
+        </button>
+        <button
+          type="button"
+          className={`nav-scope-btn${navScope === 'indoor' ? ' is-active' : ''}`}
+          aria-pressed={navScope === 'indoor'}
+          onClick={() => setScopeOverride('indoor')}
+        >
+          <Icon name="layers" size={14} />
+          <span>Indoor</span>
+          <small>Library &amp; rooms</small>
+        </button>
+      </div>
+
       <div className="route-fields">
         <EndpointPicker
-          label="From"
+          label="Source"
           icon="locate"
           selected={start}
           options={startOptions}
-          placeholder="Choose an outdoor starting point"
+          placeholder="Choose where you are starting from"
           onSelect={(result) => onStartChange(result.buildingId)}
+          extraAction={
+            onRequestLocation ? (
+              <button type="button" className="endpoint-picker__clear" onClick={onRequestLocation}>
+                {userLocation ? `Pin: ${userLocation.label}` : 'Share my location'}
+              </button>
+            ) : undefined
+          }
         />
         <button
           type="button"
@@ -128,20 +202,27 @@ export function DirectionsPanel({
           disabled={!canSwap}
           title={
             canSwap
-              ? 'Swap start and destination (the destination building becomes the start)'
+              ? 'Swap source and destination (the destination building becomes the source)'
               : 'Choose two different places before swapping'
           }
-          aria-label="Swap start and destination"
+          aria-label="Swap source and destination"
         >
           <Icon name="reset" size={16} />
         </button>
         <EndpointPicker
-          label="To"
+          label="Destination"
           icon="pin"
           selected={destination}
-          options={index}
-          placeholder="Search a building, room, department or facility"
-          onSelect={(result) => onDestinationChange(result)}
+          options={destinationOptions}
+          placeholder={
+            navScope === 'outdoor'
+              ? 'Search outdoor destination (e.g. Turf, Sports, Gate)'
+              : 'Search indoor room or facility (e.g. Library, 216)'
+          }
+          onSelect={(result) => {
+            setScopeOverride(null)
+            onDestinationChange(result)
+          }}
           onClear={() => onDestinationChange(null)}
         />
       </div>
@@ -228,10 +309,10 @@ export function DirectionsPanel({
                 </p>
                 <button
                   type="button"
-                  className="btn btn--ghost btn--small"
+                  className="btn btn--primary btn--small"
                   onClick={() => onIncludeIndicativeChange(true)}
                 >
-                  Preview indicative route
+                  Show blue route via campus loop (indicative)
                 </button>
               </div>
             </div>
@@ -282,6 +363,7 @@ export function DirectionsPanel({
           <DestinationCard
             destination={destination}
             room={destinationRoom}
+            facilityRooms={destinationFacilityRooms}
             indoor={indoor}
             onOpenIndoor={onOpenIndoor}
             onSelectRoom={onSelectRoom}
@@ -317,6 +399,7 @@ function EndpointPicker({
   placeholder,
   onSelect,
   onClear,
+  extraAction,
 }: {
   label: string
   icon: 'locate' | 'pin'
@@ -325,6 +408,7 @@ function EndpointPicker({
   placeholder: string
   onSelect: (result: CampusSearchResult) => void
   onClear?: () => void
+  extraAction?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -369,6 +453,7 @@ function EndpointPicker({
           <Icon name={icon} size={13} />
           {label}
         </span>
+        {extraAction}
         {selected && onClear && (
           <button
             type="button"
@@ -389,7 +474,7 @@ function EndpointPicker({
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-label={label === 'From' ? 'Starting point' : 'Destination'}
+          aria-label={label === 'Source' || label === 'From' ? 'Source starting point' : 'Destination'}
           placeholder={placeholder}
           value={open ? query : selected?.title ?? ''}
           onFocus={() => {
@@ -519,17 +604,20 @@ function RouteSummary({
 function DestinationCard({
   destination,
   room,
+  facilityRooms,
   indoor,
   onOpenIndoor,
   onSelectRoom,
 }: {
   destination: CampusSearchResult
   room: IndoorRoom | null
+  facilityRooms: Array<{ room: IndoorRoom; floorLabel: string; floorId: string }>
   indoor: IndoorData | null
   onOpenIndoor: (floorId?: string) => void
   onSelectRoom: (room: IndoorRoom) => void
 }) {
   const hasIndoor = indoor?.buildingId === destination.buildingId
+  const primaryFacilityRoom = facilityRooms[0] ?? null
   return (
     <div className="route-destination">
       <div className="route-destination__badge" style={{ background: destination.color }}>
@@ -551,7 +639,7 @@ function DestinationCard({
           {destination.confidence && destination.confidence !== 'verified'
             ? 'This destination is marked for on-site verification.'
             : destination.kind === 'facility' || destination.kind === 'department'
-              ? 'Building-level destination. The exact room and entrance are not recorded; verify indoors.'
+              ? 'Indoor corridor routing unavailable — follow lobby boards or open the floor map below.'
               : 'Outdoor position recorded. The entrance and step-free access still need an on-site check.'}
         </p>
         <div className="route-destination__actions">
@@ -561,14 +649,24 @@ function DestinationCard({
               Open room on floor map
             </button>
           )}
+          {!room && primaryFacilityRoom && (
+            <button
+              type="button"
+              className="btn btn--primary btn--small"
+              onClick={() => onSelectRoom(primaryFacilityRoom.room)}
+            >
+              <Icon name="pin" size={14} />
+              Open {primaryFacilityRoom.floorLabel} floor ({primaryFacilityRoom.room.number ?? primaryFacilityRoom.room.name})
+            </button>
+          )}
           {hasIndoor && (
             <button
               type="button"
               className="btn btn--ghost btn--small"
-              onClick={() => onOpenIndoor(destination.floorId)}
+              onClick={() => onOpenIndoor(destination.floorId ?? primaryFacilityRoom?.floorId)}
             >
               <Icon name="layers" size={14} />
-              {destination.floorId ? 'Open floor overview' : 'Open indoor maps'}
+              {destination.floorId || primaryFacilityRoom ? 'Open floor overview' : 'Open indoor maps'}
             </button>
           )}
         </div>
