@@ -137,6 +137,7 @@
 
 /* Layout ----------------------------------------------------------------- */
 .app-body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
@@ -156,8 +157,11 @@
 }
 
 .panel {
+  min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
 }
 
@@ -2928,17 +2932,21 @@
 }
 
 @media (max-width: 760px) {
-  .app-body:not(.is-left-closed) .indoor-toolbar {
-    left: calc(min(350px, 92vw) + 6px);
-  }
-
-  .app-body:not(.is-right-closed) .indoor-toolbar {
-    right: calc(min(350px, 92vw) + 6px);
-  }
-
   .indoor-toolbar {
     left: 8px;
     right: 8px;
+    padding: 5px 6px;
+  }
+
+  .app-body:not(.is-left-closed) .indoor-toolbar,
+  .app-body:not(.is-right-closed) .indoor-toolbar {
+    left: 8px;
+    right: 8px;
+  }
+
+  .floor-tab {
+    min-width: 32px;
+    height: 32px;
   }
 
   .indoor-legend {
@@ -2950,7 +2958,7 @@
   }
 
   .indoor-status {
-    top: 60px;
+    top: 58px;
     left: 8px;
     max-width: calc(100% - 16px);
     overflow: hidden;
@@ -2994,11 +3002,12 @@
   }
 
   .panel {
-    position: fixed;
-    top: var(--header-h);
+    position: absolute;
+    top: 0;
     bottom: 0;
     z-index: 40;
     width: min(350px, 92vw);
+    max-width: 100vw;
     border: none;
     box-shadow: 0 20px 50px rgba(25, 38, 31, 0.18);
   }
@@ -3014,7 +3023,12 @@
   }
 
   .brand-kicker {
-    max-width: 330px;
+    max-width: 300px;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
   }
 
   .header-btn {
@@ -3026,7 +3040,8 @@
   }
 
   .header-btn {
-    width: 38px;
+    width: 36px;
+    height: 36px;
     padding: 0;
   }
 
@@ -3126,13 +3141,64 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
+  .app-header {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 54px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .brand {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
   .brand-kicker {
-    display: none;
+    display: block;
+    max-width: none;
+    font-size: 8.5px;
+    letter-spacing: 0.9px;
   }
 
   .brand-copy h1 {
-    font-size: 17px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+
+  .header-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 44px;
+    height: 34px;
+    padding: 0;
+    border-radius: 9px;
+  }
+
+  .map-title-chip {
+    top: 10px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+    padding: 6px 10px;
+  }
+
+  .map-controls {
+    right: 10px;
+    bottom: 12px;
   }
 
   .quick-grid {
@@ -3145,6 +3211,7 @@
 
   .toast {
     bottom: 14px;
+    max-width: calc(100vw - 24px);
   }
 }
 

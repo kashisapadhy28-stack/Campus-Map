@@ -553,7 +553,15 @@
 
 @media (max-width: 640px) {
   .qr-admin__header {
-    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .qr-admin__nav {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .qr-admin__nav a span {
@@ -561,7 +569,7 @@
   }
 
   .qr-admin__main {
-    padding: 24px 16px 50px;
+    padding: 22px 14px 48px;
   }
 
   .qr-admin__intro h1 {

@@ -3168,19 +3168,29 @@
 
 @media (max-width: 760px) {
   .signage-page__header {
-    padding: 12px 16px;
+    padding: 12px 14px;
     align-items: flex-start;
     flex-direction: column;
     gap: 10px;
   }
 
+  .signage-page__nav {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .signage-page__nav a {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
   .signage-page main {
-    padding: 24px 16px;
+    padding: 20px 14px;
   }
 
   .sgn-intro h1 {
-    font-size: 48px;
-    letter-spacing: -1.8px;
+    font-size: 38px;
+    letter-spacing: -1.4px;
   }
 
   .sgn-intro__stats strong {

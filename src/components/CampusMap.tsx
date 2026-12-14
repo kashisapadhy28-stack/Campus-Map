@@ -29,6 +29,22 @@ function clampView(box: ViewBox): ViewBox {
   }
 }
 
+function computeWholeCampusView(svg: SVGSVGElement | null): ViewBox {
+  if (!svg) return INITIAL_VIEW
+  const rect = svg.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return INITIAL_VIEW
+  const aspect = rect.width / rect.height
+  if (aspect >= 1.05) return INITIAL_VIEW
+  // On portrait viewports (mobile / tablet), fit the full 1000-unit campus height
+  // and centre horizontally on the main academic block / turf axis so the map
+  // fills the frame instead of sitting in tall empty vertical bands.
+  const targetH = MAP_H
+  const targetW = clamp(targetH * aspect, 460, MAP_W)
+  const campusCenterX = 805
+  const x = clamp(campusCenterX - targetW / 2, 0, MAP_W - targetW)
+  return { x, y: 0, w: targetW, h: targetH }
+}
+
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 interface CampusMapProps {
@@ -76,6 +92,7 @@ export function CampusMap({
   const animationRef = useRef(0)
   const hoverFrameRef = useRef(0)
   const didDragRef = useRef(false)
+  const initialFramingAppliedRef = useRef(false)
   const panRef = useRef<{
     pointerId: number
     startBox: ViewBox
@@ -190,6 +207,15 @@ export function CampusMap({
     },
     [fitToBox],
   )
+
+  useEffect(() => {
+    if (!markup || initialFramingAppliedRef.current) return
+    initialFramingAppliedRef.current = true
+    if (selectedId || route) return
+    const next = computeWholeCampusView(svgRef.current)
+    viewBoxRef.current = next
+    setViewBox(next)
+  }, [markup, selectedId, route])
 
   useEffect(() => {
     if (!selectedId) return
@@ -414,7 +440,7 @@ export function CampusMap({
 
   const resetView = () => {
     setHover(null)
-    animateTo(INITIAL_VIEW, 480)
+    animateTo(computeWholeCampusView(svgRef.current), 480)
   }
 
   const toggleFullscreen = async () => {
@@ -449,7 +475,7 @@ export function CampusMap({
     previousCategoryRef.current = category
     if (!changed) return
     if (category === 'all') {
-      animateTo(INITIAL_VIEW, 480)
+      animateTo(computeWholeCampusView(svgRef.current), 480)
       return
     }
     const visible = Array.from(
