@@ -28,8 +28,8 @@ interface CampusMapProps {
   onRequestLocation?: () => void
 }
 
-const DEFAULT_TARGET = new THREE.Vector3(-10, 0, 35)
-const DEFAULT_OFFSET = new THREE.Vector3(-250, 610, 710)
+const DEFAULT_TARGET = new THREE.Vector3(0, 0, 55)
+const DEFAULT_OFFSET = new THREE.Vector3(-210, 510, 620)
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -70,6 +70,7 @@ export function CampusMap({
   const flyAnimRef = useRef<number>(0)
 
   const [panning, setPanning] = useState(false)
+  const [dragMode, setDragMode] = useState<'rotate' | 'pan'>('rotate')
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [webglError, setWebglError] = useState<string | null>(null)
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
@@ -156,8 +157,8 @@ export function CampusMap({
     host.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#1f3222')
-    scene.fog = new THREE.FogExp2('#1f3222', 0.00028)
+    scene.background = new THREE.Color('#1a2c1e')
+    scene.fog = new THREE.FogExp2('#1a2c1e', 0.00024)
 
     const aspect = (host.clientWidth || 800) / Math.max(host.clientHeight || 600, 1)
     const camera = new THREE.PerspectiveCamera(40, aspect, 20, 6000)
@@ -168,11 +169,23 @@ export function CampusMap({
     controls.target.copy(DEFAULT_TARGET)
     controls.enableDamping = true
     controls.dampingFactor = 0.08
+    controls.enableRotate = true
     controls.screenSpacePanning = false
     controls.minDistance = 170
     controls.maxDistance = 1750
-    controls.minPolarAngle = 0.35
-    controls.maxPolarAngle = Math.PI / 2.25
+    controls.minAzimuthAngle = -Infinity
+    controls.maxAzimuthAngle = Infinity
+    controls.minPolarAngle = 0.25
+    controls.maxPolarAngle = Math.PI / 2.2
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    }
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    }
     controls.update()
     controlsRef.current = controls
 
@@ -440,6 +453,42 @@ export function CampusMap({
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+    if (dragMode === 'rotate') {
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN,
+      }
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      }
+    } else {
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.PAN,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.ROTATE,
+      }
+      controls.touches = {
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_ROTATE,
+      }
+    }
+    controls.update()
+  }, [dragMode])
+
+  const rotateBy = (angleRad: number) => {
+    const camera = cameraRef.current
+    const controls = controlsRef.current
+    if (!camera || !controls) return
+    const offset = camera.position.clone().sub(controls.target)
+    offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), angleRad)
+    flyTo(controls.target.clone(), offset, 360)
+  }
+
   const zoomBy = (factor: number) => {
     const camera = cameraRef.current
     const controls = controlsRef.current
@@ -572,6 +621,25 @@ export function CampusMap({
 
       {!webglError && (
         <>
+          <div className="map-drag-toggle" role="group" aria-label="Drag mode: Rotate or Pan">
+            <button
+              type="button"
+              className={`map-drag-toggle__btn${dragMode === 'rotate' ? ' is-active' : ''}`}
+              onClick={() => setDragMode('rotate')}
+              aria-pressed={dragMode === 'rotate'}
+            >
+              Rotate 360°
+            </button>
+            <button
+              type="button"
+              className={`map-drag-toggle__btn${dragMode === 'pan' ? ' is-active' : ''}`}
+              onClick={() => setDragMode('pan')}
+              aria-pressed={dragMode === 'pan'}
+            >
+              Pan
+            </button>
+          </div>
+
           <button
             type="button"
             className={`map-recentre-btn${userLocation ? ' has-location' : ''}`}
@@ -583,7 +651,31 @@ export function CampusMap({
             <span>Recentre</span>
           </button>
 
-          <div className="map-controls" role="group" aria-label="Map zoom controls">
+          <div className="map-controls" role="group" aria-label="Map zoom and rotation controls">
+            <button
+              type="button"
+              className="map-control"
+              onClick={() => rotateBy(-Math.PI / 4)}
+              aria-label="Rotate campus left"
+              title="Rotate left 45°"
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 9 A6 6 0 1 1 6.5 14.5" />
+                <polyline points="4 4 4 9 9 9" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="map-control"
+              onClick={() => rotateBy(Math.PI / 4)}
+              aria-label="Rotate campus right"
+              title="Rotate right 45°"
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 9 A6 6 0 1 0 13.5 14.5" />
+                <polyline points="16 4 16 9 11 9" />
+              </svg>
+            </button>
             <button
               type="button"
               className="map-control"
@@ -616,7 +708,11 @@ export function CampusMap({
           {!selectedId && (
             <div className="map-hint" aria-hidden="true">
               <Icon name="locate" size={14} />
-              <span>Drag to pan · Right-drag to tilt/rotate · Scroll to zoom</span>
+              <span>
+                {dragMode === 'rotate'
+                  ? 'Drag to rotate 360° · Right-drag to pan · Scroll to zoom'
+                  : 'Drag to pan · Right-drag to rotate 360° · Scroll to zoom'}
+              </span>
             </div>
           )}
         </>

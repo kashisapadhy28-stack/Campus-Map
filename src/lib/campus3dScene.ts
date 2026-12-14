@@ -95,59 +95,6 @@ export const LANDMARK_ANCHORS: LandmarkAnchor[] = [
   },
 ]
 
-function createRoadLabelTexture(text: string, width = 1024, height = 128, vertical = false): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#333b46'
-  ctx.fillRect(0, 0, width, height)
-
-  // Subtle asphalt grain
-  for (let i = 0; i < 1600; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)'
-    ctx.fillRect(Math.random() * width, Math.random() * height, 2, 2)
-  }
-
-  // White dashed lane dividers
-  ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'
-  ctx.lineWidth = vertical ? 3 : 4
-  ctx.setLineDash([36, 26])
-  if (vertical) {
-    ctx.beginPath()
-    ctx.moveTo(width / 2, 0)
-    ctx.lineTo(width / 2, height)
-    ctx.stroke()
-  } else {
-    ctx.beginPath()
-    ctx.moveTo(0, height * 0.34)
-    ctx.lineTo(width, height * 0.34)
-    ctx.moveTo(0, height * 0.66)
-    ctx.lineTo(width, height * 0.66)
-    ctx.stroke()
-  }
-
-  ctx.setLineDash([])
-  ctx.save()
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.92)'
-  ctx.font = '800 32px "Plus Jakarta Sans", "Segoe UI", sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  if (vertical) {
-    ctx.translate(width / 2, height / 2)
-    ctx.rotate(-Math.PI / 2)
-    ctx.fillText(text, 0, 0)
-  } else {
-    ctx.fillText(text, width / 2, height * 0.52)
-  }
-  ctx.restore()
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.anisotropy = 4
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
-
 function createTurfTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')
   canvas.width = 512
@@ -347,15 +294,15 @@ export function buildCampus3DScene(): Campus3DSceneHandles {
     return item
   }
 
-  // 1. Continuous outer ground plane (eliminates any dead background bars)
-  const earthMat = track(new THREE.MeshStandardMaterial({ color: '#243a25', roughness: 0.96 }))
+  // 1. Subtle studio floor under the floating 3D campus island
+  const earthMat = track(new THREE.MeshStandardMaterial({ color: '#1a2c1e', roughness: 0.98 }))
   const earth = new THREE.Mesh(track(new THREE.PlaneGeometry(5200, 5200)), earthMat)
   earth.rotation.x = -Math.PI / 2
-  earth.position.y = -0.4
+  earth.position.y = -18
   earth.receiveShadow = true
   root.add(earth)
 
-  // Campus boundary lawn polygon
+  // Elevated 3D campus island plinth (campus only, no external roads)
   const lawnShape = new THREE.Shape()
   const pts: Array<[number, number]> = [
     [320, 230],
@@ -371,13 +318,23 @@ export function buildCampus3DScene(): Campus3DSceneHandles {
     lawnShape.lineTo(pts[i][0] - WORLD_OFFSET_X, -(pts[i][1] - WORLD_OFFSET_Z))
   }
   lawnShape.closePath()
-  const campusLawnGeo = track(new THREE.ShapeGeometry(lawnShape))
+  const campusBaseGeo = track(
+    new THREE.ExtrudeGeometry(lawnShape, {
+      depth: 16,
+      bevelEnabled: true,
+      bevelThickness: 2,
+      bevelSize: 2,
+      bevelSegments: 2,
+    }),
+  )
   const campusLawnMat = track(new THREE.MeshStandardMaterial({ color: '#376c34', roughness: 0.92 }))
-  const campusLawn = new THREE.Mesh(campusLawnGeo, campusLawnMat)
-  campusLawn.rotation.x = -Math.PI / 2
-  campusLawn.position.y = 0.05
-  campusLawn.receiveShadow = true
-  root.add(campusLawn)
+  const campusSideMat = track(new THREE.MeshStandardMaterial({ color: '#283b2a', roughness: 0.95 }))
+  const campusIsland = new THREE.Mesh(campusBaseGeo, [campusLawnMat, campusSideMat])
+  campusIsland.rotation.x = -Math.PI / 2
+  campusIsland.position.y = -16
+  campusIsland.castShadow = true
+  campusIsland.receiveShadow = true
+  root.add(campusIsland)
 
   // Accent lawns
   const accentLawnMat = track(new THREE.MeshStandardMaterial({ color: '#427f3d', roughness: 0.9 }))
@@ -394,60 +351,13 @@ export function buildCampus3DScene(): Campus3DSceneHandles {
     root.add(m)
   }
 
-  // 2. Surrounding highways & streets
-  const hwyTex = track(createRoadLabelTexture('EASTERN EXPRESS HIGHWAY', 1024, 128, false))
-  const hwyMat = track(new THREE.MeshStandardMaterial({ map: hwyTex, roughness: 0.85 }))
-  const hwy = new THREE.Mesh(track(new THREE.BoxGeometry(3600, 0.5, 90)), hwyMat)
-  hwy.position.set(0, 0.15, 63 - WORLD_OFFSET_Z)
-  hwy.receiveShadow = true
-  root.add(hwy)
-
-  const curbMat = track(new THREE.MeshStandardMaterial({ color: '#9ca396', roughness: 0.9 }))
-  root.add(makeBox(-1000, 108, 3600, 14, 1.4, curbMat, 0))
-  root.add(makeBox(-1000, 166, 3600, 12, 1.4, curbMat, 0))
-
-  const svcTex = track(createRoadLabelTexture('CHUNABHATTI SERVICE ROAD', 1024, 96, false))
-  const svcMat = track(new THREE.MeshStandardMaterial({ map: svcTex, roughness: 0.86 }))
-  const svc = new THREE.Mesh(track(new THREE.BoxGeometry(3600, 0.5, 44)), svcMat)
-  svc.position.set(0, 0.15, 144 - WORLD_OFFSET_Z)
-  svc.receiveShadow = true
-  root.add(svc)
-
-  const eastRdTex = track(createRoadLabelTexture('SION – CHUNABHATTI ROAD', 128, 1024, true))
-  const eastRdMat = track(new THREE.MeshStandardMaterial({ map: eastRdTex, roughness: 0.86 }))
-  const eastRd = new THREE.Mesh(track(new THREE.BoxGeometry(72, 0.55, 2600)), eastRdMat)
-  eastRd.position.set(1376 - WORLD_OFFSET_X, 0.18, 0)
-  eastRd.receiveShadow = true
-  root.add(eastRd)
-
-  root.add(makeBox(1322, -800, 18, 2600, 1.3, curbMat, 0))
-  root.add(makeBox(1412, -800, 18, 2600, 1.3, curbMat, 0))
-
-  const roadMat = track(new THREE.MeshStandardMaterial({ color: '#424b57', roughness: 0.88 }))
-  root.add(makeBox(286, 178, 30, 1600, 0.45, roadMat, 0))
-
-  // Highway vehicles for realistic aerial feel
-  const hwyCars: Array<[number, number, string, number]> = [
-    [220, 44, '#e2e8f0', Math.PI / 2],
-    [410, 68, '#dc2626', Math.PI / 2],
-    [640, 38, '#2563eb', Math.PI / 2],
-    [880, 90, '#eab308', Math.PI / 2],
-    [1120, 42, '#f8fafc', Math.PI / 2],
-    [1376, 360, '#cbd5e1', 0],
-    [1392, 620, '#3b82f6', 0],
-    [1362, 790, '#f97316', 0],
-  ]
-  for (const [cx, cy, c, rot] of hwyCars) {
-    root.add(makeCar(cx, cy, c, rot))
-  }
-
-  // Campus loop road & gate plaza
-  const loopMat = track(new THREE.MeshStandardMaterial({ color: '#46505c', roughness: 0.88 }))
-  root.add(makeBox(359, 229, 882, 32, 0.45, loopMat, 0)) // top
-  root.add(makeBox(359, 874, 882, 32, 0.45, loopMat, 0)) // bottom
-  root.add(makeBox(359, 229, 32, 677, 0.45, loopMat, 0)) // left
-  root.add(makeBox(1209, 229, 32, 677, 0.45, loopMat, 0)) // right
-  root.add(makeBox(678, 176, 44, 72, 0.45, loopMat, 0)) // gate driveway
+  // 2. Internal campus walkway & loop (external roads and urban blocks removed)
+  const loopMat = track(new THREE.MeshStandardMaterial({ color: '#4d5762', roughness: 0.88 }))
+  root.add(makeBox(359, 234, 882, 28, 0.45, loopMat, 0)) // top internal loop
+  root.add(makeBox(359, 874, 882, 28, 0.45, loopMat, 0)) // bottom internal loop
+  root.add(makeBox(359, 234, 28, 668, 0.45, loopMat, 0)) // left internal loop
+  root.add(makeBox(1213, 234, 28, 668, 0.45, loopMat, 0)) // right internal loop
+  root.add(makeBox(678, 226, 44, 24, 0.45, loopMat, 0)) // main gate entry apron
 
   const pathMat = track(new THREE.MeshStandardMaterial({ color: '#cfc1a9', roughness: 0.85 }))
   root.add(makeBox(650, 240, 100, 60, 0.7, pathMat, 0)) // gate plaza
@@ -462,38 +372,6 @@ export function buildCampus3DScene(): Campus3DSceneHandles {
   root.add(makeBox(1041, 648, 14, 209, 0.7, pathMat, 0)) // turf loop right
   root.add(makeBox(823, 850, 14, 58, 0.7, pathMat, 0)) // south parking spur
   root.add(makeBox(430, 608, 730, 13, 0.7, pathMat, 0)) // lawn edge path
-
-  // Crosswalk stripes at Chunabhatti Service Road
-  const stripeMat = track(new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.6 }))
-  for (const sx of [682, 696, 710]) {
-    root.add(makeBox(sx, 132, 8, 34, 0.75, stripeMat, 0))
-  }
-
-  // 3. Surrounding urban context blocks
-  const ctxWallTex = track(createFacadeTexture(4, '#6e7782', '#3a4654'))
-  const ctxRoofMat = track(new THREE.MeshStandardMaterial({ color: '#848e98', roughness: 0.88 }))
-  const ctxSideMat = track(new THREE.MeshStandardMaterial({ map: ctxWallTex, roughness: 0.85 }))
-  const ctxMaterials = [ctxSideMat, ctxSideMat, ctxRoofMat, ctxSideMat, ctxSideMat, ctxSideMat]
-
-  const westBlocks: Array<[number, number, number, number, number]> = [
-    [38, 214, 112, 82, 36],
-    [166, 214, 106, 82, 42],
-    [38, 318, 112, 88, 34],
-    [166, 318, 106, 88, 48],
-    [38, 432, 112, 76, 38],
-    [166, 432, 106, 76, 32],
-    [38, 532, 112, 88, 44],
-    [166, 532, 106, 88, 36],
-    [38, 650, 112, 82, 30],
-    [166, 650, 106, 82, 40],
-    [38, 758, 112, 92, 46],
-    [166, 758, 106, 92, 35],
-    [1454, 118, 128, 112, 68],
-    [1454, 610, 118, 96, 34],
-  ]
-  for (const [bx, by, bw, bd, bh] of westBlocks) {
-    root.add(makeBox(bx, by, bw, bd, bh, ctxMaterials, 0))
-  }
 
   // 4. Interactive Campus Buildings
   const registerBuilding = (id: string, group: THREE.Group) => {
@@ -623,10 +501,7 @@ export function buildCampus3DScene(): Campus3DSceneHandles {
     [1050, 690, 10], [1050, 790, 12], [1195, 600, 11], [1195, 760, 13],
     [450, 930, 11], [500, 930, 13], [550, 930, 10], [620, 930, 12],
     [690, 930, 11], [930, 930, 10], [980, 930, 12], [1030, 930, 10],
-    [1080, 930, 13], [1130, 930, 10], [24, 300, 11], [24, 430, 13],
-    [24, 560, 10], [24, 690, 12], [24, 820, 11], [24, 920, 13],
-    [1438, 340, 11], [1438, 470, 13], [1438, 540, 10], [1438, 800, 12],
-    [1438, 900, 10],
+    [1080, 930, 13], [1130, 930, 10],
   ]
   treeCoords.forEach(([tx, ty, tr], idx) => {
     root.add(makeTree(tx, ty, tr, idx))

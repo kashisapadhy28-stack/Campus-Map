@@ -5035,3 +5035,46 @@ a.header-btn {
     height: 40px;
   }
 }
+
+.map-drag-toggle {
+  position: absolute;
+  right: 72px;
+  bottom: 98px;
+  z-index: 6;
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(15, 35, 60, 0.9);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+
+.map-drag-toggle__btn {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.14s ease;
+}
+
+.map-drag-toggle__btn:hover {
+  color: #ffffff;
+}
+
+.map-drag-toggle__btn.is-active {
+  background: #ffffff;
+  color: #0f233c;
+}
+
+@media (max-width: 640px) {
+  .map-drag-toggle {
+    right: 60px;
+    bottom: 56px;
+  }
+}
