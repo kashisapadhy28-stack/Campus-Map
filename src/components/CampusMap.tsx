@@ -1,51 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CampusFacility, CampusPlace, PlannedRoute, UserLocation, ViewBox } from '../types'
-import { publicUrl } from '../hooks/useCampusData'
+import * as THREE from 'three'
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
+import type { CampusFacility, CampusPlace, PlannedRoute, UserLocation } from '../types'
+import {
+  buildCampus3DScene,
+  LANDMARK_ANCHORS,
+  rebuildRoute3D,
+  svgToWorld,
+  type Campus3DSceneHandles,
+  type LandmarkAnchor,
+} from '../lib/campus3dScene'
 import { Icon } from './Icon'
-
-const MAP_W = 1600
-const MAP_H = 1000
-const INITIAL_VIEW: ViewBox = { x: 0, y: 0, w: MAP_W, h: MAP_H }
-const MIN_W = 190
-const MAX_W = 2100
-const MIN_FIT_W = 520
-const PAN_MARGIN = 140
-const FIT_PADDING = 90
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-
-function clampView(box: ViewBox): ViewBox {
-  const w = clamp(box.w, MIN_W, MAX_W)
-  const h = clamp(box.h, MIN_W, MAX_W)
-  const minX = -PAN_MARGIN
-  const maxX = MAP_W + PAN_MARGIN - w
-  const minY = -PAN_MARGIN
-  const maxY = MAP_H + PAN_MARGIN - h
-  return {
-    x: maxX < minX ? (MAP_W - w) / 2 : clamp(box.x, minX, maxX),
-    y: maxY < minY ? (MAP_H - h) / 2 : clamp(box.y, minY, maxY),
-    w,
-    h,
-  }
-}
-
-function computeWholeCampusView(svg: SVGSVGElement | null): ViewBox {
-  if (!svg) return INITIAL_VIEW
-  const rect = svg.getBoundingClientRect()
-  if (rect.width <= 0 || rect.height <= 0) return INITIAL_VIEW
-  const aspect = rect.width / rect.height
-  if (aspect >= 1.05) return INITIAL_VIEW
-  // On portrait viewports (mobile / tablet), fit the full 1000-unit campus height
-  // and centre horizontally on the main academic block / turf axis so the map
-  // fills the frame instead of sitting in tall empty vertical bands.
-  const targetH = MAP_H
-  const targetW = clamp(targetH * aspect, 460, MAP_W)
-  const campusCenterX = 805
-  const x = clamp(campusCenterX - targetW / 2, 0, MAP_W - targetW)
-  return { x, y: 0, w: targetW, h: targetH }
-}
-
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 interface CampusMapProps {
   places: CampusPlace[]
@@ -62,6 +27,11 @@ interface CampusMapProps {
   userLocation?: UserLocation | null
   onRequestLocation?: () => void
 }
+
+const DEFAULT_TARGET = new THREE.Vector3(-10, 0, 35)
+const DEFAULT_OFFSET = new THREE.Vector3(-250, 610, 710)
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 const facilityCode = (label: string) =>
   label
@@ -87,238 +57,382 @@ export function CampusMap({
   onRequestLocation,
 }: CampusMapProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [viewBox, setViewBox] = useState<ViewBox>(INITIAL_VIEW)
-  const viewBoxRef = useRef(viewBox)
-  const [markup, setMarkup] = useState('')
-  const [mapLoading, setMapLoading] = useState(true)
-  const [mapError, setMapError] = useState<string | null>(null)
-  const [mapAttempt, setMapAttempt] = useState(0)
+  const canvasHostRef = useRef<HTMLDivElement>(null)
+  const compassRef = useRef<HTMLDivElement>(null)
+  const calloutRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const facilityRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const userBadgeRef = useRef<HTMLDivElement>(null)
+  const indoorPillRef = useRef<HTMLButtonElement>(null)
+
+  const sceneHandlesRef = useRef<Campus3DSceneHandles | null>(null)
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
+  const controlsRef = useRef<MapControls | null>(null)
+  const flyAnimRef = useRef<number>(0)
+
   const [panning, setPanning] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [webglError, setWebglError] = useState<string | null>(null)
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null)
-  const animationRef = useRef(0)
-  const hoverFrameRef = useRef(0)
-  const didDragRef = useRef(false)
-  const initialFramingAppliedRef = useRef(false)
-  const panRef = useRef<{
-    pointerId: number
-    startBox: ViewBox
-    startSvg: { x: number; y: number }
-    startClient: { x: number; y: number }
-    inverse: DOMMatrix
-    moved: boolean
-  } | null>(null)
 
-  useEffect(() => {
-    viewBoxRef.current = viewBox
-  }, [viewBox])
+  const placesRef = useRef(places)
+  placesRef.current = places
+  const userLocationRef = useRef(userLocation)
+  userLocationRef.current = userLocation
+  const routeRef = useRef(route)
+  routeRef.current = route
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
 
-  useEffect(() => {
-    let active = true
-    setMapLoading(true)
-    setMapError(null)
-    fetch(publicUrl('campus-map.svg'))
-      .then((response) => {
-        if (!response.ok) throw new Error(`campus-map.svg failed (${response.status})`)
-        return response.text()
-      })
-      .then((text) => {
-        if (!active) return
-        const inner = text
-          .replace(/<\?xml[\s\S]*?\?>/i, '')
-          .replace(/<!--[\s\S]*?-->/g, '')
-          .replace(/^[\s\S]*?<svg[^>]*>/i, '')
-          .replace(/<\/svg>\s*$/i, '')
-        setMarkup(inner)
-        setMapLoading(false)
-      })
-      .catch((reason: unknown) => {
-        if (!active) return
-        setMapError(reason instanceof Error ? reason.message : 'Unable to load the campus map')
-        setMapLoading(false)
-      })
-    return () => {
-      active = false
-    }
-  }, [mapAttempt])
+  const flyTo = useCallback(
+    (target: THREE.Vector3, offset: THREE.Vector3, duration = 620) => {
+      const camera = cameraRef.current
+      const controls = controlsRef.current
+      if (!camera || !controls) return
+      cancelAnimationFrame(flyAnimRef.current)
+      const fromTarget = controls.target.clone()
+      const fromPos = camera.position.clone()
+      const toPos = target.clone().add(offset)
+      const start = performance.now()
 
-  const toSvgPoint = useCallback((clientX: number, clientY: number, inverse?: DOMMatrix) => {
-    const svg = svgRef.current
-    if (!svg) return { x: 0, y: 0 }
-    const matrix = inverse ?? svg.getScreenCTM()?.inverse()
-    if (!matrix) return { x: 0, y: 0 }
-    const point = svg.createSVGPoint()
-    point.x = clientX
-    point.y = clientY
-    const transformed = point.matrixTransform(matrix)
-    return { x: transformed.x, y: transformed.y }
-  }, [])
-
-  const animateTo = useCallback((target: ViewBox, duration = 520) => {
-    cancelAnimationFrame(animationRef.current)
-    const from = viewBoxRef.current
-    const start = performance.now()
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration)
-      const k = easeInOutCubic(t)
-      const next: ViewBox = {
-        x: from.x + (target.x - from.x) * k,
-        y: from.y + (target.y - from.y) * k,
-        w: from.w + (target.w - from.w) * k,
-        h: from.h + (target.h - from.h) * k,
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / duration)
+        const k = easeInOutCubic(t)
+        controls.target.lerpVectors(fromTarget, target, k)
+        camera.position.lerpVectors(fromPos, toPos, k)
+        controls.update()
+        if (t < 1) {
+          flyAnimRef.current = requestAnimationFrame(tick)
+        }
       }
-      viewBoxRef.current = next
-      setViewBox(next)
-      if (t < 1) animationRef.current = requestAnimationFrame(step)
-    }
-    animationRef.current = requestAnimationFrame(step)
-  }, [])
-
-  const fitToBox = useCallback(
-    (bbox: { x: number; y: number; width: number; height: number }, duration = 560) => {
-      const svg = svgRef.current
-      if (!svg) return
-      const rect = svg.getBoundingClientRect()
-      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
-      let targetW = bbox.width + FIT_PADDING * 2
-      let targetH = bbox.height + FIT_PADDING * 2
-      if (targetW / targetH < aspect) targetW = targetH * aspect
-      else targetH = targetW / aspect
-      if (targetW < MIN_FIT_W) {
-        targetW = MIN_FIT_W
-        targetH = targetW / aspect
-      }
-      const cx = bbox.x + bbox.width / 2
-      const cy = bbox.y + bbox.height / 2
-      animateTo(clampView({ x: cx - targetW / 2, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
+      flyAnimRef.current = requestAnimationFrame(tick)
     },
-    [animateTo],
+    [],
   )
 
-  const fitToPlace = useCallback(
-    (id: string, duration = 560) => {
-      const svg = svgRef.current
-      if (!svg) return
-      const element = svg.querySelector<SVGGraphicsElement>(
-        `[data-building-id="${CSS.escape(id)}"]`,
-      )
-      if (!element) return
-      let bbox: DOMRect
-      try {
-        bbox = element.getBBox()
-      } catch {
+  const visibleLandmarks = useMemo(
+    () =>
+      LANDMARK_ANCHORS.filter((anchor) => {
+        if (anchor.id === 'main-gate' && userLocation?.placeId === 'main-gate') return false
+        const place = places.find((entry) => entry.id === anchor.id)
+        if (!place) return false
+        return category === 'all' || place.category === category
+      }),
+    [places, category, userLocation?.placeId],
+  )
+  const visibleLandmarksRef = useRef(visibleLandmarks)
+  visibleLandmarksRef.current = visibleLandmarks
+
+  const facilityMarkers = useMemo(
+    () =>
+      facilities.filter((facility) => {
+        if (facility.positionStatus !== 'recorded' || !facility.mapPosition) return false
+        if (category === 'all') return true
+        const place = places.find((entry) => entry.id === facility.buildingId)
+        return place?.category === category
+      }),
+    [facilities, places, category],
+  )
+  const facilityMarkersRef = useRef(facilityMarkers)
+  facilityMarkersRef.current = facilityMarkers
+
+  useEffect(() => {
+    const host = canvasHostRef.current
+    if (!host) return
+
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    } catch (reason) {
+      setWebglError(reason instanceof Error ? reason.message : '3D WebGL view is unavailable.')
+      return
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setSize(host.clientWidth || 800, host.clientHeight || 600)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.08
+    host.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#1f3222')
+    scene.fog = new THREE.FogExp2('#1f3222', 0.00028)
+
+    const aspect = (host.clientWidth || 800) / Math.max(host.clientHeight || 600, 1)
+    const camera = new THREE.PerspectiveCamera(40, aspect, 20, 6000)
+    camera.position.copy(DEFAULT_TARGET).add(DEFAULT_OFFSET)
+    cameraRef.current = camera
+
+    const controls = new MapControls(camera, renderer.domElement)
+    controls.target.copy(DEFAULT_TARGET)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.08
+    controls.screenSpacePanning = false
+    controls.minDistance = 170
+    controls.maxDistance = 1750
+    controls.minPolarAngle = 0.35
+    controls.maxPolarAngle = Math.PI / 2.25
+    controls.update()
+    controlsRef.current = controls
+
+    const hemi = new THREE.HemisphereLight('#e0f2fe', '#2d4a2b', 0.95)
+    scene.add(hemi)
+
+    const sun = new THREE.DirectionalLight('#fff8eb', 2.05)
+    sun.position.set(-540, 820, 480)
+    sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.camera.near = 150
+    sun.shadow.camera.far = 2600
+    sun.shadow.camera.left = -950
+    sun.shadow.camera.right = 950
+    sun.shadow.camera.top = 750
+    sun.shadow.camera.bottom = -750
+    sun.shadow.bias = -0.0005
+    scene.add(sun)
+
+    const rim = new THREE.DirectionalLight('#bae6fd', 0.48)
+    rim.position.set(600, 420, -480)
+    scene.add(rim)
+
+    const handles = buildCampus3DScene()
+    scene.add(handles.root)
+    sceneHandlesRef.current = handles
+
+    const raycaster = new THREE.Raycaster()
+    const pointerNdc = new THREE.Vector2()
+    let downPos = { x: 0, y: 0 }
+
+    const pickBuilding = (clientX: number, clientY: number): string | null => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return null
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointerNdc, camera)
+      const visibleMeshes = handles.buildingMeshes.filter((mesh) => mesh.visible)
+      const hits = raycaster.intersectObjects(visibleMeshes, true)
+      for (const hit of hits) {
+        const id = hit.object.userData.buildingId as string | undefined
+        if (id) return id
+      }
+      return null
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      cancelAnimationFrame(flyAnimRef.current)
+      downPos = { x: event.clientX, y: event.clientY }
+      setPanning(true)
+    }
+
+    const onPointerUp = (event: PointerEvent) => {
+      setPanning(false)
+      const moved = Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y)
+      if (moved > 6 || event.button !== 0) return
+      const id = pickBuilding(event.clientX, event.clientY)
+      if (id) onSelectRef.current(id)
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.buttons !== 0) {
+        setHover(null)
         return
       }
-      if (!bbox.width || !bbox.height) return
-      fitToBox(bbox, duration)
-    },
-    [fitToBox],
-  )
+      const id = pickBuilding(event.clientX, event.clientY)
+      renderer.domElement.style.cursor = id ? 'pointer' : ''
+      if (id) {
+        setHover({ id, x: event.clientX, y: event.clientY })
+      } else {
+        setHover((prev) => (prev ? null : prev))
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointermove', onPointerMove)
+
+    const resizeObserver = new ResizeObserver(() => {
+      const w = host.clientWidth
+      const h = host.clientHeight
+      if (w <= 0 || h <= 0) return
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w, h)
+    })
+    resizeObserver.observe(host)
+
+    const tempVec = new THREE.Vector3()
+    const projectEl = (el: HTMLElement | undefined | null, worldPos: THREE.Vector3, w: number, h: number) => {
+      if (!el) return
+      tempVec.copy(worldPos).project(camera)
+      if (tempVec.z > 1 || tempVec.z < -1) {
+        el.style.opacity = '0'
+        el.style.pointerEvents = 'none'
+        return
+      }
+      const px = (tempVec.x * 0.5 + 0.5) * w
+      const py = (-tempVec.y * 0.5 + 0.5) * h
+      el.style.opacity = '1'
+      el.style.pointerEvents = 'auto'
+      el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`
+    }
+
+    let rafId = 0
+    const startClock = performance.now()
+    const renderLoop = (now: number) => {
+      rafId = requestAnimationFrame(renderLoop)
+      controls.update()
+
+      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -700, 700)
+      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -460, 480)
+      controls.target.y = 0
+
+      if (handles.userPinGroup.visible) {
+        const elapsed = (now - startClock) * 0.001
+        const pulsePhase = elapsed % 1.8
+        const s = 0.85 + pulsePhase * 0.9
+        handles.userPinRing.scale.set(s, s, 1)
+        const mat = handles.userPinRing.material as THREE.MeshBasicMaterial
+        mat.opacity = Math.max(0, 0.85 * (1 - pulsePhase / 1.8))
+      }
+
+      renderer.render(scene, camera)
+
+      const w = host.clientWidth
+      const h = host.clientHeight
+      if (w <= 0 || h <= 0) return
+
+      for (const anchor of visibleLandmarksRef.current) {
+        const el = calloutRefs.current.get(anchor.id)
+        projectEl(el, svgToWorld(anchor.svgX, anchor.svgY, anchor.height), w, h)
+      }
+
+      for (const facility of facilityMarkersRef.current) {
+        if (!facility.mapPosition) continue
+        const el = facilityRefs.current.get(facility.id)
+        projectEl(el, svgToWorld(facility.mapPosition.x, facility.mapPosition.y, 18), w, h)
+      }
+
+      const loc = userLocationRef.current
+      if (loc && userBadgeRef.current) {
+        projectEl(userBadgeRef.current, svgToWorld(loc.x, loc.y, 58), w, h)
+      }
+
+      const activeRoute = routeRef.current
+      if (activeRoute && activeRoute.points.length > 1 && indoorPillRef.current) {
+        const end = activeRoute.points[activeRoute.points.length - 1]
+        projectEl(indoorPillRef.current, svgToWorld(end[0], end[1], 32), w, h)
+      }
+
+      if (compassRef.current) {
+        const dx = camera.position.x - controls.target.x
+        const dz = camera.position.z - controls.target.z
+        const azimuthRad = Math.atan2(dx, dz)
+        compassRef.current.style.transform = `rotate(${((-azimuthRad * 180) / Math.PI).toFixed(1)}deg)`
+      }
+    }
+
+    rafId = requestAnimationFrame(renderLoop)
+
+    return () => {
+      cancelAnimationFrame(rafId)
+      cancelAnimationFrame(flyAnimRef.current)
+      resizeObserver.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove)
+      controls.dispose()
+      for (const item of handles.disposables) item.dispose()
+      renderer.dispose()
+      if (renderer.domElement.parentNode === host) {
+        host.removeChild(renderer.domElement)
+      }
+    }
+  }, [])
 
   useEffect(() => {
-    if (!markup || initialFramingAppliedRef.current) return
-    initialFramingAppliedRef.current = true
-    if (selectedId || route) return
-    const next = computeWholeCampusView(svgRef.current)
-    viewBoxRef.current = next
-    setViewBox(next)
-  }, [markup, selectedId, route])
+    const handles = sceneHandlesRef.current
+    if (!handles) return
+    if (!userLocation) {
+      handles.userPinGroup.visible = false
+      return
+    }
+    const pos = svgToWorld(userLocation.x, userLocation.y, 0.8)
+    handles.userPinGroup.position.copy(pos)
+    handles.userPinGroup.visible = true
+  }, [userLocation])
+
+  useEffect(() => {
+    const handles = sceneHandlesRef.current
+    if (!handles) return
+    rebuildRoute3D(handles.routeGroup, route)
+    if (!route || route.points.length === 0) return
+
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
+    for (const [px, py] of route.points) {
+      if (px < minX) minX = px
+      if (px > maxX) maxX = px
+      if (py < minY) minY = py
+      if (py > maxY) maxY = py
+    }
+    const cx = (minX + maxX) / 2
+    const cy = (minY + maxY) / 2
+    const span = Math.max(maxX - minX, maxY - minY, 220)
+    const dist = THREE.MathUtils.clamp(span * 1.45, 340, 1050)
+    const dir = DEFAULT_OFFSET.clone().normalize()
+    flyTo(svgToWorld(cx, cy, 0), dir.multiplyScalar(dist), 640)
+  }, [route, flyTo])
+
+  useEffect(() => {
+    const handles = sceneHandlesRef.current
+    if (!handles) return
+    handles.buildingGroups.forEach((group, id) => {
+      const place = places.find((entry) => entry.id === id)
+      const visible = category === 'all' || place?.category === category
+      group.visible = visible
+
+      const isSelected = id === selectedId
+      group.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material]
+          for (const mat of mats) {
+            if (mat instanceof THREE.MeshStandardMaterial) {
+              mat.emissive.setHex(isSelected ? 0xb45309 : 0x000000)
+              mat.emissiveIntensity = isSelected ? 0.28 : 0
+            }
+          }
+        }
+      })
+    })
+  }, [category, places, selectedId])
+
+  const prevCategoryRef = useRef(category)
+  useEffect(() => {
+    if (prevCategoryRef.current === category) return
+    prevCategoryRef.current = category
+    if (category === 'all') {
+      flyTo(DEFAULT_TARGET, DEFAULT_OFFSET, 520)
+      return
+    }
+    const matching = LANDMARK_ANCHORS.filter((anchor) => {
+      const place = places.find((entry) => entry.id === anchor.id)
+      return place?.category === category
+    })
+    if (matching.length === 0) return
+    const avgX = matching.reduce((sum, item) => sum + item.svgX, 0) / matching.length
+    const avgY = matching.reduce((sum, item) => sum + item.svgY, 0) / matching.length
+    flyTo(svgToWorld(avgX, avgY, 0), DEFAULT_OFFSET.clone().multiplyScalar(0.68), 540)
+  }, [category, places, flyTo])
 
   useEffect(() => {
     if (!selectedId) return
-    fitToPlace(selectedId)
-  }, [selectedId, fitToPlace, markup])
-
-  const fitToRoute = useCallback(
-    (points: [number, number][], duration = 620) => {
-      if (points.length === 0) return
-      const svg = svgRef.current
-      if (!svg) return
-      const xs = points.map((point) => point[0])
-      const ys = points.map((point) => point[1])
-      const minX = Math.min(...xs)
-      const maxX = Math.max(...xs)
-      const minY = Math.min(...ys)
-      const maxY = Math.max(...ys)
-      const rect = svg.getBoundingClientRect()
-      // Below 1120 px the left panel overlays the map instead of taking a column.
-      // Keep the route centred in the part of the map the panel does not cover.
-      let insetLeft = 0
-      const overlayPanel = document.querySelector<HTMLElement>('.panel--left')
-      if (overlayPanel) {
-        const panelStyle = window.getComputedStyle(overlayPanel)
-        const panelRect = overlayPanel.getBoundingClientRect()
-        if (panelStyle.position === 'fixed' && panelRect.width > 0) {
-          insetLeft = Math.min(panelRect.right, rect.width * 0.5)
-        }
-      }
-      const availableWidth = Math.max(rect.width - insetLeft, 160)
-      const aspect = rect.width > 0 && rect.height > 0 ? rect.width / rect.height : MAP_W / MAP_H
-      // The SVG fills the viewport with preserveAspectRatio, so size the viewBox
-      // for the full viewport and scale it until the padded route fits the
-      // visible strip beside the overlay panel.
-      let targetW = Math.max(
-        (maxX - minX + FIT_PADDING * 2) * (rect.width / availableWidth),
-        (maxY - minY + FIT_PADDING * 2) * aspect,
-        MIN_FIT_W,
-      )
-      if (targetW > MAX_W) targetW = MAX_W
-      const targetH = targetW / aspect
-      const cx = (minX + maxX) / 2
-      const cy = (minY + maxY) / 2
-      const visibleCenterX = insetLeft + availableWidth / 2
-      const x = cx - (visibleCenterX / rect.width) * targetW
-      animateTo(clampView({ x, y: cy - targetH / 2, w: targetW, h: targetH }), duration)
-    },
-    [animateTo],
-  )
-
-  useEffect(() => {
-    if (!route) return
-    fitToRoute(route.points)
-    // The route key changes only when the planned path changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route?.key, fitToRoute])
-
-  useEffect(() => {
-    if (!selectedId || zoomNonce === 0) return
-    fitToPlace(selectedId, 420)
-  }, [zoomNonce, selectedId, fitToPlace])
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    svg.querySelectorAll<SVGElement>('[data-building-id]').forEach((element) => {
-      element.classList.toggle(
-        'is-selected',
-        element.getAttribute('data-building-id') === selectedId,
-      )
-    })
-  }, [selectedId, markup])
-
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault()
-      const current = viewBoxRef.current
-      const cursor = toSvgPoint(event.clientX, event.clientY)
-      const factor = event.deltaY > 0 ? 1.14 : 0.88
-      const nextW = clamp(current.w * factor, MIN_W, MAX_W)
-      const scale = nextW / current.w
-      const next = clampView({
-        x: cursor.x - (cursor.x - current.x) * scale,
-        y: cursor.y - (cursor.y - current.y) * scale,
-        w: nextW,
-        h: current.h * scale,
-      })
-      viewBoxRef.current = next
-      setViewBox(next)
-    }
-    svg.addEventListener('wheel', onWheel, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheel)
-  }, [toSvgPoint])
+    const anchor = LANDMARK_ANCHORS.find((item) => item.id === selectedId)
+    if (!anchor) return
+    flyTo(svgToWorld(anchor.svgX, anchor.svgY, 0), DEFAULT_OFFSET.clone().multiplyScalar(0.56), 540)
+  }, [selectedId, zoomNonce, flyTo])
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
@@ -326,142 +440,36 @@ export function CampusMap({
     return () => document.removeEventListener('fullscreenchange', onChange)
   }, [])
 
-  useEffect(() => {
-    return () => {
-      cancelAnimationFrame(animationRef.current)
-      cancelAnimationFrame(hoverFrameRef.current)
-    }
-  }, [])
-
-  const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (event.button !== 0) return
-    const svg = svgRef.current
-    if (!svg) return
-    const inverse = svg.getScreenCTM()?.inverse()
-    if (!inverse) return
-    const startSvg = toSvgPoint(event.clientX, event.clientY, inverse)
-    svg.setPointerCapture(event.pointerId)
-    panRef.current = {
-      pointerId: event.pointerId,
-      startBox: viewBoxRef.current,
-      startSvg,
-      startClient: { x: event.clientX, y: event.clientY },
-      inverse,
-      moved: false,
-    }
-    didDragRef.current = false
-    setPanning(true)
-    setHover(null)
-  }
-
-  const handlePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    const pan = panRef.current
-    if (pan && pan.pointerId === event.pointerId) {
-      const current = toSvgPoint(event.clientX, event.clientY, pan.inverse)
-      const dx = pan.startSvg.x - current.x
-      const dy = pan.startSvg.y - current.y
-      if (
-        Math.abs(event.clientX - pan.startClient.x) > 4 ||
-        Math.abs(event.clientY - pan.startClient.y) > 4
-      ) {
-        pan.moved = true
-        didDragRef.current = true
-      }
-      const next = clampView({
-        x: pan.startBox.x + dx,
-        y: pan.startBox.y + dy,
-        w: pan.startBox.w,
-        h: pan.startBox.h,
-      })
-      viewBoxRef.current = next
-      setViewBox(next)
-      return
-    }
-
-    const target = event.target as Element
-    const element = target.closest('[data-building-id]')
-    if (!element) {
-      if (hover) setHover(null)
-      return
-    }
-    const id = element.getAttribute('data-building-id')
-    if (!id) return
-    cancelAnimationFrame(hoverFrameRef.current)
-    const { clientX, clientY } = event
-    hoverFrameRef.current = requestAnimationFrame(() => setHover({ id, x: clientX, y: clientY }))
-  }
-
-  const endPan = (event: React.PointerEvent<SVGSVGElement>) => {
-    const pan = panRef.current
-    if (pan && pan.pointerId === event.pointerId) {
-      try {
-        svgRef.current?.releasePointerCapture(event.pointerId)
-      } catch {
-        /* ignore */
-      }
-      panRef.current = null
-      setPanning(false)
-    }
-  }
-
-  const handleClick = (event: React.MouseEvent<SVGSVGElement>) => {
-    if (didDragRef.current) {
-      didDragRef.current = false
-      return
-    }
-    // Pointer capture retargets the click to the <svg>; fall back to hit-testing
-    // the release position so marker clicks keep working for real pointers.
-    const direct = (event.target as Element).closest('[data-building-id]')
-    const underPointer = document
-      .elementFromPoint(event.clientX, event.clientY)
-      ?.closest('[data-building-id]')
-    const element = direct ?? underPointer
-    const id = element?.getAttribute('data-building-id')
-    if (id) onSelect(id)
-  }
-
-  const handleKeyDown = (event: React.KeyboardEvent<SVGSVGElement>) => {
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    const element = (event.target as Element).closest('[data-building-id]')
-    const id = element?.getAttribute('data-building-id')
-    if (id) {
-      event.preventDefault()
-      onSelect(id)
-    }
-  }
-
   const zoomBy = (factor: number) => {
-    const current = viewBoxRef.current
-    const nextW = clamp(current.w * factor, MIN_W, MAX_W)
-    const scale = nextW / current.w
-    const nextH = current.h * scale
-    animateTo(
-      clampView({
-        x: current.x + (current.w - nextW) / 2,
-        y: current.y + (current.h - nextH) / 2,
-        w: nextW,
-        h: nextH,
-      }),
-      260,
-    )
+    const camera = cameraRef.current
+    const controls = controlsRef.current
+    if (!camera || !controls) return
+    const offset = camera.position.clone().sub(controls.target)
+    const nextLen = THREE.MathUtils.clamp(offset.length() * factor, 180, 1700)
+    offset.setLength(nextLen)
+    flyTo(controls.target.clone(), offset, 260)
   }
 
   const resetView = () => {
     setHover(null)
-    animateTo(computeWholeCampusView(svgRef.current), 480)
+    flyTo(DEFAULT_TARGET, DEFAULT_OFFSET, 520)
   }
 
   const recentreView = () => {
     setHover(null)
     if (userLocation) {
-      fitToBox({ x: userLocation.x - 160, y: userLocation.y - 160, width: 320, height: 320 }, 520)
+      flyTo(
+        svgToWorld(userLocation.x, userLocation.y, 0),
+        DEFAULT_OFFSET.clone().multiplyScalar(0.45),
+        520,
+      )
       return
     }
     if (onRequestLocation) {
       onRequestLocation()
       return
     }
-    animateTo(computeWholeCampusView(svgRef.current), 480)
+    resetView()
   }
 
   const toggleFullscreen = async () => {
@@ -475,285 +483,94 @@ export function CampusMap({
     }
   }
 
-  useEffect(() => {
-    const svg = svgRef.current
-    if (!svg) return
-    svg.querySelectorAll<SVGElement>('[data-building-id]').forEach((element) => {
-      const id = element.getAttribute('data-building-id')
-      const place = places.find((entry) => entry.id === id)
-      const visible = category === 'all' || place?.category === category
-      element.classList.toggle('is-filtered-out', !visible)
-    })
-  }, [category, places, markup])
-
-  const previousCategoryRef = useRef(category)
-
-  useEffect(() => {
-    if (!markup) return
-    const svg = svgRef.current
-    if (!svg) return
-    const changed = previousCategoryRef.current !== category
-    previousCategoryRef.current = category
-    if (!changed) return
-    if (category === 'all') {
-      animateTo(computeWholeCampusView(svgRef.current), 480)
-      return
-    }
-    const visible = Array.from(
-      svg.querySelectorAll<SVGGraphicsElement>('[data-building-id]'),
-    ).filter((element) => !element.classList.contains('is-filtered-out'))
-    if (visible.length === 0) return
-    const boxes = visible.flatMap((element) => {
-      try {
-        const box = element.getBBox()
-        return box.width > 0 && box.height > 0 ? [box] : []
-      } catch {
-        return []
-      }
-    })
-    if (boxes.length === 0) return
-    const minX = Math.min(...boxes.map((box) => box.x))
-    const minY = Math.min(...boxes.map((box) => box.y))
-    const maxX = Math.max(...boxes.map((box) => box.x + box.width))
-    const maxY = Math.max(...boxes.map((box) => box.y + box.height))
-    fitToBox({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, 480)
-  }, [category, markup, fitToBox, animateTo])
-
-  const facilityMarkers = useMemo(
-    () =>
-      facilities
-        .filter((facility) => {
-          if (facility.positionStatus !== 'recorded' || !facility.mapPosition) return false
-          if (category === 'all') return true
-          const place = places.find((entry) => entry.id === facility.buildingId)
-          return place?.category === category
-        })
-        .map((facility) => ({
-          facility,
-          x: facility.mapPosition!.x,
-          y: facility.mapPosition!.y,
-        })),
-    [facilities, places, category],
-  )
-
   const hoveredPlace = hover ? places.find((place) => place.id === hover.id) : null
 
   return (
-    <div className={`map-wrap${panning ? ' is-panning' : ''}`} ref={wrapRef}>
-      <svg
-        ref={svgRef}
-        className={`campus-svg${selectedId ? ' has-selection' : ''}`}
-        viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
-        preserveAspectRatio="xMidYMid meet"
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endPan}
-        onPointerCancel={endPan}
-        onPointerLeave={(event) => {
-          if (!panRef.current) setHover(null)
-          endPan(event)
-        }}
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        role="application"
-        aria-label={
-          route
-            ? `Interactive outdoor campus map with a route from ${route.startNode.label} to ${route.endNode.label}. Drag to pan, scroll to zoom, and select a building for details.`
-            : 'Interactive outdoor campus map. Drag to pan, scroll to zoom, and select a building for details.'
-        }
-      >
-        <g dangerouslySetInnerHTML={{ __html: markup }} />
-        {route && route.points.length > 1 && (
-          <g className="route-overlay" aria-hidden="true">
-            <polyline
-              className="route-line route-line__casing"
-              points={route.points.map((point) => point.join(',')).join(' ')}
-            />
-            <polyline
-              className={`route-line${route.verified ? ' route-line--verified' : ' route-line--partial'}`}
-              points={route.points.map((point) => point.join(',')).join(' ')}
-            />
-            <circle
-              className="route-marker route-marker--start"
-              cx={route.points[0][0]}
-              cy={route.points[0][1]}
-              r={8}
-            />
-            <circle
-              className="route-marker route-marker--end-halo"
-              cx={route.points[route.points.length - 1][0]}
-              cy={route.points[route.points.length - 1][1]}
-              r={17}
-            />
-            <circle
-              className="route-marker route-marker--end"
-              cx={route.points[route.points.length - 1][0]}
-              cy={route.points[route.points.length - 1][1]}
-              r={8}
-            />
-            {routeIndoorHint && onOpenRouteIndoor && (
-              <g
-                className="route-indoor-pill"
-                transform={`translate(${route.points[route.points.length - 1][0]}, ${
-                  route.points[route.points.length - 1][1] + 24
-                })`}
-                role="button"
-                tabIndex={0}
-                aria-label={routeIndoorHint}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onOpenRouteIndoor()
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' && event.key !== ' ') return
-                  event.preventDefault()
-                  onOpenRouteIndoor()
-                }}
-              >
-                <rect
-                  x={-Math.max(125, Math.round((routeIndoorHint.length * 6.4 + 34) / 2))}
-                  y={-13}
-                  width={Math.max(250, Math.round(routeIndoorHint.length * 6.4 + 34))}
-                  height={26}
-                  rx={13}
-                  fill="#1d4ed8"
-                  stroke="#fffdf8"
-                  strokeWidth={2}
-                />
-                <text x={0} y={3.5} textAnchor="middle" fill="#fffdf8" fontSize={10.5} fontWeight={800}>
-                  {routeIndoorHint}
-                </text>
-              </g>
-            )}
-          </g>
-        )}
+    <div
+      className={`map-wrap map-wrap--3d${panning ? ' is-panning' : ''}`}
+      ref={wrapRef}
+      role="application"
+      aria-label={
+        route
+          ? `Interactive 3D campus map with a route from ${route.startNode.label} to ${route.endNode.label}. Drag to pan, right-drag to tilt or rotate, scroll to zoom.`
+          : 'Interactive 3D campus map. Drag to pan, right-drag to tilt or rotate, scroll to zoom, and select a building for details.'
+      }
+    >
+      <div className="map-3d-canvas" ref={canvasHostRef} />
 
-        {facilityMarkers.length > 0 && (
-          <g className="facility-layer" aria-label="Facilities with recorded map positions">
-            {facilityMarkers.map(({ facility, x, y }) => (
-              <g
-                key={facility.id}
-                className={`facility-marker${selectedFacilityId === facility.id ? ' is-selected' : ''}`}
-                data-facility-id={facility.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`${facility.label} in ${facility.buildingId}. Recorded map position.`}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onFacilitySelect?.(facility.id)
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' && event.key !== ' ') return
-                  event.preventDefault()
-                  onFacilitySelect?.(facility.id)
-                }}
-              >
-                <circle className="facility-marker__dot" cx={x} cy={y} r={13} />
-                <text className="facility-marker__code" x={x} y={y + 3.5} textAnchor="middle">
-                  {facilityCode(facility.label)}
-                </text>
-                <text className="facility-marker__label" x={x + 19} y={y + 3.5}>
-                  {facility.label}
-                </text>
-                <title>{facility.label} · recorded map position</title>
-              </g>
-            ))}
-          </g>
-        )}
-
-        {userLocation && (() => {
-          const pinText = userLocation.label ? `You are here · ${userLocation.label}` : 'You are here'
-          const pillW = Math.max(106, Math.round(pinText.length * 6.4 + 22))
-          return (
-          <g
-            className="user-pin-layer"
-            transform={`translate(${userLocation.x}, ${userLocation.y})`}
-            aria-label={`Your current location: ${userLocation.label}`}
+      <div className="map-3d-overlays" aria-hidden="false">
+        {visibleLandmarks.map((anchor) => (
+          <button
+            key={anchor.id}
+            type="button"
+            ref={(el) => {
+              if (el) calloutRefs.current.set(anchor.id, el)
+              else calloutRefs.current.delete(anchor.id)
+            }}
+            className={`callout-3d${selectedId === anchor.id ? ' is-selected' : ''}`}
+            onClick={() => onSelect(anchor.id)}
           >
-            <defs>
-              <linearGradient id="user-pin-grad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#ff4d4d" />
-                <stop offset="55%" stopColor="#ef2323" />
-                <stop offset="100%" stopColor="#b91c1c" />
-              </linearGradient>
-            </defs>
-            <ellipse
-              className="user-pin__pulse"
-              cx={0}
-              cy={0}
-              rx={24}
-              ry={7}
-              fill="none"
-              stroke="#ef2323"
-              strokeWidth={2.4}
-            />
-            <ellipse
-              className="user-pin__ring"
-              cx={0}
-              cy={0}
-              rx={20}
-              ry={5.5}
-              fill="none"
-              stroke="#e11d1d"
-              strokeWidth={2.6}
-            />
-            <path
-              className="user-pin__body"
-              d="M0 0 C-10 -15 -22 -27 -22 -40 C-22 -52.15 -12.15 -62 0 -62 C12.15 -62 22 -52.15 22 -40 C22 -27 10 -15 0 0 Z"
-              fill="url(#user-pin-grad)"
-              stroke="#991b1b"
-              strokeWidth={2}
-            />
-            <circle cx={0} cy={-40} r={8.8} fill="#ffffff" />
-            <g transform="translate(0, -74)">
-              <rect
-                x={-pillW / 2}
-                y={-14}
-                width={pillW}
-                height={23}
-                rx={11.5}
-                fill="#14253b"
-                stroke="#fffdf8"
-                strokeWidth={1.7}
-              />
-              <text
-                x={0}
-                y={1}
-                textAnchor="middle"
-                fill="#fffdf8"
-                fontSize={10}
-                fontWeight={800}
-                letterSpacing={0.2}
-              >
-                {pinText}
-              </text>
-            </g>
-            <title>{`You are here: ${userLocation.label}`}</title>
-          </g>
-          )
-        })()}
-      </svg>
+            <span className="callout-3d__icon" style={{ background: anchor.badgeBg }}>
+              <CalloutIcon kind={anchor.kind} />
+            </span>
+            <span className="callout-3d__body">
+              <strong>{anchor.title}</strong>
+              {anchor.subtitle && <small>{anchor.subtitle}</small>}
+            </span>
+          </button>
+        ))}
 
-      {mapLoading && (
-        <div className="map-state" role="status">
-          <span className="spinner" aria-hidden="true" />
-          <p>Loading the traced campus map…</p>
+        {facilityMarkers.map((facility) => (
+          <button
+            key={facility.id}
+            type="button"
+            ref={(el) => {
+              if (el) facilityRefs.current.set(facility.id, el)
+              else facilityRefs.current.delete(facility.id)
+            }}
+            className={`facility-pill-3d${selectedFacilityId === facility.id ? ' is-selected' : ''}`}
+            onClick={() => onFacilitySelect?.(facility.id)}
+          >
+            <span>{facilityCode(facility.label)}</span>
+            <strong>{facility.label}</strong>
+          </button>
+        ))}
+
+        {userLocation && (
+          <div className="user-pin-badge-3d" ref={userBadgeRef}>
+            You are here · {userLocation.label}
+          </div>
+        )}
+
+        {route && routeIndoorHint && onOpenRouteIndoor && (
+          <button
+            type="button"
+            className="route-indoor-pill-3d"
+            ref={indoorPillRef}
+            onClick={onOpenRouteIndoor}
+          >
+            {routeIndoorHint}
+          </button>
+        )}
+      </div>
+
+      <div className="compass-3d" aria-hidden="true" title="North">
+        <div className="compass-3d__needle" ref={compassRef}>
+          <svg viewBox="0 0 24 32" width="18" height="24">
+            <path d="M12 2 L20 22 L12 17 L4 22 Z" fill="#ffffff" />
+          </svg>
         </div>
-      )}
+        <span>N</span>
+      </div>
 
-      {mapError && (
+      {webglError && (
         <div className="map-state map-state--error" role="alert">
           <Icon name="warning" size={24} />
-          <p>{mapError}</p>
-          <button type="button" className="btn btn--small" onClick={() => setMapAttempt((value) => value + 1)}>
-            Retry
-          </button>
+          <p>{webglError}</p>
         </div>
       )}
 
-      {!mapLoading && !mapError && (
+      {!webglError && (
         <>
           <button
             type="button"
@@ -782,7 +599,7 @@ export function CampusMap({
             <button type="button" className="map-control" onClick={() => zoomBy(1.25)} aria-label="Zoom out" title="Zoom out">
               <Icon name="minus" size={18} />
             </button>
-            <button type="button" className="map-control" onClick={resetView} aria-label="Fit the whole campus" title="Fit campus">
+            <button type="button" className="map-control" onClick={resetView} aria-label="Reset 3D aerial view" title="Reset 3D view">
               <Icon name="reset" size={18} />
             </button>
             <button
@@ -799,7 +616,7 @@ export function CampusMap({
           {!selectedId && (
             <div className="map-hint" aria-hidden="true">
               <Icon name="locate" size={14} />
-              <span>Drag to pan · Scroll or use ± to zoom</span>
+              <span>Drag to pan · Right-drag to tilt/rotate · Scroll to zoom</span>
             </div>
           )}
         </>
@@ -817,4 +634,38 @@ export function CampusMap({
       )}
     </div>
   )
+}
+
+function CalloutIcon({ kind }: { kind: LandmarkAnchor['kind'] }) {
+  switch (kind) {
+    case 'college':
+    case 'building':
+      return (
+        <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 15 H16 M4 15 V6 L9 3 L14 6 V15 M7 15 V10.5 H11 V15" />
+        </svg>
+      )
+    case 'sports':
+      return (
+        <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 3 H13 V7.5 C13 10 11.2 11.5 9 11.5 C6.8 11.5 5 10 5 7.5 Z M9 11.5 V15 M6 15 H12" />
+        </svg>
+      )
+    case 'turf':
+      return (
+        <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="#fff" strokeWidth="1.6">
+          <circle cx="9" cy="9" r="6" />
+          <polygon points="9,5.5 11.8,7.6 10.7,11 7.3,11 6.2,7.6" fill="#fff" stroke="none" />
+        </svg>
+      )
+    case 'parking':
+      return <span style={{ color: '#fff', fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}>P</span>
+    case 'gate':
+      return (
+        <svg viewBox="0 0 18 18" width="13" height="13" fill="none" stroke="#fff" strokeWidth="1.8">
+          <path d="M9 2 C6.2 2 4 4.2 4 7 C4 10.8 9 16 9 16 C9 16 14 10.8 14 7 C14 4.2 11.8 2 9 2 Z" />
+          <circle cx="9" cy="7" r="2" fill="#fff" stroke="none" />
+        </svg>
+      )
+  }
 }
