@@ -38,6 +38,7 @@ export type IconName =
   | 'print'
   | 'external'
   | 'map'
+  | 'accessibility'
 
 const paths: Record<IconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.4-3.4" /></>,
@@ -89,6 +90,15 @@ const paths: Record<IconName, ReactNode> = {
   ),
   external: <path d="M14 3h7v7M21 3l-9 9M19 14v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6" />,
   map: <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />,
+  accessibility: (
+    <>
+      <circle cx="13" cy="4" r="2" />
+      <path d="M13 7v6h4l2 6" />
+      <path d="M8 11h7" />
+      <circle cx="11" cy="21" r="4" />
+      <path d="M15 17h3" />
+    </>
+  ),
 }
 
 interface IconProps {

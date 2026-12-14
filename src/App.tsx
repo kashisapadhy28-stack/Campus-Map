@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './styles/app.css'
+import { AccessibilityPage } from './components/AccessibilityPage'
 import { BuildingPanel } from './components/BuildingPanel'
 import { CampusMap } from './components/CampusMap'
 import { DataModal } from './components/DataModal'
@@ -694,6 +695,10 @@ export default function App() {
     )
   }
 
+  if (page === 'accessibility') {
+    return <AccessibilityPage />
+  }
+
   if (page === 'signage') {
     return (
       <SignagePage
@@ -833,6 +838,14 @@ export default function App() {
             title="Signage family"
           >
             <Icon name="print" size={17} />
+          </a>
+          <a
+            className="header-btn header-btn--icon"
+            href="?page=accessibility"
+            aria-label="Open the proposed accessibility and safety signs"
+            title="Accessibility & safety signs"
+          >
+            <Icon name="accessibility" size={18} />
           </a>
           <button
             type="button"

@@ -128,6 +128,10 @@ export function QrRegistryPage({ registry, loading, error, onRetry }: QrRegistry
             <Icon name="print" size={15} />
             Signage family
           </a>
+          <a href="?page=accessibility">
+            <Icon name="accessibility" size={15} />
+            Access &amp; safety
+          </a>
         </nav>
       </header>
 
