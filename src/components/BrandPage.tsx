@@ -429,8 +429,8 @@ export function BrandPage() {
                 <span>typefaces</span>
               </div>
               <div>
-                <strong>8</strong>
-                <span>sign boards</span>
+                <strong>12</strong>
+                <span>signage sheets</span>
               </div>
               <div>
                 <strong>10</strong>
@@ -1301,7 +1301,7 @@ export function BrandPage() {
                   <span key={colour.hex} style={{ background: colour.hex }} />
                 ))}
               </div>
-              <p>The same lockup and palette run across all eight print boards.</p>
+              <p>The same lockup and palette run across all twelve signage sheets.</p>
             </div>
           </div>
         </section>

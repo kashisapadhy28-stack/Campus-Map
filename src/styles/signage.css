@@ -495,6 +495,22 @@
   aspect-ratio: 420 / 594;
 }
 
+.sgn-board--parking {
+  aspect-ratio: 400 / 600;
+}
+
+.sgn-board--gate {
+  aspect-ratio: 420 / 297;
+}
+
+.sgn-board--yah {
+  aspect-ratio: 594 / 420;
+}
+
+.sgn-board--safety-sheet {
+  aspect-ratio: 420 / 297;
+}
+
 .sgn-board__head {
   display: flex;
   align-items: flex-start;
@@ -1830,6 +1846,346 @@
   color: var(--ink-3);
 }
 
+/* Parking board (I) ------------------------------------------------------ */
+.sgn-parking-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 3.4cqw 4.2cqw 2.4cqw;
+}
+
+.sgn-parking-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.4cqw;
+  align-self: flex-start;
+  margin-bottom: 2.2cqw;
+  padding: 1.2cqw 2cqw;
+  border-radius: 1.4cqw;
+  background: #1f4e79;
+  color: #fffdf8;
+}
+
+.sgn-parking-badge strong {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 4.4cqw;
+  line-height: 1;
+}
+
+.sgn-parking-badge span {
+  font-size: 1.5cqw;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sgn-parking-body h2 {
+  font-size: 6cqw;
+  line-height: 0.96;
+  letter-spacing: -0.14cqw;
+}
+
+.sgn-parking-lede {
+  margin: 1.4cqw 0 2.4cqw;
+  font-size: 1.45cqw;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.sgn-parking-zones {
+  display: grid;
+  gap: 1.2cqw;
+  margin-bottom: 2.4cqw;
+}
+
+.sgn-parking-zones > div {
+  padding: 1.4cqw 1.8cqw;
+  border: 0.2cqw solid var(--line-strong);
+  border-left: 0.7cqw solid #5b7fa6;
+  border-radius: 1.1cqw;
+  background: var(--surface-2);
+}
+
+.sgn-parking-zones strong {
+  display: block;
+  font-size: 1.45cqw;
+  color: var(--ink);
+}
+
+.sgn-parking-zones span {
+  display: block;
+  margin-top: 0.35cqw;
+  font-size: 1.1cqw;
+  color: var(--ink-2);
+}
+
+.sgn-parking-qr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 2.4cqw;
+  align-items: center;
+  margin-top: auto;
+}
+
+.sgn-parking-rules {
+  padding: 2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 1.2cqw;
+  background: #f8f3e6;
+}
+
+.sgn-parking-rules > span {
+  display: block;
+  margin-bottom: 0.9cqw;
+  font-size: 1cqw;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sgn-parking-rules ul {
+  display: grid;
+  gap: 0.9cqw;
+  margin: 0;
+  padding-left: 1.8cqw;
+  font-size: 1.15cqw;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* Gate information board (J) --------------------------------------------- */
+.sgn-gate-body {
+  align-content: center;
+}
+
+.sgn-gate-fields {
+  display: grid;
+  gap: 0;
+  margin: 1.8cqw 0;
+  border-top: 0.18cqw solid var(--line);
+}
+
+.sgn-gate-fields > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.4cqw;
+  padding: 0.95cqw 0;
+  border-bottom: 0.18cqw solid var(--line);
+}
+
+.sgn-gate-fields span {
+  font-size: 0.95cqw;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sgn-gate-fields strong {
+  font-size: 1.15cqw;
+  text-align: right;
+  color: var(--ink);
+}
+
+/* You Are Here / Campus map board (K) ------------------------------------ */
+.sgn-yah-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.55fr);
+  gap: 2.2cqw;
+  padding: 2.2cqw 4.2cqw;
+  min-height: 0;
+}
+
+.sgn-yah-map {
+  position: relative;
+  overflow: hidden;
+  border: 0.22cqw solid var(--line-strong);
+  border-radius: 1.4cqw;
+  background: #e7eadf;
+}
+
+.sgn-yah-map img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sgn-yah-pin {
+  position: absolute;
+  left: 1.2cqw;
+  bottom: 1.2cqw;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6cqw;
+  padding: 0.7cqw 1.1cqw;
+  border: 0.18cqw solid var(--amber);
+  border-radius: 999px;
+  background: rgba(20, 61, 44, 0.94);
+  font-size: 0.95cqw;
+  font-weight: 700;
+  color: #fffdf8;
+}
+
+.sgn-yah-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqw;
+}
+
+.sgn-yah-side h2 {
+  font-size: 3.1cqw;
+  line-height: 1;
+}
+
+.sgn-yah-legend {
+  display: grid;
+  gap: 0.55cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95cqw;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.sgn-yah-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+}
+
+.sgn-yah-legend i {
+  display: inline-block;
+  width: 1.2cqw;
+  height: 1.2cqw;
+  border: 0.16cqw solid transparent;
+  border-radius: 0.3cqw;
+}
+
+.sgn-yah-caveat {
+  margin: 0;
+  font-size: 0.85cqw;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+/* Indoor facility & safety spec sheet (L) -------------------------------- */
+.sgn-safety-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 2cqw 4.2cqw 1.4cqw;
+}
+
+.sgn-safety-head .eyebrow {
+  margin-bottom: 0.3cqw;
+  font-size: 0.85cqw;
+}
+
+.sgn-safety-head h2 {
+  font-size: 2.2cqw;
+  line-height: 1.1;
+}
+
+.sgn-safety-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4cqw;
+  padding: 0 4.2cqw 2cqw;
+  align-content: stretch;
+}
+
+.sgn-safety-plate {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5cqw;
+  border: 0.2cqw solid var(--line-strong);
+  border-radius: 1.1cqw;
+  background: #fffdf8;
+}
+
+.sgn-safety-plate--access {
+  border-top: 0.55cqw solid #1f4e79;
+}
+
+.sgn-safety-plate--safe {
+  border-top: 0.55cqw solid #1f5a40;
+}
+
+.sgn-safety-plate--support {
+  border-top: 0.55cqw solid #56665c;
+}
+
+.sgn-safety-plate__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1cqw;
+  font-size: 0.85cqw;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sgn-safety-plate__mid {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  margin: 1cqw 0;
+}
+
+.sgn-safety-plate--access .sgn-safety-plate__mid > svg {
+  color: #1f4e79;
+}
+
+.sgn-safety-plate--safe .sgn-safety-plate__mid > svg {
+  color: #1f5a40;
+}
+
+.sgn-safety-plate--support .sgn-safety-plate__mid > svg {
+  color: #1f2d26;
+}
+
+.sgn-safety-plate__mid strong {
+  display: block;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.65cqw;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.sgn-safety-plate__mid small {
+  display: block;
+  margin-top: 0.35cqw;
+  font-size: 0.95cqw;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+
+.sgn-safety-plate__foot {
+  padding-top: 0.7cqw;
+  border-top: 0.14cqw solid var(--line);
+  font-size: 0.8cqw;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.sgn-table--specs {
+  min-width: 920px;
+}
+
+.sgn-table--specs th,
+.sgn-table--specs td {
+  padding: 10px 11px;
+  font-size: 10px;
+}
+
 /* Mockups ---------------------------------------------------------------- */
 .sgn-mock-grid {
   display: grid;
@@ -2582,6 +2938,11 @@
   margin: 0;
 }
 
+@page parking-board {
+  size: 400mm 600mm;
+  margin: 0;
+}
+
 @media print {
   .signage-page {
     height: auto;
@@ -2672,6 +3033,16 @@
     page: regulatory;
     width: 200mm;
     height: 200mm;
+  }
+
+  .sgn-sheet--parking {
+    page: parking-board;
+    width: 400mm;
+    height: 600mm;
+  }
+
+  .sgn-safety-head .btn {
+    display: none;
   }
 
   .sgn-sheet__label {

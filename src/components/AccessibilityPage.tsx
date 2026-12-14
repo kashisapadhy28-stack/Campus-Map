@@ -162,6 +162,30 @@ const templates: SignTemplate[] = [
     evidence: 'Room ID, door width, transfer space, grab rails and alarm cord.',
   },
   {
+    code: 'A-05',
+    name: 'Staircase',
+    format: '300 × 300 mm',
+    shape: 'square',
+    tone: 'support',
+    icon: 'stairs',
+    title: 'Stairs',
+    line2: 'Not step-free · follow lift sign for step-free access',
+    placement: 'Stair landing and corridor junction beside each stairwell door.',
+    evidence: 'Stair ID, floors served, handrail continuity, riser contrast nosings.',
+  },
+  {
+    code: 'A-06',
+    name: 'General washroom',
+    format: '150 × 100 mm',
+    shape: 'plate',
+    tone: 'support',
+    icon: 'washroom',
+    title: 'Washroom',
+    line2: 'Standard cubicle · see floor directory for accessible WC',
+    placement: 'Wall beside washroom lobby door, 1,400–1,600 mm to centre.',
+    evidence: 'Floor and wing ID from physical check; nearest accessible WC.',
+  },
+  {
     code: 'S-02',
     name: 'Emergency exit',
     format: '300 × 150 mm',
@@ -546,7 +570,7 @@ export function AccessibilityPage() {
           <div className="sgn-section-head">
             <div>
               <p className="eyebrow">Sign templates</p>
-              <h2 id="a11y-signs-title">Ten signs, no invented addresses</h2>
+              <h2 id="a11y-signs-title">Twelve signs, no invented addresses</h2>
             </div>
             <p>
               Each template carries its own dimensions, proposed placement and the evidence needed before it can be

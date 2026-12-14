@@ -3,6 +3,7 @@ import type { CampusData, IndoorData, IndoorFloor, QrRecord, QrRegistry } from '
 import { publicUrl } from '../hooks/useCampusData'
 import { Icon } from './Icon'
 import { QrImage } from './QrCard'
+import { SafetyIcon, type SafetyIconName } from './SafetyIcon'
 import '../styles/signage.css'
 
 interface SignagePageProps {
@@ -19,57 +20,109 @@ const boardFamilies = [
     id: 'A',
     name: 'Building entrance board',
     size: 'A2 portrait · 420 × 594 mm',
+    bleed: '3 mm bleed · 15 mm safe margin',
+    material: '5 mm matte acrylic · UV anti-glare laminate',
     placement: 'Beside the main entrance doors, clear of the door swing.',
-    mounting: '5 mm matte acrylic on stainless standoffs at 1,500 mm centre.',
+    mounting: 'Stainless standoffs, 1,500 mm centre.',
   },
   {
     id: 'B',
     name: 'Floor directory board',
     size: 'A3 portrait · 297 × 420 mm',
+    bleed: '3 mm bleed · 12 mm safe margin',
+    material: '3 mm acrylic or print in snap frame · matte laminate',
     placement: 'Lift lobby, stair landing or main corridor junction.',
-    mounting: 'Aluminium snap frame or 3 mm acrylic, 1,450 mm centre.',
+    mounting: 'Aluminium snap frame or standoffs, 1,450 mm centre.',
   },
   {
     id: 'C',
     name: 'Classroom / room plate',
     size: '150 × 100 mm landscape',
+    bleed: '3 mm bleed · 8 mm safe margin',
+    material: '2 mm matte acrylic or anodised aluminium · matte finish',
     placement: 'Wall beside the door handle, not on the door leaf.',
-    mounting: '2 mm matte laminate or engraved acrylic at 1,450 mm centre.',
+    mounting: 'Concealed VHB tape + mechanical pin, 1,450 mm centre.',
   },
   {
     id: 'D',
     name: 'Department information board',
     size: 'A3 landscape · 420 × 297 mm',
+    bleed: '3 mm bleed · 12 mm safe margin',
+    material: '3 mm matte acrylic · anti-glare print face',
     placement: 'Department reception or outside the department office.',
-    mounting: '3 mm acrylic on standoffs at 1,450 mm centre.',
+    mounting: 'Stainless standoffs, 1,450 mm centre.',
   },
   {
     id: 'E',
     name: 'Visitor information board',
     size: 'A2 landscape · 594 × 420 mm',
+    bleed: '3 mm bleed · 15 mm safe margin',
+    material: '4 mm aluminium composite (ACP) · UV weatherproof matte',
     placement: 'Main gate, security cabin or visitor reception.',
-    mounting: 'Weatherproof freestanding frame or wall-mounted 5 mm panel.',
+    mounting: 'Weatherproof freestanding frame or 5 mm wall panel.',
   },
   {
     id: 'F',
     name: 'Directional fingerpost',
     size: '1,200 × 200 mm landscape',
+    bleed: '3 mm bleed · 12 mm safe margin',
+    material: '3 mm powder-coated aluminium · UV matte vinyl',
     placement: 'Campus road junction or pedestrian decision point.',
-    mounting: 'Aluminium panel on two posts, 2,100 mm clear height.',
+    mounting: 'Twin-post aluminium channel, 2,100 mm clear height.',
   },
   {
     id: 'G',
     name: 'Regulatory plate',
     size: '200 × 200 mm square',
+    bleed: '3 mm bleed · 10 mm safe margin',
+    material: '3 mm matte acrylic or rigid PVC · non-reflective',
     placement: 'Beside the relevant door or zone; one message per plate.',
-    mounting: '3 mm acrylic at 1,450 mm centre.',
+    mounting: 'Concealed fixing or standoffs, 1,450 mm centre.',
   },
   {
     id: 'H',
     name: 'Temporary event board',
     size: 'A2 portrait · 420 × 594 mm',
+    bleed: '3 mm bleed · 15 mm safe margin',
+    material: '5 mm foam board or poster · matte aqueous stock',
     placement: 'Event entrance or registration desk; remove after the event.',
-    mounting: 'Foam board or snap frame, freestanding.',
+    mounting: 'Freestanding easel or snap frame.',
+  },
+  {
+    id: 'I',
+    name: 'Parking identification board (proposed)',
+    size: '400 × 600 mm portrait',
+    bleed: '3 mm bleed · 15 mm safe margin',
+    material: '4 mm aluminium composite (ACP) · UV weatherproof matte',
+    placement: 'West & South Parking entry points (verify bay limits on site).',
+    mounting: 'Galvanised post clamp or masonry anchors, 1,800 mm centre.',
+  },
+  {
+    id: 'J',
+    name: 'Gate information board (proposed)',
+    size: 'A3 landscape · 420 × 297 mm',
+    bleed: '3 mm bleed · 12 mm safe margin',
+    material: '4 mm aluminium composite (ACP) · UV weatherproof matte',
+    placement: 'Main Campus Gate security cabin / pedestrian gate.',
+    mounting: 'Anti-tamper standoffs on security booth wall, 1,500 mm centre.',
+  },
+  {
+    id: 'K',
+    name: 'Campus map / You Are Here board (proposed)',
+    size: 'A2 landscape · 594 × 420 mm',
+    bleed: '3 mm bleed · 15 mm safe margin',
+    material: '4 mm ACP + polycarbonate matte overlaminate (no glare)',
+    placement: 'Main gate plaza & central green (survey exact angle first).',
+    mounting: 'Freestanding lectern or twin-post frame, 1,250 mm centre.',
+  },
+  {
+    id: 'L',
+    name: 'Indoor lift, stair, WC, first aid, exit & access plates (proposed)',
+    size: '150×100 to 400×200 mm (A3 spec sheet)',
+    bleed: '3 mm bleed · 8–10 mm safe margin',
+    material: '2–3 mm matte acrylic / photoluminescent rigid PVC for exits',
+    placement: 'Lift lobbies, stair landings, washrooms, Room 018, escape doors.',
+    mounting: '1,400–1,600 mm wall mount (escape signs above/beside doors).',
   },
 ]
 
@@ -84,6 +137,12 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
   const roomRecord = records.find((record) => record.roomId === 'second-216')
   const roomWithoutPin = records.find((record) => record.roomId === 'ground-002')
   const visitorRecord = records.find((record) => record.kind === 'campus')
+  const parkingRecord =
+    records.find((record) => record.kind === 'building' && record.buildingId === 'parking-west') ??
+    visitorRecord
+  const gateRecord =
+    records.find((record) => record.kind === 'building' && record.buildingId === 'main-gate') ??
+    visitorRecord
   const partialBuilding = records.find(
     (record) => record.kind === 'building' && record.id === 'qr-building-padmabhushan',
   )
@@ -193,7 +252,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <div className="sgn-intro__actions">
               <a className="btn btn--primary" href="#board-family">
                 <Icon name="layers" size={16} />
-                View the eight boards
+                View the complete family
               </a>
               <a className="btn btn--ghost" href="#mockups">
                 <Icon name="building" size={16} />
@@ -203,8 +262,8 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
           </div>
           <div className="sgn-intro__stats">
             <div>
-              <strong>8</strong>
-              <span>board types</span>
+              <strong>12</strong>
+              <span>signage sheets</span>
             </div>
             <div>
               <strong>{registry.counts.total}</strong>
@@ -287,12 +346,12 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
           <div className="sgn-section-head">
             <div>
               <p className="eyebrow">The family</p>
-              <h2 id="family-title">Eight boards, one language</h2>
+              <h2 id="family-title">Complete outdoor &amp; indoor signage family</h2>
             </div>
             <p>
-              The first five boards answer where am I, what is on this floor, which room is this, who is here and
-              how do I start. The fingerpost, regulatory plate and temporary event board complete the system for
-              decisions, rules and events.
+              Boards A–E handle building, floor, room, department and visitor wayfinding. Boards F–K add directional
+              fingerposts, regulatory notices, temporary events, parking, gate info and a You-Are-Here campus map;
+              sheet L unifies the six indoor lift, stair, washroom, first-aid, exit and accessibility plates.
             </p>
           </div>
 
@@ -358,6 +417,38 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
               <span>A2 portrait · 420 × 594 mm</span>
             </div>
             <TemporaryEventBoard record={visitorRecord} campus={campus} />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--portrait sgn-sheet--parking" id="parking-board">
+            <div className="sgn-sheet__label">
+              <span>I · Parking identification board · Proposed design</span>
+              <span>400 × 600 mm portrait</span>
+            </div>
+            <ParkingBoard record={parkingRecord ?? visitorRecord} />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--a3-landscape" id="gate-board">
+            <div className="sgn-sheet__label">
+              <span>J · Gate information board · Proposed design</span>
+              <span>A3 landscape · 420 × 297 mm</span>
+            </div>
+            <GateBoard record={gateRecord ?? visitorRecord} campus={campus} />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--a2-landscape" id="you-are-here-board">
+            <div className="sgn-sheet__label">
+              <span>K · Campus map / You Are Here board · Proposed design</span>
+              <span>A2 landscape · 594 × 420 mm</span>
+            </div>
+            <YouAreHereBoard record={visitorRecord} campus={campus} />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--a3-landscape" id="indoor-facility-plates">
+            <div className="sgn-sheet__label">
+              <span>L · Indoor lift, stair, washroom, first aid, exit &amp; access plates · Proposed</span>
+              <span>A3 landscape spec sheet · individual plate sizes shown</span>
+            </div>
+            <IndoorSafetyBoard />
           </div>
         </section>
 
@@ -482,13 +573,15 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
           </div>
 
           <div className="sgn-table-wrap">
-            <table className="sgn-table">
+            <table className="sgn-table sgn-table--specs">
               <thead>
                 <tr>
-                  <th>Board</th>
-                  <th>Format</th>
-                  <th>Placement</th>
+                  <th>Board / Sign</th>
+                  <th>Finished size</th>
+                  <th>Bleed &amp; safe margins</th>
+                  <th>Material &amp; finish</th>
                   <th>Mounting</th>
+                  <th>Placement</th>
                 </tr>
               </thead>
               <tbody>
@@ -499,8 +592,10 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
                       {board.name}
                     </td>
                     <td>{board.size}</td>
-                    <td>{board.placement}</td>
+                    <td>{board.bleed}</td>
+                    <td>{board.material}</td>
                     <td>{board.mounting}</td>
+                    <td>{board.placement}</td>
                   </tr>
                 ))}
               </tbody>
@@ -537,10 +632,10 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <div>
               <strong>Print output &amp; prepress</strong>
               <p>
-                Each sheet prints at its declared size: A2, A3, 1,200 × 200 mm, 200 × 200 mm or 150 × 100 mm.
-                Bleed, crop marks, CMYK conversion and a colour proof are <strong>not</strong> embedded in the
-                browser output; add them at prepress. The floor-plan extracts are scans, so confirm their resolution
-                before enlarging. This is a design sheet, not a fabrication proof.
+                Each sheet prints at its declared size: A2, A3, 400 × 600 mm, 1,200 × 200 mm, 200 × 200 mm or
+                150 × 100 mm. Bleed (3 mm), crop marks, CMYK conversion and a physical colour proof are{' '}
+                <strong>not</strong> embedded in browser print output; add them at prepress using the schedule above.
+                Floor-plan extracts are 2017 scans, so verify resolution before enlarging.
               </p>
             </div>
           </div>
@@ -1153,6 +1248,277 @@ function TemporaryEventBoard({ record, campus }: { record: QrRecord; campus: Cam
       <footer className="sgn-board__foot">
         <span>Remove after the event · do not mount as permanent signage</span>
         <span>Campus Navigator · QUASAR 5.0</span>
+      </footer>
+    </article>
+  )
+}
+
+function ParkingBoard({ record }: { record: QrRecord }) {
+  return (
+    <article className="sgn-board sgn-board--parking">
+      <header className="sgn-board__head">
+        <CampusLockup compact />
+        <span className="sgn-status sgn-status--indicative">
+          <span className="sgn-status__dot" aria-hidden="true" />
+          Proposed · indicative zone
+        </span>
+      </header>
+
+      <div className="sgn-parking-body">
+        <div className="sgn-parking-badge" aria-hidden="true">
+          <strong>P</strong>
+          <span>P1 · P2</span>
+        </div>
+        <p className="sgn-kicker">Campus vehicle zones</p>
+        <h2>Campus Parking</h2>
+        <p className="sgn-parking-lede">
+          West Parking (P1) and South Parking (P2) are traced indicatively from paved areas on the satellite
+          reference. Vehicle allocation, bay counts and accessible bays must be surveyed before permanent mounting.
+        </p>
+
+        <div className="sgn-parking-zones">
+          <div>
+            <strong>P1 · West Parking</strong>
+            <span>Western campus loop · allocation &amp; capacity to be confirmed</span>
+          </div>
+          <div>
+            <strong>P2 · South Parking</strong>
+            <span>Southern campus edge · near turf · capacity to be confirmed</span>
+          </div>
+          <div>
+            <strong>Accessible bays</strong>
+            <span>Needs campus verification · do not mark without step-free route check</span>
+          </div>
+        </div>
+
+        <div className="sgn-parking-qr-row">
+          <QrPanel record={record} caption="Scan for parking location on map" dark />
+          <div className="sgn-parking-rules">
+            <span>Before fabrication</span>
+            <ul>
+              <li>Confirm two-wheeler vs four-wheeler zones with campus security.</li>
+              <li>Verify pedestrian link from parking to Main Academic Block.</li>
+              <li>Do not mount indicative zone boards as permanent bay rules.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <footer className="sgn-board__foot">
+        <span>Indicative location · verify capacity and accessible bays on site</span>
+        <span>400 × 600 mm · Proposed</span>
+      </footer>
+    </article>
+  )
+}
+
+function GateBoard({ record, campus }: { record: QrRecord; campus: CampusData | null }) {
+  return (
+    <article className="sgn-board sgn-board--gate">
+      <header className="sgn-board__head">
+        <CampusLockup compact />
+        <span className="sgn-status sgn-status--partial">
+          <span className="sgn-status__dot" aria-hidden="true" />
+          Proposed · verify gate details
+        </span>
+      </header>
+
+      <div className="sgn-board__body sgn-gate-body">
+        <div className="sgn-board__copy">
+          <p className="sgn-kicker">Main campus access · Service road</p>
+          <h2>Main Campus Gate</h2>
+          <p className="sgn-sub">
+            {campus?.shortName ?? 'PVPPCOE & Visual Arts'} · {campus?.address ?? 'Chunabhatti, Mumbai'}
+          </p>
+
+          <div className="sgn-gate-fields">
+            <div>
+              <span>Visitor hours</span>
+              <strong>Needs campus verification</strong>
+            </div>
+            <div>
+              <span>Entry protocol</span>
+              <strong>Confirm security check-in rules on site</strong>
+            </div>
+            <div>
+              <span>First aid &amp; help</span>
+              <strong>Room 018 (Ground floor) · confirm reception point</strong>
+            </div>
+            <div>
+              <span>Phone</span>
+              <strong>{campus?.contact?.phone ?? 'Needs verification'}</strong>
+            </div>
+          </div>
+
+          <div className="sgn-scan-line">
+            <span className="sgn-scan-line__icon">
+              <Icon name="qr" size={22} />
+            </span>
+            <span>
+              <strong>Open the campus map before walking in</strong>
+              <small>Shows Main Academic Block north entrance via verified gate plaza path.</small>
+            </span>
+          </div>
+        </div>
+
+        <QrPanel record={record} caption="Scan for gate & campus directory" dark />
+      </div>
+
+      <footer className="sgn-board__foot">
+        <span>Gate checkpoint hours and security rules are placeholders · verify with campus office</span>
+        <span>A3 landscape · Proposed</span>
+      </footer>
+    </article>
+  )
+}
+
+function YouAreHereBoard({ record, campus }: { record: QrRecord; campus: CampusData | null }) {
+  return (
+    <article className="sgn-board sgn-board--yah">
+      <header className="sgn-board__head">
+        <CampusLockup compact />
+        <span className="sgn-status sgn-status--partial">
+          <span className="sgn-status__dot" aria-hidden="true" />
+          Proposed orientation board
+        </span>
+      </header>
+
+      <div className="sgn-yah-body">
+        <div className="sgn-yah-map">
+          {campus?.map.svg && <img src={publicUrl(campus.map.svg)} alt="Illustrated campus map" />}
+          <span className="sgn-yah-pin">
+            <Icon name="locate" size={13} />
+            Proposed &ldquo;You Are Here&rdquo; pin — survey mounting point first
+          </span>
+        </div>
+
+        <div className="sgn-yah-side">
+          <p className="sgn-kicker">Campus overview</p>
+          <h2>Campus Map</h2>
+          <ul className="sgn-yah-legend">
+            <li><i style={{ background: '#f7d86a', borderColor: '#d9822b' }} /> Academic buildings</li>
+            <li><i style={{ background: '#b8d7a8', borderColor: '#4f8f3f' }} /> Sports turf &amp; green</li>
+            <li><i style={{ background: '#d8e2ec', borderColor: '#5b7fa6' }} /> Parking (indicative)</li>
+            <li><i style={{ background: '#e8dfc8', borderColor: '#b9ae93' }} /> Verified footpaths</li>
+          </ul>
+          <QrPanel record={record} caption="Scan for live search & floors" dark />
+          <p className="sgn-yah-caveat">
+            Stylised trace · not to scale. Orient the board to match viewer facing direction before adding a fixed
+            &ldquo;You Are Here&rdquo; dot.
+          </p>
+        </div>
+      </div>
+
+      <footer className="sgn-board__foot">
+        <span>Proposed Campus Map / You Are Here board · verify orientation and scale caveat on site</span>
+        <span>A2 landscape · 594 × 420 mm</span>
+      </footer>
+    </article>
+  )
+}
+
+const indoorSafetyPlates: Array<{
+  code: string
+  title: string
+  detail: string
+  size: string
+  tone: 'access' | 'safe' | 'support'
+  icon: SafetyIconName
+}> = [
+  {
+    code: 'L1',
+    title: 'Lift',
+    detail: 'Verify floors served & dimensions',
+    size: '300 × 300 mm',
+    tone: 'access',
+    icon: 'lift',
+  },
+  {
+    code: 'L2',
+    title: 'Staircase',
+    detail: 'Not step-free · verify stair ID',
+    size: '300 × 300 mm',
+    tone: 'support',
+    icon: 'stairs',
+  },
+  {
+    code: 'L3',
+    title: 'Washroom & Accessible WC',
+    detail: 'Verify general vs accessible cubicles',
+    size: '150 × 100 mm',
+    tone: 'access',
+    icon: 'accessible-wc',
+  },
+  {
+    code: 'L4',
+    title: 'First Aid',
+    detail: 'Room 018 (Ground) · verify active desk',
+    size: '300 × 300 mm',
+    tone: 'safe',
+    icon: 'first-aid',
+  },
+  {
+    code: 'L5',
+    title: 'Emergency Exit',
+    detail: 'Proposed · verify fire escape strategy',
+    size: '300 × 150 mm',
+    tone: 'safe',
+    icon: 'emergency-exit',
+  },
+  {
+    code: 'L6',
+    title: 'Accessibility / Step-free',
+    detail: 'Proposed · survey ramps & thresholds',
+    size: '400 × 200 mm',
+    tone: 'access',
+    icon: 'ramp',
+  },
+]
+
+function IndoorSafetyBoard() {
+  return (
+    <article className="sgn-board sgn-board--safety-sheet">
+      <header className="sgn-board__head">
+        <CampusLockup compact />
+        <span className="sgn-status sgn-status--partial">
+          <span className="sgn-status__dot" aria-hidden="true" />
+          Proposed indoor facility &amp; safety plates
+        </span>
+      </header>
+
+      <div className="sgn-safety-head">
+        <div>
+          <p className="eyebrow">Indoor directional, facility &amp; safety set</p>
+          <h2>Six mandatory indoor plates — unified with the green &amp; paper family</h2>
+        </div>
+        <a className="btn btn--ghost btn--small" href="?page=accessibility">
+          <Icon name="accessibility" size={14} />
+          Full 12-plate spec &amp; audit
+        </a>
+      </div>
+
+      <div className="sgn-safety-grid">
+        {indoorSafetyPlates.map((plate) => (
+          <div className={`sgn-safety-plate sgn-safety-plate--${plate.tone}`} key={plate.code}>
+            <div className="sgn-safety-plate__top">
+              <span>{plate.code}</span>
+              <span>{plate.size}</span>
+            </div>
+            <div className="sgn-safety-plate__mid">
+              <SafetyIcon name={plate.icon} size={34} />
+              <div>
+                <strong>{plate.title}</strong>
+                <small>{plate.detail}</small>
+              </div>
+            </div>
+            <span className="sgn-safety-plate__foot">Proposed template · Needs campus verification</span>
+          </div>
+        ))}
+      </div>
+
+      <footer className="sgn-board__foot">
+        <span>No campus exit, lift, ramp or accessible WC location is claimed without field survey</span>
+        <span>A3 landscape spec sheet</span>
       </footer>
     </article>
   )
