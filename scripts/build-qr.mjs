@@ -37,24 +37,55 @@ const FLOOR_INSTRUCTION = 'Scan to open this floor directory'
 const ROOM_INSTRUCTION = 'Scan for room details & floor map'
 const CAMPUS_INSTRUCTION = 'Scan to open the campus map'
 
+function hasFlag(name) {
+  return process.argv.includes(`--${name}`)
+}
+
 function readArg(name) {
   const prefix = `--${name}=`
   const inline = process.argv.find((arg) => arg.startsWith(prefix))
   if (inline) return inline.slice(prefix.length)
   const index = process.argv.indexOf(`--${name}`)
-  if (index >= 0) return process.argv[index + 1]
+  if (index >= 0) {
+    const next = process.argv[index + 1]
+    if (next && !next.startsWith('--')) return next
+  }
   return undefined
 }
 
+const requireProductionBase = hasFlag('production') || hasFlag('require-base')
+
 function normaliseBase(value) {
   const fallback = 'http://127.0.0.1:5173'
-  const raw = (value || process.env.QR_BASE_URL || fallback).trim()
+  const supplied = (value || process.env.QR_BASE_URL || '').trim()
+  if (requireProductionBase && !supplied) {
+    throw new Error(
+      'Production QR export requires an explicit public base URL via --base <url> or QR_BASE_URL.',
+    )
+  }
+  const raw = supplied || fallback
   const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
+  let parsed
+  try {
+    parsed = new URL(withProtocol)
+  } catch {
+    throw new Error(`Invalid base URL supplied for QR generation: "${raw}"`)
+  }
+  if (requireProductionBase) {
+    if (parsed.protocol !== 'https:') {
+      throw new Error(`Production QR base URL must use HTTPS (received "${parsed.href}").`)
+    }
+    if (/^(127\.0\.0\.1|localhost|0\.0\.0\.0)$/i.test(parsed.hostname)) {
+      throw new Error(
+        `Production QR base URL cannot point to localhost/loopback (received "${parsed.href}").`,
+      )
+    }
+  }
   return withProtocol.replace(/\/+$/, '')
 }
 
 const baseUrl = normaliseBase(readArg('base'))
-const isDevelopment = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(baseUrl)
+const isDevelopment = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(baseUrl)
 
 function absoluteUrl(pathname) {
   return `${baseUrl}${pathname.startsWith('/') ? pathname : `/${pathname}`}`

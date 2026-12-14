@@ -266,11 +266,12 @@ export function QrRegistryPage({ registry, loading, error, onRetry }: QrRegistry
                 the decoder check:
               </p>
               <pre>
-                <code>{`npm run qr:build\nnpm run qr:build -- --base https://campus.example.edu\nnpm run qr:verify`}</code>
+                <code>{`npm run qr:build\nnpm run qr:build:prod -- --base https://campus.example.edu\nnpm run qr:verify`}</code>
               </pre>
               <p className="muted">
                 The build clears <code>public/qr</code> first, so deleted or renamed destinations cannot leave stale
-                codes behind. Do not hand-edit generated assets.
+                codes behind. <code>npm run qr:build:prod</code> rejects missing or localhost URLs, and{' '}
+                <code>npm run qr:verify</code> writes the 161-row CSV audit to <code>docs/qr-audit-report.csv</code>.
               </p>
             </section>
 

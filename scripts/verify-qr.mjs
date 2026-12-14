@@ -13,7 +13,7 @@
  *
  * Usage: npm run qr:verify
  */
-import { readFile, stat } from 'node:fs/promises'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import jsQR from 'jsqr'
@@ -22,6 +22,8 @@ import { PNG } from 'pngjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
 const publicDir = path.join(root, 'public')
+const docsDir = path.join(root, 'docs')
+const csvOutPath = path.join(docsDir, 'qr-audit-report.csv')
 
 const registry = JSON.parse(
   await readFile(path.join(publicDir, 'data/qr-registry.json'), 'utf8'),
@@ -61,54 +63,127 @@ const byId = new Map()
 const contents = new Map()
 const paths = new Map()
 const assets = new Map()
+const auditRows = []
+
+function csvEscape(value) {
+  const text = String(value ?? '')
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
 
 for (const record of registry.records) {
-  check(!byId.has(record.id), `Unique record id: ${record.id}`)
+  const recordFailures = []
+  const recordCheck = (condition, message) => {
+    check(condition, message)
+    if (!condition) recordFailures.push(message)
+  }
+
+  recordCheck(!byId.has(record.id), `Unique record id: ${record.id}`)
   byId.set(record.id, record)
 
-  check(!contents.has(record.content), `Unique QR content: ${record.content}`)
+  recordCheck(!contents.has(record.content), `Unique QR content: ${record.content}`)
   contents.set(record.content, record)
 
-  check(!paths.has(record.path), `Unique deep link path: ${record.path}`)
+  recordCheck(!paths.has(record.path), `Unique deep link path: ${record.path}`)
   paths.set(record.path, record)
 
-  check(!assets.has(record.asset.svg), `Unique QR SVG asset: ${record.asset.svg}`)
-  check(!assets.has(record.asset.png), `Unique QR PNG asset: ${record.asset.png}`)
+  recordCheck(!assets.has(record.asset.svg), `Unique QR SVG asset: ${record.asset.svg}`)
+  recordCheck(!assets.has(record.asset.png), `Unique QR PNG asset: ${record.asset.png}`)
   assets.set(record.asset.svg, record)
   assets.set(record.asset.png, record)
 
-  check(
+  recordCheck(
     record.content === `${registry.baseUrl}${record.path}`,
     `QR content is base URL + deep link for ${record.id}`,
   )
-  check(
+  recordCheck(
     record.asset.svg.endsWith('.svg') && record.asset.png.endsWith('.png'),
     `Asset formats are SVG + PNG for ${record.id}`,
   )
-  check(
+  recordCheck(
     record.asset.svg.includes(record.kind),
     `Asset path is grouped by kind for ${record.id}`,
   )
 
   try {
     const svg = await readFile(filePath(record.asset.svg), 'utf8')
-    check(svg.startsWith('<svg'), `SVG asset exists and is valid: ${record.asset.svg}`)
+    recordCheck(svg.startsWith('<svg'), `SVG asset exists and is valid: ${record.asset.svg}`)
   } catch {
-    check(false, `SVG asset exists: ${record.asset.svg}`)
+    recordCheck(false, `SVG asset exists: ${record.asset.svg}`)
   }
 
+  let decodedUrl = ''
   try {
     const file = await stat(filePath(record.asset.png))
-    check(file.size > 0, `PNG asset exists: ${record.asset.png}`)
+    recordCheck(file.size > 0, `PNG asset exists: ${record.asset.png}`)
     const buffer = await readFile(filePath(record.asset.png))
     const decoded = decodePng(buffer)
-    check(
+    decodedUrl = decoded?.data ?? ''
+    recordCheck(
       Boolean(decoded) && decoded.data === record.content,
       `PNG decodes to the intended URL: ${record.asset.png}`,
     )
+
+    if (decodedUrl) {
+      const parsed = new URL(decodedUrl)
+      recordCheck(parsed.searchParams.get('src') === 'qr', `Decoded URL marks src=qr for ${record.id}`)
+      if (record.kind === 'campus') {
+        recordCheck(parsed.searchParams.get('visitor') === '1', `Visitor URL carries visitor=1: ${record.id}`)
+      }
+      if (record.kind === 'building') {
+        recordCheck(
+          parsed.searchParams.get('building') === record.buildingId,
+          `Building URL carries building=${record.buildingId}`,
+        )
+      }
+      if (record.kind === 'floor') {
+        recordCheck(
+          parsed.searchParams.get('building') === record.buildingId &&
+            parsed.searchParams.get('floor') === record.floorId,
+          `Floor URL carries building and floor for ${record.id}`,
+        )
+      }
+      if (record.kind === 'room') {
+        recordCheck(
+          parsed.searchParams.get('building') === record.buildingId &&
+            parsed.searchParams.get('floor') === record.floorId &&
+            parsed.searchParams.get('room') === record.roomId,
+          `Room URL carries building, floor and room for ${record.id}`,
+        )
+      }
+    }
   } catch (error) {
-    check(false, `PNG asset decodes: ${record.asset.png} (${error.message})`)
+    recordCheck(false, `PNG asset decodes: ${record.asset.png} (${error.message})`)
   }
+
+  const devNote = registry.environment === 'development' ? 'dev localhost only' : 'production URL'
+  const pinNote =
+    record.kind === 'room'
+      ? record.hasPin
+        ? 'pinned room'
+        : 'unpinned room (directory only, no marker)'
+      : record.status === 'verified'
+        ? 'verified'
+        : `${record.status} (verification warning)`
+
+  auditRows.push({
+    id: record.id,
+    type: record.kind,
+    building: record.buildingId ?? '—',
+    floor: record.floorId ?? '—',
+    room: record.roomId ?? '—',
+    decodedUrl: decodedUrl || 'DECODE_FAILED',
+    expectedUrl: record.content,
+    actualResult:
+      recordFailures.length === 0
+        ? `Decoded URL & params match; SVG/PNG valid; ${pinNote}; ${devNote}`
+        : `Failed: ${recordFailures.join('; ')}`,
+    status:
+      recordFailures.length > 0
+        ? 'FAIL'
+        : registry.environment === 'development'
+          ? 'PASS (dev-only)'
+          : 'PASS',
+  })
 }
 
 // Source coverage ---------------------------------------------------------
@@ -220,6 +295,38 @@ check(
   'Count: verified buildings',
 )
 
+await mkdir(docsDir, { recursive: true })
+const csvHeader = [
+  'QR ID',
+  'Type',
+  'Building',
+  'Floor',
+  'Room',
+  'Decoded URL',
+  'Expected URL',
+  'Actual Result',
+  'Status',
+].join(',')
+const csvLines = [
+  csvHeader,
+  ...auditRows.map((row) =>
+    [
+      row.id,
+      row.type,
+      row.building,
+      row.floor,
+      row.room,
+      row.decodedUrl,
+      row.expectedUrl,
+      row.actualResult,
+      row.status,
+    ]
+      .map(csvEscape)
+      .join(','),
+  ),
+]
+await writeFile(csvOutPath, `${csvLines.join('\n')}\n`, 'utf8')
+
 // Print result ------------------------------------------------------------
 const failed = failures.length > 0
 const summary = [
@@ -233,6 +340,7 @@ const summary = [
 ].join(' · ')
 
 console.log(summary)
+console.log(`CSV audit report written: ${path.relative(root, csvOutPath)} (${auditRows.length} rows)`)
 if (failed) {
   console.error('\nFailures:')
   for (const failure of failures) console.error(`  ✗ ${failure}`)
