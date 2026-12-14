@@ -10,7 +10,6 @@ import { FacilityPanel } from './components/FacilityPanel'
 import { Icon } from './components/Icon'
 import { IndoorDirectory } from './components/IndoorDirectory'
 import { IndoorMap } from './components/IndoorMap'
-import { Legend } from './components/Legend'
 import { LocationPromptModal } from './components/LocationPromptModal'
 import { PresentationPage } from './components/PresentationPage'
 import { QrRegistryPage } from './components/QrRegistryPage'
@@ -74,9 +73,11 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const [leftOpen, setLeftOpen] = useState(
-    () => !isCompact || Boolean(readParam('mode') || readParam('to')),
+    () => Boolean(readParam('to') || readParam('floor') || readParam('room')),
   )
-  const [rightOpen, setRightOpen] = useState(() => !isCompact)
+  const [rightOpen, setRightOpen] = useState(
+    () => Boolean(readParam('building') || readParam('facility')),
+  )
   const [dataOpen, setDataOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [zoomNonce, setZoomNonce] = useState(0)
@@ -91,8 +92,6 @@ export default function App() {
   const includeIndicative = true
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
   const [locationModalOpen, setLocationModalOpen] = useState(false)
-  const [locationBannerOpen, setLocationBannerOpen] = useState(true)
-  const [gpsRequesting, setGpsRequesting] = useState(false)
   const [notice, setNotice] = useState<AppNotice | null>(null)
   const deepLinkChecked = useRef(false)
   const defaultPinAppliedRef = useRef(false)
@@ -416,9 +415,6 @@ export default function App() {
     if (isCompact) {
       setLeftOpen(false)
       setRightOpen(false)
-    } else {
-      setLeftOpen(true)
-      setRightOpen(false)
     }
   }, [isCompact])
 
@@ -568,48 +564,6 @@ export default function App() {
     },
     [places, navigation],
   )
-
-  const handleInlineShareGps = useCallback(() => {
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-      setLocationModalOpen(true)
-      return
-    }
-    setGpsRequesting(true)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setGpsRequesting(false)
-        const coords = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          accuracy: Math.round(position.coords.accuracy),
-        }
-        const activeId = userLocation?.placeId ?? navStartId ?? 'main-gate'
-        const targetPlace =
-          places.find((place) => place.id === activeId) ??
-          places.find((place) => place.id === 'main-gate') ??
-          places[0]
-        if (!targetPlace) return
-        const nodeIds = navigation?.placeNodes[targetPlace.id] ?? []
-        const node = nodeIds.length > 0 ? navigation?.nodes.find((entry) => entry.id === nodeIds[0]) : null
-        setUserLocation({
-          placeId: targetPlace.id,
-          label: targetPlace.shortName,
-          x: node?.x ?? targetPlace.map.labelX ?? 700,
-          y: node?.y ?? targetPlace.map.labelY ?? 240,
-          source: 'gps',
-          coords,
-        })
-        setToast(
-          `GPS active (±${coords.accuracy} m) · Pin at ${targetPlace.shortName}. Use Change spot to move it.`,
-        )
-      },
-      () => {
-        setGpsRequesting(false)
-        setLocationModalOpen(true)
-      },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
-    )
-  }, [places, navigation, userLocation, navStartId])
 
   const handleSwapRoute = useCallback(() => {
     if (!navDestination || !startResult) return
@@ -1102,44 +1056,6 @@ export default function App() {
                 </span>
               </div>
 
-              {locationBannerOpen && (
-                <div className="map-location-banner" role="region" aria-label="Your location pin">
-                  <span className="map-location-banner__dot" aria-hidden="true" />
-                  <span className="map-location-banner__text">
-                    <strong>{userLocation?.label ?? 'Main Gate'}</strong>
-                    <small>
-                      {userLocation?.source === 'gps' && userLocation.coords
-                        ? `GPS ±${userLocation.coords.accuracy} m`
-                        : 'Your red pin'}
-                    </small>
-                  </span>
-                  <button
-                    type="button"
-                    className="map-location-banner__btn map-location-banner__btn--primary"
-                    onClick={handleInlineShareGps}
-                    disabled={gpsRequesting}
-                  >
-                    <Icon name="locate" size={13} />
-                    <span>{gpsRequesting ? 'Locating…' : 'Share GPS'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="map-location-banner__btn"
-                    onClick={() => setLocationModalOpen(true)}
-                  >
-                    Change spot
-                  </button>
-                  <button
-                    type="button"
-                    className="map-location-banner__close"
-                    onClick={() => setLocationBannerOpen(false)}
-                    aria-label="Hide location bar"
-                  >
-                    <Icon name="close" size={13} />
-                  </button>
-                </div>
-              )}
-
               <CampusMap
                 places={places}
                 facilities={buildings.facilities}
@@ -1201,12 +1117,6 @@ export default function App() {
                 userLocation={userLocation}
                 onRequestLocation={() => setLocationModalOpen(true)}
               />
-
-              <Legend />
-
-              <div className="map-attribution">
-                Traced from supplied satellite image · Not to scale
-              </div>
             </main>
 
             {rightOpen &&

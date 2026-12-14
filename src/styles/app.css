@@ -4429,14 +4429,6 @@ a.header-btn {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .map-recentre-btn {
-    right: 10px;
-    bottom: 12px;
-    height: 36px;
-    padding: 0 11px;
-    font-size: 11px;
-  }
-
   .loc-spots__grid {
     grid-template-columns: 1fr;
   }
@@ -4471,7 +4463,7 @@ a.header-btn {
 .map-recentre-btn {
   position: absolute;
   right: 16px;
-  bottom: 48px;
+  bottom: 16px;
   z-index: 6;
   display: inline-flex;
   align-items: center;
@@ -4976,7 +4968,7 @@ a.header-btn {
 
 .compass-3d {
   position: absolute;
-  top: 66px;
+  top: 16px;
   right: 16px;
   z-index: 5;
   display: flex;
@@ -5029,7 +5021,7 @@ a.header-btn {
   }
 
   .compass-3d {
-    top: 108px;
+    top: 60px;
     right: 10px;
     width: 40px;
     height: 40px;
@@ -5039,7 +5031,7 @@ a.header-btn {
 .map-drag-toggle {
   position: absolute;
   right: 16px;
-  bottom: 94px;
+  bottom: 64px;
   z-index: 6;
   display: inline-flex;
   padding: 3px;
@@ -5073,8 +5065,16 @@ a.header-btn {
 }
 
 @media (max-width: 640px) {
+  .map-recentre-btn {
+    right: 10px;
+    bottom: 12px;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+
   .map-drag-toggle {
     right: 10px;
-    bottom: 54px;
+    bottom: 56px;
   }
 }

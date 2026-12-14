@@ -608,17 +608,6 @@ export function CampusMap({
             <Icon name="locate" size={16} />
             <span>Recentre</span>
           </button>
-
-          {!selectedId && (
-            <div className="map-hint" aria-hidden="true">
-              <Icon name="locate" size={14} />
-              <span>
-                {dragMode === 'rotate'
-                  ? 'Drag to rotate 360° · Right-drag to pan · Scroll to zoom'
-                  : 'Drag to pan · Right-drag to rotate 360° · Scroll to zoom'}
-              </span>
-            </div>
-          )}
         </>
       )}
 
