@@ -994,8 +994,6 @@ export default function App() {
                   onDestinationChange={handleDestinationChange}
                   onSwap={handleSwapRoute}
                   onClear={handleClearRoute}
-                  onOpenIndoor={handleOpenIndoor}
-                  onSelectRoom={handleRoomSelect}
                   mode={leftMode}
                   onModeChange={setLeftMode}
                   onClose={() => setLeftOpen(false)}
