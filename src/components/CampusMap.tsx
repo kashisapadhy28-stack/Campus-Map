@@ -71,21 +71,6 @@ const facilityCode = (label: string) =>
     .slice(0, 3)
     .toUpperCase()
 
-const LANDMARK_BADGES: Array<{
-  id: string
-  x: number
-  y: number
-  bg: string
-  label: string
-  kind: 'college' | 'building' | 'sports' | 'turf' | 'gate'
-}> = [
-  { id: 'main-academic', x: 795, y: 366, bg: '#dc2626', label: 'VPPCOE Main College', kind: 'college' },
-  { id: 'padmabhushan', x: 676, y: 628, bg: '#d97706', label: 'Padmabhushan Bldg.', kind: 'building' },
-  { id: 'sports-complex', x: 1120, y: 636, bg: '#eab308', label: 'Sports Complex', kind: 'sports' },
-  { id: 'turf', x: 910, y: 755, bg: '#2563eb', label: 'Vasantdada Patil Turf', kind: 'turf' },
-  { id: 'main-gate', x: 700, y: 184, bg: '#b91c1c', label: 'Main Gate', kind: 'gate' },
-]
-
 export function CampusMap({
   places,
   facilities = [],
@@ -677,63 +662,6 @@ export function CampusMap({
             ))}
           </g>
         )}
-
-        <g className="campus-callout-layer" aria-hidden="true">
-          {LANDMARK_BADGES.map((badge) => {
-            if (badge.id === 'main-gate' && userLocation?.placeId === 'main-gate') return null
-            const place = places.find((entry) => entry.id === badge.id)
-            if (!place) return null
-            if (category !== 'all' && place.category !== category) return null
-            return (
-              <g
-                key={badge.id}
-                className={`campus-callout${selectedId === badge.id ? ' is-selected' : ''}`}
-                transform={`translate(${badge.x}, ${badge.y})`}
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onSelect(badge.id)
-                }}
-              >
-                <circle cx={0} cy={2} r={17} fill="rgba(15, 23, 42, 0.2)" />
-                <circle cx={0} cy={0} r={16} fill="#ffffff" stroke="#e2e8f0" strokeWidth={1.5} />
-                <circle cx={0} cy={0} r={12} fill={badge.bg} />
-                {badge.kind === 'college' || badge.kind === 'building' ? (
-                  <path
-                    d="M-5.5 4.5 H5.5 M-4.5 4.5 V-1 L0 -4 L4.5 -1 V4.5 M-1.5 4.5 V1.5 H1.5 V4.5"
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                ) : badge.kind === 'sports' ? (
-                  <path
-                    d="M-4 -4 H4 V-0.5 C4 1.8 2.2 3.2 0 3.2 C-2.2 3.2 -4 1.8 -4 -0.5 Z M0 3.2 V5.5 M-2.8 5.5 H2.8"
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={1.5}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                ) : badge.kind === 'turf' ? (
-                  <g fill="none" stroke="#ffffff" strokeWidth={1.4}>
-                    <circle cx={0} cy={0} r={5.4} />
-                    <path d="M-2.2 -1.2 L0 -2.8 L2.2 -1.2 L1.4 1.5 H-1.4 Z" fill="#ffffff" />
-                  </g>
-                ) : (
-                  <path
-                    d="M0 -5 C-2.6 -5 -4.6 -3 -4.6 -0.5 C-4.6 2.5 0 6 0 6 C0 6 4.6 2.5 4.6 -0.5 C4.6 -3 2.6 -5 0 -5 Z"
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={1.5}
-                  />
-                )}
-                <title>{badge.label}</title>
-              </g>
-            )
-          })}
-        </g>
 
         {userLocation && (() => {
           const pinText = userLocation.label ? `You are here · ${userLocation.label}` : 'You are here'

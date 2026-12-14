@@ -129,7 +129,7 @@ export function BuildingPanel({
           <Icon name="chevron-right" size={16} />
         </button>
 
-        <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
+        <p className="panel__footer">VPPCOE&amp;VA Campus Wayfinding</p>
       </aside>
     )
   }
