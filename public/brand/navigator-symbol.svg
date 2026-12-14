@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Campus Navigator symbol">
+  <defs>
+    <linearGradient id="nv-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2F7A58" />
+      <stop offset="1" stop-color="#174A34" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="34" fill="url(#nv-green)" />
+  <g transform="translate(30.72 30.72) scale(2.7733)" fill="none" stroke="#F5C15C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+    <circle cx="12" cy="10" r="2.6" />
+  </g>
+</svg>

@@ -132,6 +132,10 @@ export function QrRegistryPage({ registry, loading, error, onRetry }: QrRegistry
             <Icon name="accessibility" size={15} />
             Access &amp; safety
           </a>
+          <a href="?page=brand">
+            <Icon name="sparkle" size={15} />
+            Brand kit
+          </a>
         </nav>
       </header>
 

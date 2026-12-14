@@ -165,6 +165,10 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <Icon name="accessibility" size={15} />
             Access &amp; safety
           </a>
+          <a href="?page=brand">
+            <Icon name="sparkle" size={15} />
+            Brand kit
+          </a>
           <button type="button" className="btn btn--primary btn--small" onClick={() => window.print()}>
             <Icon name="print" size={15} />
             Print design sheet

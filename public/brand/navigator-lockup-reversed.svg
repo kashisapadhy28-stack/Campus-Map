@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 260" role="img" aria-label="Campus Navigator horizontal lockup, reversed">
+  <rect width="1040" height="260" fill="#143D2C" />
+  <g transform="translate(40 50)">
+    <rect width="160" height="160" rx="42.5" fill="#FFFDF8" />
+    <g transform="translate(38.4 38.4) scale(3.4667)" fill="none" stroke="#1F5A40" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.6" />
+    </g>
+  </g>
+  <text x="240" y="112" font-family="'Plus Jakarta Sans', 'Segoe UI', sans-serif" font-size="18" font-weight="700" letter-spacing="4.2" fill="#E5A13C">PVPPCOE &amp; VISUAL ARTS</text>
+  <text x="236" y="184" font-family="Fraunces, Georgia, serif" font-size="66" font-weight="700" letter-spacing="-1.6" fill="#FFFDF8">Campus Navigator</text>
+</svg>

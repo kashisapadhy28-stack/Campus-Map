@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './styles/app.css'
 import { AccessibilityPage } from './components/AccessibilityPage'
+import { BrandPage } from './components/BrandPage'
 import { BuildingPanel } from './components/BuildingPanel'
 import { CampusMap } from './components/CampusMap'
 import { DataModal } from './components/DataModal'
@@ -699,6 +700,10 @@ export default function App() {
     return <AccessibilityPage />
   }
 
+  if (page === 'brand') {
+    return <BrandPage />
+  }
+
   if (page === 'signage') {
     return (
       <SignagePage
@@ -846,6 +851,14 @@ export default function App() {
             title="Accessibility & safety signs"
           >
             <Icon name="accessibility" size={18} />
+          </a>
+          <a
+            className="header-btn header-btn--icon"
+            href="?page=brand"
+            aria-label="Open the brand identity kit"
+            title="Brand identity kit"
+          >
+            <Icon name="sparkle" size={18} />
           </a>
           <button
             type="button"
