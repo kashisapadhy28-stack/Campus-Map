@@ -427,6 +427,8 @@
   container-type: inline-size;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   border: 1px solid rgba(31, 45, 38, 0.14);
   border-radius: 4px;
@@ -561,10 +563,52 @@
 
 .sgn-board__body {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
   gap: 3.2cqw;
-  align-items: stretch;
+  align-items: start;
+  align-content: center;
   padding: 3.4cqw 4.2cqw;
+}
+
+.sgn-board__inside {
+  display: grid;
+  grid-template-columns: 0.8fr 0.9fr 1.6fr;
+  gap: 2cqw;
+  margin: 0 4.2cqw 2.4cqw;
+  padding-top: 2cqw;
+  border-top: 0.22cqw solid rgba(31, 45, 38, 0.1);
+}
+
+.sgn-inside-block {
+  min-width: 0;
+}
+
+.sgn-inside-block > span {
+  display: block;
+  margin-bottom: 0.9cqw;
+  font-size: 0.9cqw;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sgn-inside-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55cqw;
+}
+
+.sgn-inside-chips em {
+  padding: 0.65cqw 0.95cqw;
+  border: 0.18cqw solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 1.02cqw;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: #fff;
 }
 
 .sgn-board__copy {
@@ -583,9 +627,13 @@
 }
 
 .sgn-board--building h2 {
-  font-size: 5.35cqw;
-  line-height: 0.98;
-  letter-spacing: -0.12cqw;
+  font-size: 6cqw;
+  line-height: 0.96;
+  letter-spacing: -0.14cqw;
+}
+
+.sgn-board--building .sgn-board__body {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
 }
 
 .sgn-sub {
@@ -598,7 +646,7 @@
 
 .sgn-fact-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1cqw;
   margin: 2.4cqw 0;
 }
@@ -727,6 +775,50 @@
   max-width: 68%;
 }
 
+.sgn-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.4cqw;
+  margin: 0 4.2cqw 2.2cqw;
+  padding: 1.8cqw 2cqw;
+  border: 0.2cqw solid var(--line-strong);
+  border-radius: 1.4cqw;
+  background: var(--surface-2);
+}
+
+.sgn-steps > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 1cqw;
+  align-items: center;
+}
+
+.sgn-steps span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 4.2cqw;
+  height: 4.2cqw;
+  border-radius: 50%;
+  background: var(--green);
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.5cqw;
+  font-weight: 700;
+  color: #fffdf8;
+}
+
+.sgn-steps strong {
+  font-size: 1.25cqw;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.sgn-steps small {
+  font-size: 0.95cqw;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
 /* QR panel --------------------------------------------------------------- */
 .sgn-qr {
   display: flex;
@@ -852,7 +944,7 @@
 .sgn-plan img {
   display: block;
   width: 100%;
-  max-height: 16cqw;
+  max-height: 20cqw;
   object-fit: contain;
   object-position: center;
 }
@@ -868,9 +960,54 @@
 
 .sgn-floor-body {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1.42fr) minmax(0, 0.58fr);
   gap: 2.4cqw;
+  align-items: start;
+  align-content: start;
   padding: 0 4.2cqw 2cqw;
+}
+
+.sgn-floor-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 2.2fr);
+  gap: 1.4cqw;
+  align-items: center;
+  margin: 0 4.2cqw 2.2cqw;
+  padding: 1.8cqw 2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 1.3cqw;
+  background: #fbf8f0;
+}
+
+.sgn-floor-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+}
+
+.sgn-floor-facts strong {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 2.4cqw;
+  line-height: 1;
+  color: var(--green);
+}
+
+.sgn-floor-facts span {
+  font-size: 0.78cqw;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.sgn-floor-facts p {
+  margin: 0;
+  padding-left: 1.4cqw;
+  border-left: 0.18cqw solid var(--line-strong);
+  font-size: 0.9cqw;
+  line-height: 1.45;
+  color: var(--ink-2);
 }
 
 .sgn-directory {
@@ -1095,8 +1232,11 @@
 
 .sgn-visitor-body {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.72fr);
   gap: 2.6cqw;
+  align-items: start;
+  align-content: center;
   padding: 2.4cqw 4.2cqw 1.8cqw;
 }
 
@@ -1725,6 +1865,35 @@
   color: var(--ink-2);
 }
 
+.sgn-print-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 15px 17px;
+  border: 1px solid #e6d3ae;
+  border-radius: 14px;
+  background: #fff8ec;
+  color: #6c4f18;
+}
+
+.sgn-print-note > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.sgn-print-note strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+}
+
+.sgn-print-note p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
 .sgn-partial {
   display: grid;
   grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
@@ -1875,13 +2044,28 @@
 }
 
 /* Print ------------------------------------------------------------------ */
-@page portrait-page {
+@page a2-portrait {
+  size: 420mm 594mm;
+  margin: 0;
+}
+
+@page a2-landscape {
+  size: 594mm 420mm;
+  margin: 0;
+}
+
+@page a3-portrait {
   size: A3 portrait;
   margin: 0;
 }
 
-@page landscape-page {
+@page a3-landscape {
   size: A3 landscape;
+  margin: 0;
+}
+
+@page room-plate {
+  size: 150mm 100mm;
   margin: 0;
 }
 
@@ -1914,6 +2098,11 @@
     display: none;
   }
 
+  .sgn-sheet,
+  .sgn-sheet .sgn-board {
+    box-sizing: border-box;
+  }
+
   .sgn-sheet {
     max-width: none;
     margin: 0;
@@ -1930,26 +2119,50 @@
     page-break-after: auto;
   }
 
-  .sgn-sheet--portrait {
-    page: portrait-page;
+  .sgn-sheet--a2-portrait {
+    page: a2-portrait;
+    width: 420mm;
+    height: 594mm;
   }
 
-  .sgn-sheet--landscape {
-    page: landscape-page;
+  .sgn-sheet--a2-landscape {
+    page: a2-landscape;
+    width: 594mm;
+    height: 420mm;
+  }
+
+  .sgn-sheet--a3-portrait {
+    page: a3-portrait;
+    width: 297mm;
+    height: 420mm;
+  }
+
+  .sgn-sheet--a3-landscape {
+    page: a3-landscape;
+    width: 420mm;
+    height: 297mm;
+  }
+
+  .sgn-sheet--room {
+    page: room-plate;
+    width: 150mm;
+    height: 100mm;
   }
 
   .sgn-sheet__label {
     display: none;
   }
 
-  .sgn-board {
+  .sgn-sheet .sgn-board {
     width: 100%;
+    height: 100%;
     box-shadow: none;
   }
 
-  .sgn-sheet--landscape .sgn-board--room {
-    width: 64%;
-    margin: 8vh auto;
+  .sgn-sheet--room .sgn-board--room {
+    width: 150mm;
+    height: 100mm;
+    margin: 0;
   }
 
   .sgn-board,

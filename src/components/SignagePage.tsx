@@ -266,7 +266,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             </p>
           </div>
 
-          <div className="sgn-sheet sgn-sheet--portrait" id="building-board">
+          <div className="sgn-sheet sgn-sheet--portrait sgn-sheet--a2-portrait" id="building-board">
             <div className="sgn-sheet__label">
               <span>A · Building entrance board</span>
               <span>A2 portrait · 420 × 594 mm</span>
@@ -274,7 +274,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <BuildingBoard record={mainBuilding} />
           </div>
 
-          <div className="sgn-sheet sgn-sheet--portrait" id="floor-board">
+          <div className="sgn-sheet sgn-sheet--portrait sgn-sheet--a3-portrait" id="floor-board">
             <div className="sgn-sheet__label">
               <span>B · Floor directory board</span>
               <span>A3 portrait · 297 × 420 mm</span>
@@ -282,7 +282,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <FloorBoard record={floorRecord} floor={floorRooms} />
           </div>
 
-          <div className="sgn-sheet sgn-sheet--landscape" id="room-plate">
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--room" id="room-plate">
             <div className="sgn-sheet__label">
               <span>C · Classroom / room plate</span>
               <span>150 × 100 mm landscape</span>
@@ -290,7 +290,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <RoomPlate record={roomRecord} />
           </div>
 
-          <div className="sgn-sheet sgn-sheet--landscape" id="department-board">
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--a3-landscape" id="department-board">
             <div className="sgn-sheet__label">
               <span>D · Department information board</span>
               <span>A3 landscape · 420 × 297 mm</span>
@@ -298,7 +298,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <DepartmentBoard record={mainBuilding} department={department} />
           </div>
 
-          <div className="sgn-sheet sgn-sheet--landscape" id="visitor-board">
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--a2-landscape" id="visitor-board">
             <div className="sgn-sheet__label">
               <span>E · Visitor information board</span>
               <span>A2 landscape · 594 × 420 mm</span>
@@ -478,6 +478,19 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             </div>
           </div>
 
+          <div className="sgn-print-note">
+            <Icon name="print" size={17} />
+            <div>
+              <strong>Print output &amp; prepress</strong>
+              <p>
+                Each sheet now prints at its declared size: A2, A3 or 150 × 100 mm. Bleed, crop marks, CMYK
+                conversion and a colour proof are <strong>not</strong> embedded in the browser output; add them at
+                prepress. The floor-plan extracts are scans, so confirm their resolution before enlarging. This is
+                a design sheet, not a fabrication proof.
+              </p>
+            </div>
+          </div>
+
           {partialBuilding && (
             <div className="sgn-partial">
               <div>
@@ -584,6 +597,24 @@ function QrPanel({
   )
 }
 
+function BoardSteps({
+  items,
+}: {
+  items: { step: string; title: string; detail: string }[]
+}) {
+  return (
+    <div className="sgn-steps">
+      {items.map((item) => (
+        <div key={item.step}>
+          <span>{item.step}</span>
+          <strong>{item.title}</strong>
+          <small>{item.detail}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function BuildingBoard({ record }: { record: QrRecord }) {
   const floors = record.floorCount ?? 0
   const departments = record.departments ?? []
@@ -614,6 +645,10 @@ function BuildingBoard({ record }: { record: QrRecord }) {
               <strong>{facilities.length || '—'}</strong>
               <span>Facilities</span>
             </div>
+            <div>
+              <strong>{record.entranceCount ?? '—'}</strong>
+              <span>Entrances</span>
+            </div>
           </div>
 
           <div className="sgn-scan-line">
@@ -625,28 +660,45 @@ function BuildingBoard({ record }: { record: QrRecord }) {
               <small>Floor directory, departments and facilities open in the browser.</small>
             </span>
           </div>
-
-          {departments.length > 0 && (
-            <div className="sgn-chip-group">
-              <span>Departments</span>
-              <div>
-                {departments.map((entry) => (
-                  <em key={entry}>{entry}</em>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {facilities.length > 0 && (
-            <p className="sgn-facilities">
-              <strong>Facilities:</strong> {facilities.slice(0, 5).join(' · ')}
-              {facilities.length > 5 ? ` · +${facilities.length - 5} more` : ''}
-            </p>
-          )}
         </div>
 
         <QrPanel record={record} caption="Aim your phone camera at the code" dark />
       </div>
+
+      <div className="sgn-board__inside">
+        <div className="sgn-inside-block">
+          <span>Floors recorded</span>
+          <div className="sgn-inside-chips">
+            {(record.floors ?? []).map((entry) => (
+              <em key={entry}>{entry}</em>
+            ))}
+          </div>
+        </div>
+        <div className="sgn-inside-block">
+          <span>Departments</span>
+          <div className="sgn-inside-chips">
+            {departments.map((entry) => (
+              <em key={entry}>{entry}</em>
+            ))}
+          </div>
+        </div>
+        <div className="sgn-inside-block sgn-inside-block--wide">
+          <span>Facilities</span>
+          <div className="sgn-inside-chips">
+            {facilities.map((entry) => (
+              <em key={entry}>{entry}</em>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <BoardSteps
+        items={[
+          { step: '01', title: 'Scan the code', detail: 'Open this building page.' },
+          { step: '02', title: 'Browse the building', detail: 'Floors, rooms and facilities.' },
+          { step: '03', title: 'Ask reception', detail: 'Indoor routes are not recorded.' },
+        ]}
+      />
 
       <footer className="sgn-board__foot">
         <span className="sgn-board__foot-note">{record.verification}</span>
@@ -658,7 +710,7 @@ function BuildingBoard({ record }: { record: QrRecord }) {
 
 function FloorBoard({ record, floor }: { record: QrRecord; floor: IndoorFloor | null }) {
   const rooms = floor?.rooms ?? []
-  const shown = rooms.slice(0, 18)
+  const shown = rooms.slice(0, 24)
   return (
     <article className="sgn-board sgn-board--floor">
       <header className="sgn-board__head">
@@ -714,6 +766,37 @@ function FloorBoard({ record, floor }: { record: QrRecord; floor: IndoorFloor | 
           </p>
         </div>
       </div>
+
+      <div className="sgn-floor-facts">
+        <div>
+          <strong>{record.roomCount}</strong>
+          <span>rooms listed</span>
+        </div>
+        <div>
+          <strong>{record.pinnedCount}</strong>
+          <span>mapped pins</span>
+        </div>
+        <div>
+          <strong>{record.verifiedCount}</strong>
+          <span>verified labels</span>
+        </div>
+        <div>
+          <strong>{(record.roomCount ?? 0) - (record.pinnedCount ?? 0)}</strong>
+          <span>no map pin</span>
+        </div>
+        <p>
+          No corridor, stair, lift or step-free route is recorded on this sheet. Ask reception for indoor
+          directions.
+        </p>
+      </div>
+
+      <BoardSteps
+        items={[
+          { step: '01', title: 'Find the room number', detail: 'Match it in the directory.' },
+          { step: '02', title: 'Scan the code', detail: 'Open this floor on your phone.' },
+          { step: '03', title: 'Ask reception', detail: 'Step-free routes are not surveyed.' },
+        ]}
+      />
 
       <footer className="sgn-board__foot">
         <span>AICTE plan · sheet {floor?.sourcePage ?? '—'} · approval CE/2828/BPES/AL</span>
