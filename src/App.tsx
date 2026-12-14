@@ -88,7 +88,7 @@ export default function App() {
   const [navStartId, setNavStartId] = useState(() => readParam('from') ?? 'main-gate')
   const [pendingDestinationId, setPendingDestinationId] = useState<string | null>(() => readParam('to'))
   const [navDestination, setNavDestination] = useState<CampusSearchResult | null>(null)
-  const [includeIndicative, setIncludeIndicative] = useState(false)
+  const includeIndicative = true
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
   const [locationModalOpen, setLocationModalOpen] = useState(
     () =>
@@ -403,7 +403,7 @@ export default function App() {
       setRightOpen(false)
     } else {
       setLeftOpen(true)
-      setRightOpen(true)
+      setRightOpen(false)
     }
   }, [isCompact])
 
@@ -419,7 +419,7 @@ export default function App() {
     // A building deep link should open its details on compact screens, but a
     // directions deep link should leave the map visible beside the planner.
     if (selectedId && !readParam('mode') && !readParam('to')) {
-      setRightOpen(true)
+      setRightOpen(false)
     }
     // Only for the initial load; later selections open details in handleSelect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -475,7 +475,7 @@ export default function App() {
       setSelectedFacilityId(null)
       setIndoorOpen(false)
       setSelectedRoomId(null)
-      setRightOpen(true)
+      setRightOpen(false)
       if (isCompact) setLeftOpen(false)
       if (selectedId === id) setZoomNonce((value) => value + 1)
     },
@@ -488,7 +488,7 @@ export default function App() {
       setIndoorOpen(true)
       if (floorId) setIndoorFloorId(floorId)
       setSelectedRoomId(null)
-      setRightOpen(true)
+      setRightOpen(false)
       if (isCompact) setLeftOpen(false)
     },
     [indoor, isCompact],
@@ -507,7 +507,7 @@ export default function App() {
       if (floor) setIndoorFloorId(floor.id)
       setSelectedRoomId(room.id)
       setIndoorOpen(true)
-      setRightOpen(true)
+      setRightOpen(false)
       if (isCompact) setLeftOpen(false)
     },
     [indoor, isCompact],
@@ -516,6 +516,7 @@ export default function App() {
   const handleFloorChange = useCallback((floorId: string) => {
     setIndoorFloorId(floorId)
     setSelectedRoomId(null)
+    setRightOpen(false)
   }, [])
 
   const handleDestinationChange = useCallback(
@@ -631,7 +632,7 @@ export default function App() {
       setSelectedId(facility.buildingId)
       setIndoorOpen(false)
       setSelectedRoomId(null)
-      setRightOpen(true)
+      setRightOpen(false)
       if (isCompact) setLeftOpen(false)
     },
     [places, isCompact],
@@ -799,14 +800,6 @@ export default function App() {
         </div>
 
         <div className="header-actions">
-          <span className={`phase-badge${indoorOpen ? ' phase-badge--indoor' : ''}`}>
-            <span className="phase-badge__dot" aria-hidden="true" />
-            {indoorOpen
-              ? 'Phase 4 · Indoor map'
-              : leftMode === 'directions'
-                ? 'Phase 4 · Directions'
-                : 'Phase 4 · Smart search'}
-          </span>
           <button
             type="button"
             className={`header-btn${leftOpen && !indoorOpen && leftMode === 'directions' ? ' is-active' : ''}`}
@@ -966,18 +959,17 @@ export default function App() {
             </main>
 
             {rightOpen && (
-              <RoomPanel
+                <RoomPanel
                 indoor={indoor}
                 floor={activeFloor}
                 selectedRoom={selectedRoom}
-                floorQrRecord={floorQrRecord}
                 roomQrRecord={roomQrRecord}
                 onSelectRoom={handleRoomSelect}
-                onClearRoom={() => setSelectedRoomId(null)}
-                onFloorChange={handleFloorChange}
+                onClearRoom={() => {
+                  setSelectedRoomId(null)
+                  setRightOpen(false)
+                }}
                 onClose={() => setRightOpen(false)}
-                onExit={handleExitIndoor}
-                onOpenData={() => setDataOpen(true)}
                 onDirections={handleDirectionsToRoom}
               />
             )}
@@ -996,17 +988,14 @@ export default function App() {
                   start={startResult}
                   destination={navDestination}
                   routeState={routeState}
-                  includeIndicative={includeIndicative}
                   userLocation={userLocation}
                   onRequestLocation={() => setLocationModalOpen(true)}
                   onStartChange={handleStartChange}
                   onDestinationChange={handleDestinationChange}
-                  onIncludeIndicativeChange={setIncludeIndicative}
                   onSwap={handleSwapRoute}
                   onClear={handleClearRoute}
                   onOpenIndoor={handleOpenIndoor}
                   onSelectRoom={handleRoomSelect}
-                  onOpenData={() => setDataOpen(true)}
                   mode={leftMode}
                   onModeChange={setLeftMode}
                   onClose={() => setLeftOpen(false)}

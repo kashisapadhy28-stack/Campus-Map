@@ -394,7 +394,6 @@ export function SearchPanel({
         </>
       )}
 
-      <p className="panel__footer">Phase 3 · Smart search &amp; directions</p>
     </aside>
   )
 }

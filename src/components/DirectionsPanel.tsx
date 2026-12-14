@@ -26,17 +26,14 @@ interface DirectionsPanelProps {
   start: CampusSearchResult | null
   destination: CampusSearchResult | null
   routeState: RouteState | null
-  includeIndicative: boolean
   userLocation?: UserLocation | null
   onRequestLocation?: () => void
   onStartChange: (placeId: string) => void
   onDestinationChange: (result: CampusSearchResult | null) => void
-  onIncludeIndicativeChange: (value: boolean) => void
   onSwap: () => void
   onClear: () => void
   onOpenIndoor: (floorId?: string) => void
   onSelectRoom: (room: IndoorRoom) => void
-  onOpenData: () => void
   mode: ExploreMode
   onModeChange: (mode: ExploreMode) => void
   onClose: () => void
@@ -52,17 +49,14 @@ export function DirectionsPanel({
   start,
   destination,
   routeState,
-  includeIndicative,
   userLocation,
   onRequestLocation,
   onStartChange,
   onDestinationChange,
-  onIncludeIndicativeChange,
   onSwap,
   onClear,
   onOpenIndoor,
   onSelectRoom,
-  onOpenData,
   mode,
   onModeChange,
   onClose,
@@ -110,37 +104,9 @@ export function DirectionsPanel({
       .filter((entry): entry is { room: IndoorRoom; floorLabel: string; floorId: string } => Boolean(entry))
   }, [indoor, destination, facilities])
 
-  const examples = useMemo(() => {
-    const picks =
-      navScope === 'outdoor'
-        ? [
-            index.find((result) => result.kind === 'building' && result.buildingId === 'turf'),
-            index.find((result) => result.kind === 'building' && result.buildingId === 'padmabhushan'),
-            index.find((result) => result.kind === 'building' && result.buildingId === 'sports-complex'),
-            index.find((result) => result.kind === 'building' && result.buildingId === 'main-academic'),
-          ]
-        : [
-            index.find((result) => result.id === 'facility:library'),
-            index.find((result) => result.roomId === 'second-216'),
-            index.find((result) => result.id === 'facility:canteen'),
-            index.find((result) => result.id === 'facility:first-aid'),
-          ]
-    return picks.filter((entry): entry is CampusSearchResult => Boolean(entry))
-  }, [index, navScope])
-
   const canSwap = Boolean(
     destination && start && destination.buildingId !== start.buildingId,
   )
-
-  const relevantVerification = useMemo(() => {
-    if (!navigation) return []
-    const ids = new Set<string>()
-    if (start) ids.add(start.buildingId)
-    if (destination) ids.add(destination.buildingId)
-    return navigation.verification
-      .filter((item) => item.affects.some((id) => ids.has(id)) || item.id === 'indoor-corridor-graph')
-      .slice(0, 4)
-  }, [navigation, start, destination])
 
   return (
     <aside className="panel panel--left directions-panel" aria-label="Campus directions">
@@ -233,61 +199,13 @@ export function DirectionsPanel({
         </button>
       )}
 
-      <label className="route-toggle">
-        <input
-          type="checkbox"
-          checked={includeIndicative}
-          onChange={(event) => onIncludeIndicativeChange(event.target.checked)}
-        />
-        <span>
-          <strong>Include indicative campus-road segments</strong>
-          <small>The loop road and west-parking link are drawn but not verified as pedestrian routes.</small>
-        </span>
-      </label>
-
-      {!navigation ? (
+      {!navigation && destination ? (
         <div className="route-empty">
           <Icon name={navigationError ? 'warning' : 'compass'} size={22} />
           <p>{navigationError ? 'Routing data could not be loaded.' : 'Loading routing data…'}</p>
           {navigationError && <small>{navigationError}</small>}
         </div>
-      ) : !destination ? (
-        <section className="panel-section" aria-live="polite">
-          <div className="empty-state route-empty">
-            <Icon name="compass" size={24} />
-            <p>Choose a destination</p>
-            <small>
-              Search by building, room number, room name, department or facility. Verified walking paths are used by
-              default; unverified segments stay off until you enable them.
-            </small>
-          </div>
-
-          <div className="section-heading section-heading--tight">
-            <h3>Try a destination</h3>
-            <span className="section-note">Examples</span>
-          </div>
-          <div className="route-examples">
-            {examples.map((result) => (
-              <button
-                key={result.id}
-                type="button"
-                className="route-example"
-                onClick={() => onDestinationChange(result)}
-              >
-                <span className="route-example__badge" style={{ background: result.color }}>
-                  {result.badge}
-                </span>
-                <span>
-                  <strong>{result.title}</strong>
-                  <small>{result.subtitle}</small>
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <IndoorFoundation navigation={navigation} />
-        </section>
-      ) : routeState && !routeState.ok ? (
+      ) : destination && routeState && !routeState.ok ? (
         <section className="panel-section" aria-live="polite">
           <div className="route-failure" role="status">
             <span className="route-failure__icon">
@@ -298,35 +216,13 @@ export function DirectionsPanel({
               <p>{routeState.failure.detail}</p>
             </div>
           </div>
-
-          {routeState.failure.indicativeAlternative && (
-            <div className="route-warning route-warning--inline">
-              <Icon name="warning" size={16} />
-              <div>
-                <p>
-                  An indicative route exists using campus-road segments. Those segments are not verified as a
-                  pedestrian route.
-                </p>
-                <button
-                  type="button"
-                  className="btn btn--primary btn--small"
-                  onClick={() => onIncludeIndicativeChange(true)}
-                >
-                  Show blue route via campus loop (indicative)
-                </button>
-              </div>
-            </div>
-          )}
-
-          <VerificationBlock items={relevantVerification} onOpenData={onOpenData} />
         </section>
-      ) : routeState?.ok ? (
+      ) : destination && routeState?.ok ? (
         <section className="panel-section" aria-live="polite">
           <RouteSummary
             routeState={routeState}
             start={start}
             destination={destination}
-            onDisableIndicative={() => onIncludeIndicativeChange(false)}
           />
 
           <DestinationCard
@@ -368,25 +264,8 @@ export function DirectionsPanel({
               ))}
             </ol>
           </div>
-
-          <IndoorFoundation navigation={navigation} />
-
-          <VerificationBlock items={relevantVerification} onOpenData={onOpenData} />
         </section>
       ) : null}
-
-      <button type="button" className="data-panel-card" onClick={onOpenData}>
-        <span className="data-panel-card__icon">
-          <Icon name="layers" size={19} />
-        </span>
-        <span>
-          <strong>Routing data &amp; sources</strong>
-          <small>Paths, entrances, confidence and the missing indoor graph</small>
-        </span>
-        <Icon name="chevron-right" size={16} />
-      </button>
-
-      <p className="panel__footer">Phase 3 · Search &amp; directions</p>
     </aside>
   )
 }
@@ -531,12 +410,10 @@ function RouteSummary({
   routeState,
   start,
   destination,
-  onDisableIndicative,
 }: {
   routeState: Extract<RouteState, { ok: true }>
   start: CampusSearchResult | null
   destination: CampusSearchResult
-  onDisableIndicative: () => void
 }) {
   const route = routeState.route
   return (
@@ -588,12 +465,8 @@ function RouteSummary({
           <div>
             <strong>Includes unverified campus-road segments</strong>
             <p>
-              The internal loop road or west-parking link is not confirmed as a pedestrian route. Verify the footway
-              on site, or switch back to verified-only routing.
+              The internal loop road or west-parking link is shown indicatively — verify the footway on site.
             </p>
-            <button type="button" className="text-btn" onClick={onDisableIndicative}>
-              Use verified paths only
-            </button>
           </div>
         </div>
       )}
@@ -666,64 +539,11 @@ function DestinationCard({
               onClick={() => onOpenIndoor(destination.floorId ?? primaryFacilityRoom?.floorId)}
             >
               <Icon name="layers" size={14} />
-              {destination.floorId || primaryFacilityRoom ? 'Open floor overview' : 'Open indoor maps'}
+              Open indoor maps
             </button>
           )}
         </div>
       </div>
-    </div>
-  )
-}
-
-function IndoorFoundation({ navigation }: { navigation: NavigationData }) {
-  const indoor = navigation.indoor
-  return (
-    <div className="route-block indoor-foundation">
-      <div className="section-heading section-heading--tight">
-        <h3>Indoor routing foundation</h3>
-        <span className={`route-status route-status--${indoor.status}`}>{indoor.status}</span>
-      </div>
-      <p>{indoor.reason}</p>
-      {indoor.missing.length > 0 && (
-        <ul className="verify-list">
-          {indoor.missing.map((item) => (
-            <li key={item}>
-              <Icon name="warning" size={14} />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function VerificationBlock({
-  items,
-  onOpenData,
-}: {
-  items: NavigationData['verification']
-  onOpenData: () => void
-}) {
-  if (items.length === 0) return null
-  return (
-    <div className="route-block">
-      <div className="section-heading section-heading--tight">
-        <h3>Needs verification</h3>
-        <button type="button" className="text-btn" onClick={onOpenData}>
-          All data
-        </button>
-      </div>
-      <ul className="verify-list">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Icon name="warning" size={14} />
-            <span>
-              <strong>{item.label}.</strong> {item.detail}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }

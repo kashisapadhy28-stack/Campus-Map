@@ -451,7 +451,7 @@ export function BuildingPanel({
         </button>
       </section>
 
-      <p className="panel__footer">Phase 4 · QR wayfinding &amp; indoor maps</p>
+      <p className="panel__footer">VPPCOE&amp;VA Campus Wayfinding</p>
     </aside>
   )
 }
