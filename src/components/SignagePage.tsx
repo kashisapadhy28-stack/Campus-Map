@@ -455,17 +455,50 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
         <section className="sgn-mockups" id="mockups" aria-labelledby="mockups-title">
           <div className="sgn-section-head">
             <div>
-              <p className="eyebrow">Placement mockups</p>
-              <h2 id="mockups-title">How it sits in the real campus</h2>
+              <p className="eyebrow">Conceptual placement mockups · 9 scenes</p>
+              <h2 id="mockups-title">Architectural scale &amp; placement across campus</h2>
             </div>
             <p>
-              Illustrative scene mockups, not site photographs. They show scale, mounting height and the intended
-              relationship between the code, the heading and the environment.
+              No site photographs were supplied, so every view below is an architectural conceptual elevation with a
+              1,680 mm human scale reference, mounting datum and the real board layout. Never present these renders
+              as finished site photographs.
             </p>
           </div>
 
           <div className="sgn-mock-grid">
             <figure className="sgn-mock sgn-mock--wide">
+              <div className="sgn-mock__bar">
+                <span>01 · Main campus entrance</span>
+                <em>A3 landscape · 1,500 mm centre · Conceptual mockup</em>
+              </div>
+              <div className="sgn-scene sgn-scene--main-gate">
+                <span className="sgn-scene__sky" aria-hidden="true" />
+                <span className="sgn-scene__arch" aria-hidden="true">
+                  <i>PVPPCOE &amp; VISUAL ARTS · CHUNABHATTI</i>
+                </span>
+                <span className="sgn-scene__cabin" aria-hidden="true" />
+                <span className="sgn-scene__gate" aria-hidden="true" />
+                <span className="sgn-scene__asphalt" aria-hidden="true" />
+                <span className="sgn-scene__barrier" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--gate" />
+                <span className="sgn-scene__datum" style={{ bottom: '42%' }} aria-hidden="true">
+                  1,500 mm
+                </span>
+                <div className="sgn-scene__board sgn-scene__board--gate">
+                  <GateBoard record={gateRecord ?? visitorRecord} campus={campus} />
+                </div>
+              </div>
+              <figcaption>
+                <strong>01 · Main campus entrance (Gate J)</strong>
+                <span>Mounted on the security cabin flank beside the pedestrian entry. Gate hours and entry protocol stay marked for site confirmation.</span>
+              </figcaption>
+            </figure>
+
+            <figure className="sgn-mock sgn-mock--wide">
+              <div className="sgn-mock__bar">
+                <span>02 · Building entrance</span>
+                <em>A2 portrait · 1,500 mm centre · Conceptual mockup</em>
+              </div>
               <div className="sgn-scene sgn-scene--entrance">
                 <span className="sgn-scene__sun" aria-hidden="true" />
                 <span className="sgn-scene__canopy" aria-hidden="true" />
@@ -474,7 +507,8 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
                     <i />
                     <i />
                   </span>
-                  <span className="sgn-scene__door-sign" aria-hidden="true">MAIN ACADEMIC BLOCK</span>
+                  <span className="sgn-scene__door-sign" aria-hidden="true">MAIN ACADEMIC BLOCK · NORTH ENTRY</span>
+                  <ScalePerson className="sgn-scene__person sgn-scene__person--facade" />
                   <div className="sgn-scene__board">
                     <BuildingBoard record={mainBuilding} />
                   </div>
@@ -483,32 +517,84 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
                 <span className="sgn-scene__planter" aria-hidden="true" />
               </div>
               <figcaption>
-                <strong>A · Main academic north entrance</strong>
-                <span>Board beside the doors, 1,500 mm centre height. The QR is at eye level for a standing visitor.</span>
+                <strong>02 · Building entrance (Main Academic North Entry · Board A)</strong>
+                <span>5 mm matte acrylic on stainless standoffs beside the glazed doors, clear of door swing. QR sits at eye level.</span>
               </figcaption>
             </figure>
 
             <figure className="sgn-mock">
+              <div className="sgn-mock__bar">
+                <span>03 · Outdoor directional signage</span>
+                <em>1,200 × 200 mm · 2,100 mm clear · Conceptual</em>
+              </div>
+              <div className="sgn-scene sgn-scene--directional">
+                <span className="sgn-scene__sky" aria-hidden="true" />
+                <span className="sgn-scene__lawn" aria-hidden="true" />
+                <span className="sgn-scene__walkway" aria-hidden="true" />
+                <span className="sgn-scene__posts" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--dir" />
+                <div className="sgn-scene__finger">
+                  <FingerpostBoard record={visitorRecord} />
+                </div>
+              </div>
+              <figcaption>
+                <strong>03 · Outdoor directional fingerpost (Board F)</strong>
+                <span>Twin-post aluminium frame at pedestrian junction with 2,100 mm clear height. Arrows remain placeholders until paths are surveyed.</span>
+              </figcaption>
+            </figure>
+
+            <figure className="sgn-mock">
+              <div className="sgn-mock__bar">
+                <span>04 · Visitor information board</span>
+                <em>A2 landscape · Freestanding · Conceptual</em>
+              </div>
+              <div className="sgn-scene sgn-scene--visitor">
+                <span className="sgn-scene__sky" aria-hidden="true" />
+                <span className="sgn-scene__plaza-wall" aria-hidden="true" />
+                <span className="sgn-scene__asphalt" aria-hidden="true" />
+                <span className="sgn-scene__shrub" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--vis" />
+                <div className="sgn-scene__board sgn-scene__board--wide">
+                  <VisitorBoard record={visitorRecord} campus={campus} />
+                </div>
+              </div>
+              <figcaption>
+                <strong>04 · Visitor information kiosk (Board E)</strong>
+                <span>Freestanding ACP frame at main arrival plaza. Opens the campus map before visitors enter the academic zone.</span>
+              </figcaption>
+            </figure>
+
+            <figure className="sgn-mock">
+              <div className="sgn-mock__bar">
+                <span>05 · Indoor floor directory</span>
+                <em>A3 portrait · 1,450 mm centre · Conceptual</em>
+              </div>
               <div className="sgn-scene sgn-scene--corridor">
                 <span className="sgn-scene__ceiling" aria-hidden="true" />
                 <span className="sgn-scene__wall" aria-hidden="true" />
                 <span className="sgn-scene__doorway" aria-hidden="true" />
                 <span className="sgn-scene__floor" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--corr" />
                 <div className="sgn-scene__board">
                   <FloorBoard record={floorRecord} floor={floorRooms} />
                 </div>
               </div>
               <figcaption>
-                <strong>B · Second-floor lift lobby</strong>
-                <span>Directory board at the junction where visitors choose between the corridor and the stair.</span>
+                <strong>05 · Second-floor lift lobby (Board B)</strong>
+                <span>A3 directory beside the corridor junction, pairing the AICTE floor scan extract with room list and floor QR.</span>
               </figcaption>
             </figure>
 
             <figure className="sgn-mock">
+              <div className="sgn-mock__bar">
+                <span>06 · Classroom door plate</span>
+                <em>150 × 100 mm · 1,450 mm centre · Conceptual</em>
+              </div>
               <div className="sgn-scene sgn-scene--classroom">
                 <span className="sgn-scene__wall" aria-hidden="true" />
                 <span className="sgn-scene__door-frame" aria-hidden="true">
                   <span className="sgn-scene__door-panel">
+                    <i className="sgn-scene__vision" />
                     <i className="sgn-scene__handle" />
                   </span>
                 </span>
@@ -518,12 +604,16 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
                 </div>
               </div>
               <figcaption>
-                <strong>C · Seminar Hall 216</strong>
-                <span>Plate on the wall beside the handle, 1,450 mm centre. The room number stays visible without scanning.</span>
+                <strong>06 · Seminar Hall 216 door plate (Board C)</strong>
+                <span>Mounted on the latch-side wall 150 mm from the frame, never on the moving door leaf. Room number remains legible without scanning.</span>
               </figcaption>
             </figure>
 
             <figure className="sgn-mock">
+              <div className="sgn-mock__bar">
+                <span>07 · Department board</span>
+                <em>A3 landscape · 1,450 mm centre · Conceptual</em>
+              </div>
               <div className="sgn-scene sgn-scene--department">
                 <span className="sgn-scene__wall" aria-hidden="true" />
                 <span className="sgn-scene__window" aria-hidden="true" />
@@ -535,26 +625,62 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
                 </div>
               </div>
               <figcaption>
-                <strong>D · Visual Arts department reception</strong>
-                <span>Board at the reception wall. Department floors are not recorded, so the board routes to the building directory.</span>
+                <strong>07 · Visual Arts department reception (Board D)</strong>
+                <span>Standoff acrylic board behind reception. Routes to the building directory until department floors are officially mapped.</span>
               </figcaption>
             </figure>
 
             <figure className="sgn-mock">
-              <div className="sgn-scene sgn-scene--visitor">
-                <span className="sgn-scene__sky" aria-hidden="true" />
-                <span className="sgn-scene__cabin" aria-hidden="true" />
-                <span className="sgn-scene__gate" aria-hidden="true" />
-                <span className="sgn-scene__asphalt" aria-hidden="true" />
-                <span className="sgn-scene__barrier" aria-hidden="true" />
-                <span className="sgn-scene__shrub" aria-hidden="true" />
-                <div className="sgn-scene__board sgn-scene__board--wide">
-                  <VisitorBoard record={visitorRecord} campus={campus} />
+              <div className="sgn-mock__bar">
+                <span>08 · Lift &amp; staircase signage</span>
+                <em>300 × 300 mm · Proposed · Conceptual</em>
+              </div>
+              <div className="sgn-scene sgn-scene--lift-stair">
+                <span className="sgn-scene__wall" aria-hidden="true" />
+                <span className="sgn-scene__lift-bay" aria-hidden="true">
+                  <i />
+                  <i />
+                </span>
+                <span className="sgn-scene__stair-bay" aria-hidden="true">
+                  <i />
+                </span>
+                <span className="sgn-scene__floor" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--lift" />
+                <div className="sgn-scene__safety sgn-scene__safety--lift">
+                  <SafetyIcon name="lift" size={22} />
+                  <strong>Lift</strong>
+                  <small>Verify floors</small>
+                </div>
+                <div className="sgn-scene__safety sgn-scene__safety--stair">
+                  <SafetyIcon name="stairs" size={22} />
+                  <strong>Stairs</strong>
+                  <small>Not step-free</small>
                 </div>
               </div>
               <figcaption>
-                <strong>E · Main gate visitor kiosk</strong>
-                <span>Freestanding or cabin-mounted board. It opens the campus map before the visitor enters.</span>
+                <strong>08 · Lift &amp; staircase landing plates (Sheet L1–L2)</strong>
+                <span>Proposed 300 × 300 mm plates separating step-free lift access (blue) from stairs. Requires on-site lift &amp; stairwell survey.</span>
+              </figcaption>
+            </figure>
+
+            <figure className="sgn-mock sgn-mock--wide">
+              <div className="sgn-mock__bar">
+                <span>09 · Campus map / You Are Here board</span>
+                <em>A2 landscape · 1,250 mm centre · Conceptual mockup</em>
+              </div>
+              <div className="sgn-scene sgn-scene--yah">
+                <span className="sgn-scene__sky" aria-hidden="true" />
+                <span className="sgn-scene__lawn" aria-hidden="true" />
+                <span className="sgn-scene__walkway" aria-hidden="true" />
+                <span className="sgn-scene__lectern-legs" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--yah" />
+                <div className="sgn-scene__board sgn-scene__board--yah">
+                  <YouAreHereBoard record={visitorRecord} campus={campus} />
+                </div>
+              </div>
+              <figcaption>
+                <strong>09 · Campus map / You Are Here board (Board K)</strong>
+                <span>Freestanding orientation lectern on the main green plaza. Exact board rotation and &ldquo;You Are Here&rdquo; dot require site placement survey.</span>
               </figcaption>
             </figure>
           </div>
@@ -693,6 +819,20 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
 }
 
 /* Board components ------------------------------------------------------- */
+
+function ScalePerson({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 60 180"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <circle cx="30" cy="18" r="11" />
+      <path d="M16 36c0-5 6-8 14-8s14 3 14 8l4 48h-8l-2-32v48l3 70h-9l-3-50-3 50h-9l3-70V52l-2 32h-8l4-48Z" />
+    </svg>
+  )
+}
 
 function CampusLockup({ compact = false }: { compact?: boolean }) {
   return (
