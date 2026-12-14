@@ -90,17 +90,12 @@ export default function App() {
   const [navDestination, setNavDestination] = useState<CampusSearchResult | null>(null)
   const includeIndicative = true
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
-  const [locationModalOpen, setLocationModalOpen] = useState(
-    () =>
-      !readParam('page') &&
-      !readParam('src') &&
-      !readParam('building') &&
-      !readParam('floor') &&
-      !readParam('room') &&
-      !readParam('to'),
-  )
+  const [locationModalOpen, setLocationModalOpen] = useState(false)
+  const [locationBannerOpen, setLocationBannerOpen] = useState(true)
+  const [gpsRequesting, setGpsRequesting] = useState(false)
   const [notice, setNotice] = useState<AppNotice | null>(null)
   const deepLinkChecked = useRef(false)
+  const defaultPinAppliedRef = useRef(false)
 
   const places = useMemo(() => buildings?.buildings ?? [], [buildings])
   const selected = useMemo(
@@ -344,6 +339,26 @@ export default function App() {
   }, [places, navStartId])
 
   useEffect(() => {
+    if (defaultPinAppliedRef.current || places.length === 0 || !navigation) return
+    defaultPinAppliedRef.current = true
+    if (userLocation) return
+    const targetPlace =
+      places.find((place) => place.id === navStartId) ??
+      places.find((place) => place.id === 'main-gate') ??
+      places[0]
+    if (!targetPlace) return
+    const nodeIds = navigation.placeNodes[targetPlace.id] ?? []
+    const node = nodeIds.length > 0 ? navigation.nodes.find((entry) => entry.id === nodeIds[0]) : null
+    setUserLocation({
+      placeId: targetPlace.id,
+      label: targetPlace.shortName,
+      x: node?.x ?? targetPlace.map.labelX ?? 700,
+      y: node?.y ?? targetPlace.map.labelY ?? 240,
+      source: 'campus-spot',
+    })
+  }, [places, navigation, navStartId, userLocation])
+
+  useEffect(() => {
     if (!pendingDestinationId) return
     const id = pendingDestinationId
     const match = searchIndex.find(
@@ -535,9 +550,66 @@ export default function App() {
     [isCompact],
   )
 
-  const handleStartChange = useCallback((placeId: string) => {
-    setNavStartId(placeId)
-  }, [])
+  const handleStartChange = useCallback(
+    (placeId: string) => {
+      setNavStartId(placeId)
+      const targetPlace = places.find((place) => place.id === placeId)
+      if (!targetPlace) return
+      const nodeIds = navigation?.placeNodes[targetPlace.id] ?? []
+      const node = nodeIds.length > 0 ? navigation?.nodes.find((entry) => entry.id === nodeIds[0]) : null
+      setUserLocation((prev) => ({
+        placeId: targetPlace.id,
+        label: targetPlace.shortName,
+        x: node?.x ?? targetPlace.map.labelX ?? 700,
+        y: node?.y ?? targetPlace.map.labelY ?? 240,
+        source: prev?.source ?? 'campus-spot',
+        coords: prev?.coords,
+      }))
+    },
+    [places, navigation],
+  )
+
+  const handleInlineShareGps = useCallback(() => {
+    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+      setLocationModalOpen(true)
+      return
+    }
+    setGpsRequesting(true)
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setGpsRequesting(false)
+        const coords = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: Math.round(position.coords.accuracy),
+        }
+        const activeId = userLocation?.placeId ?? navStartId ?? 'main-gate'
+        const targetPlace =
+          places.find((place) => place.id === activeId) ??
+          places.find((place) => place.id === 'main-gate') ??
+          places[0]
+        if (!targetPlace) return
+        const nodeIds = navigation?.placeNodes[targetPlace.id] ?? []
+        const node = nodeIds.length > 0 ? navigation?.nodes.find((entry) => entry.id === nodeIds[0]) : null
+        setUserLocation({
+          placeId: targetPlace.id,
+          label: targetPlace.shortName,
+          x: node?.x ?? targetPlace.map.labelX ?? 700,
+          y: node?.y ?? targetPlace.map.labelY ?? 240,
+          source: 'gps',
+          coords,
+        })
+        setToast(
+          `GPS active (±${coords.accuracy} m) · Pin at ${targetPlace.shortName}. Use Change spot to move it.`,
+        )
+      },
+      () => {
+        setGpsRequesting(false)
+        setLocationModalOpen(true)
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+    )
+  }, [places, navigation, userLocation, navStartId])
 
   const handleSwapRoute = useCallback(() => {
     if (!navDestination || !startResult) return
@@ -1022,13 +1094,51 @@ export default function App() {
               ))}
 
             <main className="map-stage">
-              <div className="map-title-chip">
+              <div className="map-title-chip map-title-chip--hero">
                 <span className="map-title-chip__dot" aria-hidden="true" />
                 <span>
-                  <strong>Outdoor campus map</strong>
-                  <small>Chunabhatti · Mumbai</small>
+                  <strong>Vasantdada Patil Pratishthan&apos;s College of Engineering</strong>
+                  <small>Campus Map · Chunabhatti, Mumbai</small>
                 </span>
               </div>
+
+              {locationBannerOpen && (
+                <div className="map-location-banner" role="region" aria-label="Your location pin">
+                  <span className="map-location-banner__dot" aria-hidden="true" />
+                  <span className="map-location-banner__text">
+                    <strong>{userLocation?.label ?? 'Main Gate'}</strong>
+                    <small>
+                      {userLocation?.source === 'gps' && userLocation.coords
+                        ? `GPS ±${userLocation.coords.accuracy} m`
+                        : 'Your red pin'}
+                    </small>
+                  </span>
+                  <button
+                    type="button"
+                    className="map-location-banner__btn map-location-banner__btn--primary"
+                    onClick={handleInlineShareGps}
+                    disabled={gpsRequesting}
+                  >
+                    <Icon name="locate" size={13} />
+                    <span>{gpsRequesting ? 'Locating…' : 'Share GPS'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="map-location-banner__btn"
+                    onClick={() => setLocationModalOpen(true)}
+                  >
+                    Change spot
+                  </button>
+                  <button
+                    type="button"
+                    className="map-location-banner__close"
+                    onClick={() => setLocationBannerOpen(false)}
+                    aria-label="Hide location bar"
+                  >
+                    <Icon name="close" size={13} />
+                  </button>
+                </div>
+              )}
 
               <CampusMap
                 places={places}
