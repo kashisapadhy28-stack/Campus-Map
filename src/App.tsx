@@ -11,6 +11,7 @@ import { Icon } from './components/Icon'
 import { IndoorDirectory } from './components/IndoorDirectory'
 import { IndoorMap } from './components/IndoorMap'
 import { Legend } from './components/Legend'
+import { PresentationPage } from './components/PresentationPage'
 import { QrRegistryPage } from './components/QrRegistryPage'
 import { RoomPanel } from './components/RoomPanel'
 import { SearchPanel } from './components/SearchPanel'
@@ -704,6 +705,17 @@ export default function App() {
     return <BrandPage />
   }
 
+  if (page === 'presentation') {
+    return (
+      <PresentationPage
+        campus={campus}
+        indoor={indoor}
+        navigation={navigation}
+        registry={qrRegistry}
+      />
+    )
+  }
+
   if (page === 'signage') {
     return (
       <SignagePage
@@ -859,6 +871,14 @@ export default function App() {
             title="Brand identity kit"
           >
             <Icon name="sparkle" size={18} />
+          </a>
+          <a
+            className="header-btn header-btn--icon"
+            href="?page=presentation"
+            aria-label="Open the final design presentation"
+            title="Design presentation"
+          >
+            <Icon name="book" size={18} />
           </a>
           <button
             type="button"

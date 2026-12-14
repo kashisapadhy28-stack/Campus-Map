@@ -430,6 +430,10 @@ export function AccessibilityPage() {
             <Icon name="sparkle" size={15} />
             Brand kit
           </a>
+          <a href="?page=presentation">
+            <Icon name="book" size={15} />
+            Presentation
+          </a>
           <button type="button" className="btn btn--primary btn--small" onClick={() => window.print()}>
             <Icon name="print" size={15} />
             Print A4 checklist
