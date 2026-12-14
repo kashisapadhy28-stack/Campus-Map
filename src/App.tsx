@@ -85,6 +85,7 @@ export default function App() {
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(() => readParam('room'))
   const [roomQuery, setRoomQuery] = useState('')
   const [leftMode, setLeftMode] = useState<ExploreMode>('directions')
+  const [mapStyle, setMapStyle] = useState<'aerial' | 'vector'>('aerial')
   const [navStartId, setNavStartId] = useState(() => readParam('from') ?? 'main-gate')
   const [pendingDestinationId, setPendingDestinationId] = useState<string | null>(() => readParam('to'))
   const [navDestination, setNavDestination] = useState<CampusSearchResult | null>(null)
@@ -184,6 +185,9 @@ export default function App() {
       includeIndicative,
     })
   }, [navigation, navDestination, startResult, includeIndicative])
+
+  const effectiveMapStyle: 'aerial' | 'vector' =
+    routeState?.ok || selectedFacilityId || category !== 'all' ? 'vector' : mapStyle
 
   // Validate deep links once the source data is available. Unknown IDs are
   // surfaced explicitly instead of being silently swapped for a default.
@@ -545,6 +549,7 @@ export default function App() {
         setSelectedRoomId(null)
         setRoomQuery('')
         setSelectedId(result.buildingId)
+        setMapStyle('vector')
       }
     },
     [isCompact],
@@ -624,6 +629,7 @@ export default function App() {
 
   const handleClearRoute = useCallback(() => {
     setNavDestination(null)
+    setMapStyle('aerial')
   }, [])
 
   const handleDirectionsToRoom = useCallback(
@@ -1094,13 +1100,15 @@ export default function App() {
               ))}
 
             <main className="map-stage">
-              <div className="map-title-chip map-title-chip--hero">
-                <span className="map-title-chip__dot" aria-hidden="true" />
-                <span>
-                  <strong>Vasantdada Patil Pratishthan&apos;s College of Engineering</strong>
-                  <small>Campus Map · Chunabhatti, Mumbai</small>
-                </span>
-              </div>
+              {effectiveMapStyle === 'vector' && (
+                <div className="map-title-chip map-title-chip--hero">
+                  <span className="map-title-chip__dot" aria-hidden="true" />
+                  <span>
+                    <strong>Vasantdada Patil Pratishthan&apos;s College of Engineering</strong>
+                    <small>Campus Map · Chunabhatti, Mumbai</small>
+                  </span>
+                </div>
+              )}
 
               {locationBannerOpen && (
                 <div className="map-location-banner" role="region" aria-label="Your location pin">
@@ -1144,6 +1152,7 @@ export default function App() {
                 places={places}
                 facilities={buildings.facilities}
                 category={category}
+                mapStyle={effectiveMapStyle}
                 selectedId={selectedId}
                 selectedFacilityId={selectedFacilityId}
                 onSelect={handleSelect}
@@ -1202,10 +1211,34 @@ export default function App() {
                 onRequestLocation={() => setLocationModalOpen(true)}
               />
 
-              <Legend />
+              {effectiveMapStyle === 'vector' && <Legend />}
+
+              <div className="map-style-toggle" role="group" aria-label="Map view style">
+                <button
+                  type="button"
+                  className={`map-style-toggle__btn${effectiveMapStyle === 'aerial' ? ' is-active' : ''}`}
+                  onClick={() => {
+                    if (navDestination) setNavDestination(null)
+                    if (selectedFacilityId) setSelectedFacilityId(null)
+                    if (category !== 'all') handleCategoryChange('all')
+                    setMapStyle('aerial')
+                  }}
+                >
+                  Aerial 3D
+                </button>
+                <button
+                  type="button"
+                  className={`map-style-toggle__btn${effectiveMapStyle === 'vector' ? ' is-active' : ''}`}
+                  onClick={() => setMapStyle('vector')}
+                >
+                  2D Route Map
+                </button>
+              </div>
 
               <div className="map-attribution">
-                Traced from supplied satellite image · Not to scale
+                {effectiveMapStyle === 'aerial'
+                  ? 'Conceptual 3D aerial view · Switch to 2D Route Map for verified paths'
+                  : 'Traced from supplied satellite image · Not to scale'}
               </div>
             </main>
 
