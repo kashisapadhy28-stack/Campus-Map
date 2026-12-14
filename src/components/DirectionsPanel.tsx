@@ -329,6 +329,15 @@ export function DirectionsPanel({
             onDisableIndicative={() => onIncludeIndicativeChange(false)}
           />
 
+          <DestinationCard
+            destination={destination}
+            room={destinationRoom}
+            facilityRooms={destinationFacilityRooms}
+            indoor={indoor}
+            onOpenIndoor={onOpenIndoor}
+            onSelectRoom={onSelectRoom}
+          />
+
           <div className="route-block">
             <div className="section-heading section-heading--tight">
               <h3>Route steps</h3>
@@ -359,15 +368,6 @@ export function DirectionsPanel({
               ))}
             </ol>
           </div>
-
-          <DestinationCard
-            destination={destination}
-            room={destinationRoom}
-            facilityRooms={destinationFacilityRooms}
-            indoor={indoor}
-            onOpenIndoor={onOpenIndoor}
-            onSelectRoom={onSelectRoom}
-          />
 
           <IndoorFoundation navigation={navigation} />
 

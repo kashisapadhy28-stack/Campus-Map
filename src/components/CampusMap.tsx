@@ -57,6 +57,8 @@ interface CampusMapProps {
   onFacilitySelect?: (id: string) => void
   zoomNonce?: number
   route?: PlannedRoute | null
+  routeIndoorHint?: string | null
+  onOpenRouteIndoor?: () => void
   userLocation?: UserLocation | null
   onRequestLocation?: () => void
 }
@@ -79,6 +81,8 @@ export function CampusMap({
   onFacilitySelect,
   zoomNonce = 0,
   route = null,
+  routeIndoorHint = null,
+  onOpenRouteIndoor,
   userLocation = null,
   onRequestLocation,
 }: CampusMapProps) {
@@ -587,6 +591,41 @@ export function CampusMap({
               cy={route.points[route.points.length - 1][1]}
               r={8}
             />
+            {routeIndoorHint && onOpenRouteIndoor && (
+              <g
+                className="route-indoor-pill"
+                transform={`translate(${route.points[route.points.length - 1][0]}, ${
+                  route.points[route.points.length - 1][1] + 24
+                })`}
+                role="button"
+                tabIndex={0}
+                aria-label={routeIndoorHint}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onOpenRouteIndoor()
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return
+                  event.preventDefault()
+                  onOpenRouteIndoor()
+                }}
+              >
+                <rect
+                  x={-Math.max(125, Math.round((routeIndoorHint.length * 6.4 + 34) / 2))}
+                  y={-13}
+                  width={Math.max(250, Math.round(routeIndoorHint.length * 6.4 + 34))}
+                  height={26}
+                  rx={13}
+                  fill="#1d4ed8"
+                  stroke="#fffdf8"
+                  strokeWidth={2}
+                />
+                <text x={0} y={3.5} textAnchor="middle" fill="#fffdf8" fontSize={10.5} fontWeight={800}>
+                  {routeIndoorHint}
+                </text>
+              </g>
+            )}
           </g>
         )}
 

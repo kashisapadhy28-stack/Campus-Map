@@ -1056,6 +1056,51 @@ export default function App() {
                 }}
                 zoomNonce={zoomNonce}
                 route={routeState?.ok ? routeState.route : null}
+                routeIndoorHint={
+                  routeState?.ok &&
+                  navDestination &&
+                  indoor &&
+                  navDestination.buildingId === indoor.buildingId &&
+                  navDestination.kind !== 'building'
+                    ? `Enter here → ${navDestination.title}${
+                        navDestination.floorLabel ? ` (${navDestination.floorLabel} floor)` : ''
+                      }`
+                    : null
+                }
+                onOpenRouteIndoor={
+                  navDestination && indoor && navDestination.buildingId === indoor.buildingId
+                    ? () => {
+                        if (navDestination.roomId) {
+                          const room = indoor.floors
+                            .flatMap((floor) => floor.rooms)
+                            .find((entry) => entry.id === navDestination.roomId)
+                          if (room) {
+                            handleRoomSelect(room)
+                            return
+                          }
+                        }
+                        if (navDestination.kind === 'facility') {
+                          const facilityId = navDestination.id.replace(/^facility:/, '')
+                          const facility = buildings.facilities.find((entry) => entry.id === facilityId)
+                          const targetRoomId = facility?.roomIds[0]
+                          if (targetRoomId) {
+                            const room = indoor.floors
+                              .flatMap((floor) => floor.rooms)
+                              .find((entry) => entry.id === targetRoomId)
+                            if (room) {
+                              handleRoomSelect(room)
+                              return
+                            }
+                          }
+                          if (facility?.floorIds[0]) {
+                            handleOpenIndoor(facility.floorIds[0])
+                            return
+                          }
+                        }
+                        handleOpenIndoor(navDestination.floorId)
+                      }
+                    : undefined
+                }
                 userLocation={userLocation}
                 onRequestLocation={() => setLocationModalOpen(true)}
               />

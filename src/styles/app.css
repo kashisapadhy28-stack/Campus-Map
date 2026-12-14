@@ -4018,6 +4018,19 @@
   }
 }
 
+.route-indoor-pill {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.route-indoor-pill rect {
+  transition: fill 0.15s ease;
+}
+
+.route-indoor-pill:hover rect {
+  fill: #1e40af;
+}
+
 @media (max-width: 1120px) {
   .directions-panel .endpoint-suggestions {
     max-height: 220px;
