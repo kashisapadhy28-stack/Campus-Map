@@ -1,6 +1,6 @@
 # Phase 4 — QR identification & physical signage
 
-This document explains how the QR layer is generated, how deep links behave, and how the five
+This document explains how the QR layer is generated, how deep links behave, and how the eight
 signage boards are produced. It is the maintenance reference for the registry.
 
 ## Scope
@@ -13,7 +13,7 @@ Phase 4 adds:
 - one QR record for every room in `indoor.json`;
 - QR panels inside the existing building, floor and room screens;
 - a searchable registry at `?page=qr`;
-- a five-board signage family with mockups at `?page=signage`;
+- an eight-board signage family with mockups at `?page=signage`;
 - explicit handling for unknown or stale QR/deep-link IDs.
 
 It does not add a backend, user accounts, analytics, indoor routing, live occupancy, or a
@@ -159,7 +159,7 @@ Current result: **161 records, 2,755 checks passed, 0 failed**.
 
 ## Signage family
 
-Five boards, one visual language:
+Eight boards, one visual language:
 
 | ID | Board | Format | Job |
 | -- | ----- | ------ | --- |
@@ -168,6 +168,9 @@ Five boards, one visual language:
 | C | Room plate | 150 × 100 mm landscape | Room number, name, category, pin state, room code |
 | D | Department board | A3 landscape, 420 × 297 mm | Department name, building context, building code |
 | E | Visitor information | A2 landscape, 594 × 420 mm | Welcome, destinations, campus map, visitor code |
+| F | Directional fingerpost | 1,200 × 200 mm landscape | Named destinations, arrow slots, campus code |
+| G | Regulatory plate | 200 × 200 mm square | One rule per plate, roundel, policy-owner slot |
+| H | Temporary event board | A2 portrait, 420 × 594 mm | Event template, map overview, campus code |
 
 ### Design system
 
@@ -192,15 +195,23 @@ Five boards, one visual language:
 | C | Wall beside the door handle, not on the door leaf | 2 mm matte laminate or engraved acrylic, 1,450 mm centre |
 | D | Department reception or outside the department office | 3 mm acrylic on standoffs, 1,450 mm centre |
 | E | Main gate, security cabin or visitor reception | Weatherproof freestanding frame or 5 mm wall panel |
+| F | Path junction on the approach to a group of buildings | Two-post gantry or wall bracket, 2,300 mm clear below blade |
+| G | At the point the rule applies (gate, door, stair, lift) | 3 mm acrylic or enamel steel, 1,450 mm centre |
+| H | Event entrance or registration desk, removed after the event | Freestanding easel or foam board, temporary only |
 
 ### Print
 
 `?page=signage` includes print styles. The print action hides the design documentation and
-prints the five boards, one per page, with A3 portrait/landscape page rules. The room plate is
-centred on a landscape sheet at 64% width to preserve its 150 × 100 mm proportion.
+prints the eight boards, one per page, each at its declared size: A2 portrait 420 × 594 mm,
+A3 portrait 297 × 420 mm, room plate 150 × 100 mm, A3 landscape 420 × 297 mm, A2 landscape
+594 × 420 mm, fingerpost 1,200 × 200 mm, regulatory plate 200 × 200 mm and event board
+420 × 594 mm. The room plate is centred on a landscape sheet to preserve its 150 × 100 mm
+proportion.
 
-A physical proof is still required: check contrast under campus lighting, matte finish, QR scan
-distance, wall access, fire regulations and mounting height.
+The print output has been measured in headless Chrome at exactly those page sizes. Bleed, crop
+marks, CMYK conversion and a colour proof are not embedded; add them at prepress. A physical
+proof is still required: check contrast under campus lighting, matte finish, QR scan distance,
+wall access, fire regulations and mounting height.
 
 ### Department boards
 

@@ -6,8 +6,10 @@ layer** and a coordinated **physical signage family**.
 
 The app is still a React + TypeScript interface driven by static JSON. Phase 4 adds a generated
 QR registry with one destination per verified building, floor and room, QR panels inside the
-existing information screens, deep-link handling for unknown IDs, and five print-ready board
-designs. There is no backend and no account system: every code resolves to a normal app URL.
+existing information screens, deep-link handling for unknown IDs, and eight print-sized board
+designs. It also proposes an accessibility and safety wayfinding system with an empty,
+survey-first location contract. There is no backend and no account system: every code resolves
+to a normal app URL.
 
 > **Important:** the outdoor geometry is an approximate, stylised vector trace of the supplied
 > satellite screenshot, and the indoor plans are scanned architect sheets. The route layer is
@@ -195,10 +197,19 @@ assets or the registry.
 - **Registry page** — `?page=qr` lists every record with search, type/status filters, uniqueness
   health checks, base-URL warnings, the regeneration commands, per-record deep-link tests and
   SVG/PNG downloads.
-- **Signage family** — `?page=signage` presents five coordinated boards with mockups, production
-  notes and print styles: A2 building entrance board, A3 floor directory, 150 × 100 mm room
-  plate, A3 department board and A2 visitor information board. Department boards reuse the
-  building code because department floor locations are not recorded.
+- **Signage family** — `?page=signage` presents eight coordinated boards with mockups,
+  production notes and print styles: A2 building entrance board, A3 floor directory,
+  150 × 100 mm room plate, A3 department board, A2 visitor information board, 1,200 × 200 mm
+  directional fingerpost, 200 × 200 mm regulatory plate and A2 temporary event board.
+  Department boards reuse the building code because department floor locations are not recorded.
+  Fingerpost arrows and distances are placeholders; they must be set from a surveyed walking
+  route.
+- **Proposed accessibility system** — `?page=accessibility` sets out 12 original pictograms,
+  10 sign templates (step-free entrance, lift, accessible WC, first aid, emergency exit,
+  assembly, refuge and more), a size/mounting table and a printable A4 field audit. It asserts
+  **zero** campus accessibility locations: every template is marked “Needs campus verification”
+  and the proposed record contract ships empty. It is a design proposal, not a compliance
+  certificate or an emergency plan.
 - **No backend** — the registry and assets are static files. The only runtime work is fetching
   the JSON and rendering the normal app routes.
 
@@ -256,14 +267,17 @@ campus-app/
 │  │  ├─ DataModal.tsx        # Sources, confidence key, routing/QR caveats, verification list
 │  │  ├─ QrCard.tsx           # Reusable QR image, status, download and copy actions
 │  │  ├─ QrRegistryPage.tsx   # ?page=qr: searchable registry, filters, health, regeneration
-│  │  ├─ SignagePage.tsx      # ?page=signage: five boards, mockups, production schedule
+│  │  ├─ SignagePage.tsx      # ?page=signage: eight boards, mockups, production schedule
+│  │  ├─ AccessibilityPage.tsx # ?page=accessibility: proposed pictograms, templates, A4 audit
+│  │  ├─ SafetyIcon.tsx       # Original accessibility and safety pictograms
 │  │  ├─ Legend.tsx
 │  │  ├─ ConfidenceBadge.tsx
 │  │  └─ Icon.tsx             # Inline icon set
 │  ├─ styles/
 │  │  ├─ app.css              # Application layout, components and QR panels
 │  │  ├─ qr-admin.css         # Registry page
-│  │  └─ signage.css          # Signage family, mockups and print styles
+│  │  ├─ signage.css          # Signage family, mockups and print styles
+│  │  └─ accessibility.css    # Proposed accessibility system and A4 print checklist
 │  └─ index.css               # Tokens, reset, global styles
 └─ index.html
 ```
@@ -390,7 +404,7 @@ margin) at 512 px, in both SVG and PNG.
 `useQrRegistry.ts` loads the JSON with the same base-URL-aware fetch helper as the other data
 hooks. `QrCard.tsx` is the single presentation for codes inside the building, floor and room
 panels. `QrRegistryPage.tsx` adds the searchable admin view and `SignagePage.tsx` renders the
-five boards from the same records, so a screen and a printed board can never disagree about the
+eight boards from the same records, so a screen and a printed board can never disagree about the
 destination.
 
 ---
@@ -615,5 +629,6 @@ list and this README in sync.
 
 ---
 
-*Phase 4 · QR identification, a static deep-link registry and the physical signage family.
-Phase 5 has not been started.*
+*Phase 4 · QR identification, the physical signage family, a proposed accessibility and safety
+system, and an honest survey-first data model. The original Phase 5 roadmap items remain
+unbuilt.*

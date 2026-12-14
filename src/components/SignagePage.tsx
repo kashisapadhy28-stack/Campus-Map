@@ -50,6 +50,27 @@ const boardFamilies = [
     placement: 'Main gate, security cabin or visitor reception.',
     mounting: 'Weatherproof freestanding frame or wall-mounted 5 mm panel.',
   },
+  {
+    id: 'F',
+    name: 'Directional fingerpost',
+    size: '1,200 × 200 mm landscape',
+    placement: 'Campus road junction or pedestrian decision point.',
+    mounting: 'Aluminium panel on two posts, 2,100 mm clear height.',
+  },
+  {
+    id: 'G',
+    name: 'Regulatory plate',
+    size: '200 × 200 mm square',
+    placement: 'Beside the relevant door or zone; one message per plate.',
+    mounting: '3 mm acrylic at 1,450 mm centre.',
+  },
+  {
+    id: 'H',
+    name: 'Temporary event board',
+    size: 'A2 portrait · 420 × 594 mm',
+    placement: 'Event entrance or registration desk; remove after the event.',
+    mounting: 'Foam board or snap frame, freestanding.',
+  },
 ]
 
 export function SignagePage({ registry, indoor, campus, loading, error, onRetry }: SignagePageProps) {
@@ -168,7 +189,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <div className="sgn-intro__actions">
               <a className="btn btn--primary" href="#board-family">
                 <Icon name="layers" size={16} />
-                View the five boards
+                View the eight boards
               </a>
               <a className="btn btn--ghost" href="#mockups">
                 <Icon name="building" size={16} />
@@ -178,7 +199,7 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
           </div>
           <div className="sgn-intro__stats">
             <div>
-              <strong>5</strong>
+              <strong>8</strong>
               <span>board types</span>
             </div>
             <div>
@@ -262,11 +283,12 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
           <div className="sgn-section-head">
             <div>
               <p className="eyebrow">The family</p>
-              <h2 id="family-title">Five boards, five jobs</h2>
+              <h2 id="family-title">Eight boards, one language</h2>
             </div>
             <p>
-              Each board answers one question at the exact moment a visitor asks it: where am I, what is on this
-              floor, which room is this, who is here, or how do I start?
+              The first five boards answer where am I, what is on this floor, which room is this, who is here and
+              how do I start. The fingerpost, regulatory plate and temporary event board complete the system for
+              decisions, rules and events.
             </p>
           </div>
 
@@ -308,6 +330,30 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
               <span>A2 landscape · 594 × 420 mm</span>
             </div>
             <VisitorBoard record={visitorRecord} campus={campus} />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--landscape sgn-sheet--fingerpost" id="fingerpost-board">
+            <div className="sgn-sheet__label">
+              <span>F · Directional fingerpost</span>
+              <span>1,200 × 200 mm landscape</span>
+            </div>
+            <FingerpostBoard record={visitorRecord} />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--square sgn-sheet--regulatory" id="regulatory-plate">
+            <div className="sgn-sheet__label">
+              <span>G · Regulatory plate</span>
+              <span>200 × 200 mm square</span>
+            </div>
+            <RegulatoryPlate />
+          </div>
+
+          <div className="sgn-sheet sgn-sheet--portrait sgn-sheet--a2-portrait" id="event-board">
+            <div className="sgn-sheet__label">
+              <span>H · Temporary event board</span>
+              <span>A2 portrait · 420 × 594 mm</span>
+            </div>
+            <TemporaryEventBoard record={visitorRecord} campus={campus} />
           </div>
         </section>
 
@@ -487,10 +533,10 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
             <div>
               <strong>Print output &amp; prepress</strong>
               <p>
-                Each sheet now prints at its declared size: A2, A3 or 150 × 100 mm. Bleed, crop marks, CMYK
-                conversion and a colour proof are <strong>not</strong> embedded in the browser output; add them at
-                prepress. The floor-plan extracts are scans, so confirm their resolution before enlarging. This is
-                a design sheet, not a fabrication proof.
+                Each sheet prints at its declared size: A2, A3, 1,200 × 200 mm, 200 × 200 mm or 150 × 100 mm.
+                Bleed, crop marks, CMYK conversion and a colour proof are <strong>not</strong> embedded in the
+                browser output; add them at prepress. The floor-plan extracts are scans, so confirm their resolution
+                before enlarging. This is a design sheet, not a fabrication proof.
               </p>
             </div>
           </div>
@@ -940,6 +986,169 @@ function VisitorBoard({ record, campus }: { record: QrRecord; campus: CampusData
       <footer className="sgn-board__foot">
         <span>{record.verification}</span>
         <span>Campus Navigator · Phase 4</span>
+      </footer>
+    </article>
+  )
+}
+
+const fingerDestinations = [
+  { label: 'Main Academic Block', kind: 'College & Visual Arts' },
+  { label: 'Padmabhushan Building', kind: 'Academic building' },
+  { label: 'Sports Complex', kind: 'Sports & gymnasium' },
+  { label: 'Parking', kind: 'West & South areas' },
+]
+
+function FingerpostBoard({ record }: { record: QrRecord }) {
+  return (
+    <article className="sgn-board sgn-board--fingerpost">
+      <div className="sgn-finger-main">
+        <div className="sgn-finger-brand">
+          <div className="sgn-finger-lockup">
+            <span className="campus-mark">
+              <Icon name="pin" size={20} />
+            </span>
+            <span>
+              <strong>PVPPCOE</strong>
+              <em>Campus Navigator</em>
+            </span>
+          </div>
+        </div>
+
+        <div className="sgn-finger-tabs">
+          {fingerDestinations.map((destination) => (
+            <div className="sgn-finger-tab" key={destination.label}>
+              <span className="sgn-finger-arrow" aria-hidden="true">→</span>
+              <span className="sgn-finger-copy">
+                <strong>{destination.label}</strong>
+                <small>{destination.kind}</small>
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="sgn-finger-qr">
+          <div className="sgn-finger-qr__frame">
+            <QrImage record={record} eager />
+          </div>
+          <span>Scan for the map</span>
+        </div>
+      </div>
+
+      <footer className="sgn-finger-foot">
+        <span>Example destinations · arrows and distances are placeholders</span>
+        <span>Set direction only from the surveyed walking route</span>
+      </footer>
+    </article>
+  )
+}
+
+function RegulatoryPlate() {
+  return (
+    <article className="sgn-board sgn-board--regulatory">
+      <header className="sgn-board__head sgn-reg-head">
+        <span className="sgn-reg-brand">
+          <span className="campus-mark">
+            <Icon name="pin" size={20} />
+          </span>
+          <strong>PVPPCOE</strong>
+        </span>
+        <span className="sgn-board__tag">Proposed policy</span>
+      </header>
+
+      <div className="sgn-reg-body">
+        <span className="sgn-reg-roundel" aria-hidden="true">
+          <i />
+        </span>
+        <div>
+          <p className="sgn-kicker">Campus-wide</p>
+          <h2>No smoking</h2>
+          <p>Example of four proposed regulatory plates. Confirm the policy with campus administration.</p>
+        </div>
+      </div>
+
+      <footer className="sgn-board__foot">
+        <span>Proposed plate · not an existing campus notice</span>
+        <span>200 × 200 mm</span>
+      </footer>
+    </article>
+  )
+}
+
+function TemporaryEventBoard({ record, campus }: { record: QrRecord; campus: CampusData | null }) {
+  return (
+    <article className="sgn-board sgn-board--temporary">
+      <header className="sgn-board__head">
+        <CampusLockup compact />
+        <span className="sgn-board__tag">Temporary event</span>
+      </header>
+
+      <div className="sgn-event-body">
+        <div className="sgn-event-edition">
+          <span>QUASAR 5.0</span>
+          <span>PS05 · Design &amp; Branding</span>
+        </div>
+        <h2>Campus Navigator</h2>
+        <p className="sgn-event-lede">
+          A campus identity and wayfinding prototype for PVPPCOE &amp; Visual Arts. This temporary board is an
+          event template, not a permanent campus sign.
+        </p>
+
+        <div className="sgn-event-fields">
+          <div>
+            <span>Venue</span>
+            <strong>Complete before print</strong>
+          </div>
+          <div>
+            <span>Date</span>
+            <strong>Complete before print</strong>
+          </div>
+          <div>
+            <span>Host</span>
+            <strong>PVPPCOE &amp; Visual Arts</strong>
+          </div>
+        </div>
+
+        <div className="sgn-event-highlights">
+          <span className="sgn-event-highlights__label">What to try</span>
+          <div>
+            <span>
+              <b>01</b>
+              Outdoor map
+              <small>Buildings, facilities and categories</small>
+            </span>
+            <span>
+              <b>02</b>
+              Indoor rooms
+              <small>Search floors, rooms and map pins</small>
+            </span>
+            <span>
+              <b>03</b>
+              Signs &amp; QR
+              <small>Scan a board or print a sheet</small>
+            </span>
+          </div>
+        </div>
+
+        <div className="sgn-event-bottom">
+          <div className="sgn-event-map">
+            {campus?.map.svg && <img src={publicUrl(campus.map.svg)} alt="Campus map overview" />}
+            <span>Stylised campus map · not to scale</span>
+          </div>
+          <div className="sgn-event-qr">
+            <div className="sgn-event-qr__frame">
+              <QrImage record={record} eager />
+            </div>
+            <span>
+              <strong>Scan to open the campus map</strong>
+              <small>No venue or date is asserted on this sheet until the event team fills it in.</small>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <footer className="sgn-board__foot">
+        <span>Remove after the event · do not mount as permanent signage</span>
+        <span>Campus Navigator · QUASAR 5.0</span>
       </footer>
     </article>
   )
