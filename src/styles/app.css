@@ -4999,6 +4999,54 @@ a.header-btn {
   background: #1e40af;
 }
 
+.route-walk-badge-3d {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 10px;
+  background: #1d4ed8;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.42);
+  pointer-events: none;
+  z-index: 8;
+}
+
+.route-walk-badge-3d::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: #1d4ed8;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.92);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.route-walk-badge-3d span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.route-walk-badge-3d strong {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.route-walk-badge-3d small {
+  font-size: 8.5px;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
 .compass-3d {
   position: absolute;
   top: 16px;

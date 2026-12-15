@@ -4,6 +4,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import type { CampusFacility, CampusPlace, PlannedRoute, UserLocation } from '../types'
 import {
   buildCampus3DScene,
+  getRouteMidpointSvg,
   LANDMARK_ANCHORS,
   rebuildRoute3D,
   svgToWorld,
@@ -67,6 +68,7 @@ export function CampusMap({
   const calloutRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
   const facilityRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
   const userBadgeRef = useRef<HTMLDivElement>(null)
+  const routeBadgeRef = useRef<HTMLDivElement>(null)
   const indoorPillRef = useRef<HTMLButtonElement>(null)
 
   const sceneHandlesRef = useRef<Campus3DSceneHandles | null>(null)
@@ -336,9 +338,13 @@ export function CampusMap({
       }
 
       const activeRoute = routeRef.current
-      if (activeRoute && activeRoute.points.length > 1 && indoorPillRef.current) {
+      if (activeRoute && activeRoute.points.length > 1 && routeBadgeRef.current) {
+        const mid = getRouteMidpointSvg(activeRoute.points)
+        if (mid) projectEl(routeBadgeRef.current, svgToWorld(mid[0], mid[1], 24), w, h)
+      }
+      if (activeRoute && activeRoute.points.length >= 1 && indoorPillRef.current) {
         const end = activeRoute.points[activeRoute.points.length - 1]
-        projectEl(indoorPillRef.current, svgToWorld(end[0], end[1], 32), w, h)
+        projectEl(indoorPillRef.current, svgToWorld(end[0], end[1], 56), w, h)
       }
 
       if (compassRef.current) {
@@ -370,14 +376,15 @@ export function CampusMap({
   useEffect(() => {
     const handles = sceneHandlesRef.current
     if (!handles) return
-    if (!userLocation) {
+    const showUserPin = Boolean(userLocation) && !route
+    if (!userLocation || !showUserPin) {
       handles.userPinGroup.visible = false
       return
     }
     const pos = svgToWorld(userLocation.x, userLocation.y, 0.8)
     handles.userPinGroup.position.copy(pos)
     handles.userPinGroup.visible = true
-  }, [userLocation])
+  }, [userLocation, route])
 
   useEffect(() => {
     const handles = sceneHandlesRef.current
@@ -397,10 +404,10 @@ export function CampusMap({
     }
     const cx = (minX + maxX) / 2
     const cy = (minY + maxY) / 2
-    const span = Math.max(maxX - minX, maxY - minY, 220)
-    const dist = THREE.MathUtils.clamp(span * 1.45, 340, 1050)
-    const dir = DEFAULT_OFFSET.clone().normalize()
-    flyTo(svgToWorld(cx, cy, 0), dir.multiplyScalar(dist), 640)
+    const span = Math.max(maxX - minX, maxY - minY, 240)
+    const dist = THREE.MathUtils.clamp(span * 1.45, 420, 1120)
+    const routeDir = new THREE.Vector3(-0.26, 0.78, -0.56).normalize()
+    flyTo(svgToWorld(cx, cy, 0), routeDir.multiplyScalar(dist), 640)
   }, [route, flyTo])
 
   useEffect(() => {
@@ -550,9 +557,22 @@ export function CampusMap({
           </button>
         ))}
 
-        {userLocation && (
+        {userLocation && !route && (
           <div className="user-pin-badge-3d" ref={userBadgeRef}>
             You are here · {userLocation.label}
+          </div>
+        )}
+
+        {route && route.points.length >= 2 && (
+          <div className="route-walk-badge-3d" ref={routeBadgeRef}>
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="9.5" cy="3.5" r="1.4" fill="#ffffff" stroke="none" />
+              <path d="M7 8.5 L9.2 6.5 L11.5 8 L13.5 9 M9.2 6.5 L8.5 11 L6.5 15.5 M8.5 11 L11.5 13 L11.5 16" />
+            </svg>
+            <span>
+              <strong>{route.verified ? 'Verified walk' : 'Campus walk'}</strong>
+              <small>{route.edges.length} {route.edges.length === 1 ? 'path' : 'paths'} · Not to scale</small>
+            </span>
           </div>
         )}
 

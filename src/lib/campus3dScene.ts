@@ -558,64 +558,126 @@ export function buildCampus3DScene(): Campus3DSceneHandles {
   }
 }
 
+export function getRouteMidpointSvg(points: [number, number][]): [number, number] | null {
+  if (points.length === 0) return null
+  if (points.length === 1) return points[0]
+  let total = 0
+  const lengths: number[] = []
+  for (let i = 1; i < points.length; i++) {
+    const len = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])
+    lengths.push(len)
+    total += len
+  }
+  if (total === 0) return points[0]
+  const half = total / 2
+  let acc = 0
+  for (let i = 0; i < lengths.length; i++) {
+    const next = acc + lengths[i]
+    if (next >= half) {
+      const t = lengths[i] === 0 ? 0 : (half - acc) / lengths[i]
+      return [
+        points[i][0] + (points[i + 1][0] - points[i][0]) * t,
+        points[i][1] + (points[i + 1][1] - points[i][1]) * t,
+      ]
+    }
+    acc = next
+  }
+  return points[Math.floor(points.length / 2)]
+}
+
 export function rebuildRoute3D(routeGroup: THREE.Group, route: PlannedRoute | null) {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
   while (routeGroup.children.length > 0) {
     const child = routeGroup.children[0]
     routeGroup.remove(child)
-    if (child instanceof THREE.Mesh) {
-      child.geometry.dispose()
-      if (Array.isArray(child.material)) child.material.forEach((m) => m.dispose())
-      else child.material.dispose()
-    }
+    child.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        geometries.add(node.geometry)
+        if (Array.isArray(node.material)) node.material.forEach((m) => materials.add(m))
+        else materials.add(node.material)
+      }
+    })
   }
-  if (!route || route.points.length < 2) return
+  geometries.forEach((g) => g.dispose())
+  materials.forEach((m) => m.dispose())
 
-  const worldPoints = route.points.map(([px, py]) => svgToWorld(px, py, 5.5))
-  const curve = new THREE.CatmullRomCurve3(worldPoints, false, 'catmullrom', 0.08)
+  if (!route || route.points.length === 0) return
 
-  // Glowing white casing underneath + vibrant blue route tube on top
-  const casingMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 })
-  const casingMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, Math.max(24, worldPoints.length * 10), 5.6, 10, false),
-    casingMat,
-  )
-  casingMesh.position.y = -0.8
-  routeGroup.add(casingMesh)
-
-  const blueMat = new THREE.MeshStandardMaterial({
-    color: route.verified ? '#2563eb' : '#3b82f6',
-    emissive: '#1d4ed8',
-    emissiveIntensity: 0.45,
-    roughness: 0.25,
-  })
-  const tubeMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, Math.max(24, worldPoints.length * 10), 3.7, 12, false),
-    blueMat,
-  )
-  routeGroup.add(tubeMesh)
-
-  // Start & arrival spheres
+  const worldPoints = route.points.map(([px, py]) => svgToWorld(px, py, 3.8))
   const startPt = worldPoints[0]
   const endPt = worldPoints[worldPoints.length - 1]
-  const startMarker = new THREE.Mesh(
-    new THREE.SphereGeometry(7, 16, 16),
-    new THREE.MeshStandardMaterial({ color: '#1d4ed8', emissive: '#1e40af', emissiveIntensity: 0.4 }),
-  )
-  startMarker.position.copy(startPt)
-  routeGroup.add(startMarker)
 
-  const endMarker = new THREE.Mesh(
-    new THREE.SphereGeometry(9, 18, 18),
-    new THREE.MeshStandardMaterial({ color: '#2563eb', emissive: '#3b82f6', emissiveIntensity: 0.6 }),
-  )
-  endMarker.position.copy(endPt)
-  routeGroup.add(endMarker)
+  if (worldPoints.length >= 2) {
+    // Evenly spaced blue walking dots along every path segment (@image style)
+    const dotCasingGeo = new THREE.CylinderGeometry(8.6, 8.6, 1.5, 20)
+    const dotCasingMat = new THREE.MeshBasicMaterial({ color: '#1e1b4b' })
+    const dotGeo = new THREE.CylinderGeometry(6.3, 6.3, 2.5, 20)
+    const dotMat = new THREE.MeshStandardMaterial({
+      color: '#3440f5',
+      emissive: '#222ee0',
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+    })
 
-  const endHalo = new THREE.Mesh(
-    new THREE.RingGeometry(13, 18, 28),
-    new THREE.MeshBasicMaterial({ color: '#60a5fa', side: THREE.DoubleSide, transparent: true, opacity: 0.85 }),
+    const spacing = 22
+    for (let i = 1; i < worldPoints.length; i++) {
+      const a = worldPoints[i - 1]
+      const b = worldPoints[i]
+      const segLen = a.distanceTo(b)
+      if (segLen < 4) continue
+      const steps = Math.max(1, Math.floor(segLen / spacing))
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps
+        // Leave clean breathing room for the white start dot and red end pin
+        if (i === 1 && t * segLen < 16) continue
+        if (i === worldPoints.length - 1 && (1 - t) * segLen < 18) continue
+        const px = a.x + (b.x - a.x) * t
+        const pz = a.z + (b.z - a.z) * t
+
+        const casing = new THREE.Mesh(dotCasingGeo, dotCasingMat)
+        casing.position.set(px, 3.3, pz)
+        const dot = new THREE.Mesh(dotGeo, dotMat)
+        dot.position.set(px, 3.9, pz)
+        routeGroup.add(casing, dot)
+      }
+    }
+
+    // White circular origin dot at route start
+    const originBorder = new THREE.Mesh(
+      new THREE.CylinderGeometry(12.5, 12.5, 1.8, 24),
+      new THREE.MeshBasicMaterial({ color: '#0f172a' }),
+    )
+    originBorder.position.set(startPt.x, 3.6, startPt.z)
+    const originFill = new THREE.Mesh(
+      new THREE.CylinderGeometry(9.2, 9.2, 2.8, 24),
+      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 }),
+    )
+    originFill.position.set(startPt.x, 4.1, startPt.z)
+    routeGroup.add(originBorder, originFill)
+  }
+
+  // Red 3D destination pin at the arrival point
+  const destPin = new THREE.Group()
+  const destMat = new THREE.MeshStandardMaterial({ color: '#ef2323', roughness: 0.24, metalness: 0.14 })
+  const destWhite = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 })
+  const destCone = new THREE.Mesh(new THREE.ConeGeometry(12, 28, 20), destMat)
+  destCone.rotation.x = Math.PI
+  destCone.position.y = 17
+  destCone.castShadow = true
+  const destHead = new THREE.Mesh(new THREE.SphereGeometry(13, 24, 20), destMat)
+  destHead.position.y = 32
+  destHead.castShadow = true
+  const destEye = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 27, 18), destWhite)
+  destEye.rotation.x = Math.PI / 2
+  destEye.position.y = 32
+  const destHalo = new THREE.Mesh(
+    new THREE.RingGeometry(11, 16, 28),
+    new THREE.MeshBasicMaterial({ color: '#ef2323', side: THREE.DoubleSide, transparent: true, opacity: 0.78 }),
   )
-  endHalo.rotation.x = -Math.PI / 2
-  endHalo.position.set(endPt.x, 1.9, endPt.z)
-  routeGroup.add(endHalo)
+  destHalo.rotation.x = -Math.PI / 2
+  destHalo.position.y = 1.9
+  destPin.add(destCone, destHead, destEye, destHalo)
+  destPin.position.set(endPt.x, 1.2, endPt.z)
+  routeGroup.add(destPin)
 }
