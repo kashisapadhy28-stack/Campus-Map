@@ -389,26 +389,38 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
       const isSelected = id === selectedRoomId
       const isHovered = id === hover?.room.id
       if (isSelected) {
-        visual.material.emissive.setHex(0xd97706)
-        visual.material.emissiveIntensity = 0.48
-        visual.material.opacity = 0.64
-        visual.material.depthWrite = true
-        visual.edgeMat.color.setHex(0xfbbf24)
-        visual.edgeMat.opacity = 0.96
+        visual.topMat.emissive.setHex(0xd97706)
+        visual.topMat.emissiveIntensity = 0.34
+        visual.wallMat.emissive.setHex(0xd97706)
+        visual.wallMat.emissiveIntensity = 0.36
+        if (visual.isCirculation) {
+          visual.topMat.opacity = 0.38
+          visual.wallMat.opacity = 0.38
+        }
+        visual.edgeMat.color.setHex(0xf59e0b)
+        visual.edgeMat.opacity = 1
       } else if (isHovered) {
-        visual.material.emissive.setHex(0x2563eb)
-        visual.material.emissiveIntensity = 0.28
-        visual.material.opacity = 0.44
-        visual.material.depthWrite = false
+        visual.topMat.emissive.setHex(0x2563eb)
+        visual.topMat.emissiveIntensity = 0.22
+        visual.wallMat.emissive.setHex(0x2563eb)
+        visual.wallMat.emissiveIntensity = 0.24
+        if (visual.isCirculation) {
+          visual.topMat.opacity = 0.24
+          visual.wallMat.opacity = 0.24
+        }
         visual.edgeMat.color.setHex(0x2563eb)
-        visual.edgeMat.opacity = 0.85
+        visual.edgeMat.opacity = 0.92
       } else {
-        visual.material.emissive.setHex(0x000000)
-        visual.material.emissiveIntensity = 0
-        visual.material.opacity = visual.anchor.height <= 8 ? 0.16 : 0.28
-        visual.material.depthWrite = false
+        visual.topMat.emissive.setHex(0x000000)
+        visual.topMat.emissiveIntensity = 0
+        visual.wallMat.emissive.setHex(0x000000)
+        visual.wallMat.emissiveIntensity = 0
+        if (visual.isCirculation) {
+          visual.topMat.opacity = 0.05
+          visual.wallMat.opacity = 0.05
+        }
         visual.edgeMat.color.setHex(0x1e293b)
-        visual.edgeMat.opacity = visual.anchor.height <= 8 ? 0.24 : 0.48
+        visual.edgeMat.opacity = visual.isCirculation ? 0.14 : 0.78
       }
     })
 

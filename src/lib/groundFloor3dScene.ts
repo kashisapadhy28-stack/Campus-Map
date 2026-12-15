@@ -30,10 +30,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Workshop 001',
     cx: 321,
     cy: 154,
-    height: 36,
+    height: 42,
     priority: 10,
     minZoomDist: 4000,
-    tint: '#c4b5fd',
+    tint: '#d9c8df',
     badgeBg: '#6d28d9',
     icon: 'building',
     poly: [
@@ -48,17 +48,18 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Washrooms',
     cx: 452,
     cy: 204,
-    height: 18,
+    height: 24,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#99f6e4',
+    tint: '#9fd9c7',
     badgeBg: '#0d9488',
     icon: 'users',
     poly: [
-      [413, 170],
-      [467, 160],
-      [507, 216],
-      [429, 252],
+      [416, 174],
+      [456, 148],
+      [506, 216],
+      [442, 254],
+      [408, 210],
     ],
   },
   {
@@ -66,10 +67,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Exam Section',
     cx: 325,
     cy: 348,
-    height: 24,
+    height: 28,
     priority: 8,
     minZoomDist: 4000,
-    tint: '#fde68a',
+    tint: '#ede2a8',
     badgeBg: '#b45309',
     icon: 'pen',
     poly: [
@@ -84,10 +85,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Tutorial 004',
     cx: 372,
     cy: 405,
-    height: 22,
+    height: 25,
     priority: 7,
     minZoomDist: 4000,
-    tint: '#bae6fd',
+    tint: '#b2d0de',
     badgeBg: '#2563eb',
     icon: 'pen',
     poly: [
@@ -102,10 +103,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Laboratory',
     cx: 486,
     cy: 278,
-    height: 28,
+    height: 32,
     priority: 9,
     minZoomDist: 4000,
-    tint: '#f9a8d4',
+    tint: '#f2a1c1',
     badgeBg: '#0f766e',
     icon: 'sparkle',
     poly: [
@@ -120,10 +121,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Language Lab',
     cx: 526,
     cy: 328,
-    height: 24,
+    height: 28,
     priority: 7,
     minZoomDist: 4000,
-    tint: '#f9a8d4',
+    tint: '#f2a1c1',
     badgeBg: '#0f766e',
     icon: 'sparkle',
     poly: [
@@ -138,10 +139,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Kitchen',
     cx: 552,
     cy: 366,
-    height: 22,
+    height: 26,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#fed7aa',
+    tint: '#f2cca0',
     badgeBg: '#ea580c',
     icon: 'food',
     poly: [
@@ -156,10 +157,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Canteen 006-B',
     cx: 586,
     cy: 422,
-    height: 28,
+    height: 32,
     priority: 9,
     minZoomDist: 4000,
-    tint: '#fdba74',
+    tint: '#f2cca0',
     badgeBg: '#ea580c',
     icon: 'food',
     poly: [
@@ -174,10 +175,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Generator',
     cx: 620,
     cy: 480,
-    height: 18,
+    height: 22,
     priority: 5,
     minZoomDist: 4000,
-    tint: '#cbd5e1',
+    tint: '#d3d9e0',
     badgeBg: '#475569',
     icon: 'pin',
     poly: [
@@ -192,10 +193,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Boys Room 009-A',
     cx: 584,
     cy: 544,
-    height: 18,
+    height: 22,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#99f6e4',
+    tint: '#9fd9c7',
     badgeBg: '#0d9488',
     icon: 'users',
     poly: [
@@ -210,10 +211,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Principal 010',
     cx: 488,
     cy: 636,
-    height: 20,
+    height: 24,
     priority: 8,
     minZoomDist: 4000,
-    tint: '#fca5a5',
+    tint: '#ebb0a3',
     badgeBg: '#6d28d9',
     icon: 'admin',
     poly: [
@@ -228,10 +229,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'PA 010-A',
     cx: 534,
     cy: 636,
-    height: 26,
+    height: 24,
     priority: 5,
     minZoomDist: 4000,
-    tint: '#fef08a',
+    tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
     poly: [
@@ -246,10 +247,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Admin 011',
     cx: 585,
     cy: 633,
-    height: 18,
+    height: 24,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#fef08a',
+    tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
     poly: [
@@ -264,10 +265,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Admin 012',
     cx: 508,
     cy: 690,
-    height: 18,
+    height: 24,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#fef08a',
+    tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
     poly: [
@@ -282,10 +283,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Registrar 013',
     cx: 590,
     cy: 690,
-    height: 18,
+    height: 24,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#fef08a',
+    tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
     poly: [
@@ -300,10 +301,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Accounts 014',
     cx: 505,
     cy: 734,
-    height: 20,
+    height: 24,
     priority: 8,
     minZoomDist: 4000,
-    tint: '#fde68a',
+    tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
     poly: [
@@ -318,10 +319,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Board Room 015',
     cx: 584,
     cy: 756,
-    height: 22,
+    height: 28,
     priority: 7,
     minZoomDist: 4000,
-    tint: '#fca5a5',
+    tint: '#ebb0a3',
     badgeBg: '#b91c1c',
     icon: 'users',
     poly: [
@@ -336,10 +337,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Reception 016',
     cx: 506,
     cy: 786,
-    height: 18,
+    height: 24,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#bae6fd',
+    tint: '#b2d0de',
     badgeBg: '#2563eb',
     icon: 'info',
     poly: [
@@ -354,10 +355,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Trustee 017',
     cx: 462,
     cy: 833,
-    height: 18,
+    height: 24,
     priority: 6,
     minZoomDist: 4000,
-    tint: '#fca5a5',
+    tint: '#ebb0a3',
     badgeBg: '#6d28d9',
     icon: 'admin',
     poly: [
@@ -372,10 +373,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Trustee 017-A',
     cx: 536,
     cy: 833,
-    height: 26,
+    height: 24,
     priority: 5,
     minZoomDist: 4000,
-    tint: '#fca5a5',
+    tint: '#ebb0a3',
     badgeBg: '#6d28d9',
     icon: 'admin',
     poly: [
@@ -390,10 +391,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'First Aid 018',
     cx: 594,
     cy: 833,
-    height: 20,
+    height: 24,
     priority: 9,
     minZoomDist: 4000,
-    tint: '#99f6e4',
+    tint: '#9fd9c7',
     badgeBg: '#dc2626',
     icon: 'first-aid',
     poly: [
@@ -408,10 +409,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Computer Centre 019',
     cx: 518,
     cy: 902,
-    height: 28,
+    height: 36,
     priority: 10,
     minZoomDist: 4000,
-    tint: '#f9a8d4',
+    tint: '#f2a1c1',
     badgeBg: '#0f766e',
     icon: 'monitor',
     poly: [
@@ -426,7 +427,7 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Entrance Foyer',
     cx: 430,
     cy: 482,
-    height: 6,
+    height: 2,
     priority: 1,
     minZoomDist: 4000,
     tint: '#e2e8f0',
@@ -444,7 +445,7 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Corridor',
     cx: 446,
     cy: 686,
-    height: 6,
+    height: 2,
     priority: 4,
     minZoomDist: 4000,
     tint: '#e2e8f0',
@@ -463,8 +464,10 @@ export interface GroundRoomVisual {
   anchor: GroundRoomAnchor
   group: THREE.Group
   mesh: THREE.Mesh
-  material: THREE.MeshStandardMaterial
+  topMat: THREE.MeshStandardMaterial
+  wallMat: THREE.MeshStandardMaterial
   edgeMat: THREE.LineBasicMaterial
+  isCirculation: boolean
 }
 
 export interface GroundFloor3DHandles {
@@ -475,6 +478,40 @@ export interface GroundFloor3DHandles {
   userPinGroup: THREE.Group
   userPinRing: THREE.Mesh
   disposables: Array<{ dispose: () => void }>
+}
+
+function createRoomWallTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+
+  // Crisp architectural stone-cream wall
+  ctx.fillStyle = '#e7e1d4'
+  ctx.fillRect(0, 0, 256, 128)
+
+  // Bottom dark plinth skirting
+  ctx.fillStyle = '#52606d'
+  ctx.fillRect(0, 106, 256, 22)
+
+  // Top parapet / cornice rim
+  ctx.fillStyle = '#334155'
+  ctx.fillRect(0, 0, 256, 14)
+
+  // Architectural glass transom windows
+  ctx.fillStyle = '#3b5772'
+  for (let x = 18; x < 238; x += 48) {
+    ctx.fillRect(x, 30, 30, 48)
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.34)'
+    ctx.fillRect(x + 3, 33, 12, 42)
+    ctx.fillStyle = '#3b5772'
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = THREE.RepeatWrapping
+  tex.wrapT = THREE.ClampToEdgeWrapping
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }
 
 function buildExtrudedRoomGeometry(poly: Array<[number, number]>, height: number): THREE.ExtrudeGeometry {
@@ -488,12 +525,30 @@ function buildExtrudedRoomGeometry(poly: Array<[number, number]>, height: number
   shape.closePath()
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: height,
-    bevelEnabled: true,
-    bevelThickness: 0.9,
-    bevelSize: 0.9,
-    bevelSegments: 2,
+    bevelEnabled: false,
   })
   geo.rotateX(-Math.PI / 2)
+
+  // Project planar plan UVs onto top/bottom cap vertices (group 0) and clean 0..1 facade UVs onto walls (group 1)
+  const pos = geo.attributes.position
+  const uv = geo.attributes.uv
+  const groups = geo.groups
+  for (const grp of groups) {
+    for (let i = grp.start; i < grp.start + grp.count; i++) {
+      const vx = pos.getX(i)
+      const vy = pos.getY(i)
+      const vz = pos.getZ(i)
+      if (grp.materialIndex === 0) {
+        const imgX = vx + GROUND_CENTER_X
+        const imgY = vz + GROUND_CENTER_Z
+        uv.setXY(i, imgX / GROUND_IMG_W, 1 - imgY / GROUND_IMG_H)
+      } else {
+        uv.setXY(i, (vx + vz) * 0.015, THREE.MathUtils.clamp(vy / Math.max(height, 1), 0, 1))
+      }
+    }
+  }
+  uv.needsUpdate = true
+  geo.computeVertexNormals()
   return geo
 }
 
@@ -539,12 +594,14 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
   floorTex.colorSpace = THREE.SRGBColorSpace
   floorTex.anisotropy = 8
 
+  const wallTex = track(createRoomWallTexture())
+
   const planPlaneGeo = track(new THREE.PlaneGeometry(GROUND_IMG_W, GROUND_IMG_H))
   planPlaneGeo.rotateX(-Math.PI / 2)
   const planPlaneMat = track(
     new THREE.MeshStandardMaterial({
       map: floorTex,
-      roughness: 0.88,
+      roughness: 0.92,
       metalness: 0.02,
     }),
   )
@@ -553,28 +610,52 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
   planPlane.receiveShadow = true
   root.add(planPlane)
 
-  // Extruded translucent 3D architectural room volumes over the clean floorplan
+  // Solid 3D extruded architectural room blocks: textured floor-plan top cap + opaque facade walls casting real shadows
   const rooms = new Map<string, GroundRoomVisual>()
   const clickableMeshes: THREE.Mesh[] = []
 
   for (const anchor of GROUND_3D_ROOMS) {
     const group = new THREE.Group()
     group.userData.roomId = anchor.id
+    const isCirculation = anchor.height <= 4
 
     const geo = track(buildExtrudedRoomGeometry(anchor.poly, anchor.height))
-    const mat = track(
-      new THREE.MeshStandardMaterial({
-        color: anchor.tint,
-        roughness: 0.42,
-        metalness: 0.05,
-        transparent: true,
-        opacity: anchor.height <= 8 ? 0.16 : 0.28,
-        depthWrite: false,
-      }),
+    const topMat = track(
+      isCirculation
+        ? new THREE.MeshStandardMaterial({
+            color: anchor.tint,
+            roughness: 0.75,
+            transparent: true,
+            opacity: 0.05,
+            depthWrite: false,
+          })
+        : new THREE.MeshStandardMaterial({
+            map: floorTex,
+            color: '#ffffff',
+            roughness: 0.65,
+            metalness: 0.04,
+          }),
     )
-    const mesh = new THREE.Mesh(geo, mat)
-    mesh.position.y = 0.25
-    mesh.castShadow = false
+    const wallMat = track(
+      isCirculation
+        ? new THREE.MeshStandardMaterial({
+            color: anchor.tint,
+            roughness: 0.75,
+            transparent: true,
+            opacity: 0.05,
+            depthWrite: false,
+          })
+        : new THREE.MeshStandardMaterial({
+            map: wallTex,
+            color: '#f5f2eb',
+            roughness: 0.62,
+            metalness: 0.06,
+          }),
+    )
+
+    const mesh = new THREE.Mesh(geo, [topMat, wallMat])
+    mesh.position.y = 0.2
+    mesh.castShadow = !isCirculation
     mesh.receiveShadow = true
     mesh.userData.roomId = anchor.id
     group.add(mesh)
@@ -583,16 +664,16 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
     const edgeMat = track(
       new THREE.LineBasicMaterial({
         color: '#1e293b',
-        transparent: true,
-        opacity: anchor.height <= 8 ? 0.24 : 0.48,
+        transparent: isCirculation,
+        opacity: isCirculation ? 0.14 : 0.78,
       }),
     )
     const edges = new THREE.LineSegments(edgeGeo, edgeMat)
-    edges.position.y = 0.25
+    edges.position.y = 0.2
     group.add(edges)
 
     clickableMeshes.push(mesh)
-    rooms.set(anchor.id, { anchor, group, mesh, material: mat, edgeMat })
+    rooms.set(anchor.id, { anchor, group, mesh, topMat, wallMat, edgeMat, isCirculation })
     root.add(group)
   }
 
