@@ -610,9 +610,9 @@ export function rebuildRoute3D(routeGroup: THREE.Group, route: PlannedRoute | nu
 
   if (worldPoints.length >= 2) {
     // Evenly spaced blue walking dots along every path segment (@image style)
-    const dotCasingGeo = new THREE.CylinderGeometry(8.6, 8.6, 1.5, 20)
+    const dotCasingGeo = new THREE.CylinderGeometry(7.3, 7.3, 1.5, 20)
     const dotCasingMat = new THREE.MeshBasicMaterial({ color: '#1e1b4b' })
-    const dotGeo = new THREE.CylinderGeometry(6.3, 6.3, 2.5, 20)
+    const dotGeo = new THREE.CylinderGeometry(5.2, 5.2, 2.5, 20)
     const dotMat = new THREE.MeshStandardMaterial({
       color: '#3440f5',
       emissive: '#222ee0',
@@ -620,7 +620,7 @@ export function rebuildRoute3D(routeGroup: THREE.Group, route: PlannedRoute | nu
       roughness: 0.25,
     })
 
-    const spacing = 22
+    const spacing = 14
     for (let i = 1; i < worldPoints.length; i++) {
       const a = worldPoints[i - 1]
       const b = worldPoints[i]
@@ -630,8 +630,8 @@ export function rebuildRoute3D(routeGroup: THREE.Group, route: PlannedRoute | nu
       for (let s = 0; s <= steps; s++) {
         const t = s / steps
         // Leave clean breathing room for the white start dot and red end pin
-        if (i === 1 && t * segLen < 16) continue
-        if (i === worldPoints.length - 1 && (1 - t) * segLen < 18) continue
+        if (i === 1 && t * segLen < 14) continue
+        if (i === worldPoints.length - 1 && (1 - t) * segLen < 16) continue
         const px = a.x + (b.x - a.x) * t
         const pz = a.z + (b.z - a.z) * t
 
