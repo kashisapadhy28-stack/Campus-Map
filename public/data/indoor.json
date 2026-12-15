@@ -17,8 +17,8 @@
       "level": 0,
       "svg": "maps/floor-ground.svg",
       "note": "Entrances, workshop, canteen, administration and the computer centre.",
-      "imageWidth": 2210,
-      "imageHeight": 930,
+      "imageWidth": 934,
+      "imageHeight": 1024,
       "sourcePage": 7,
       "roomCount": 29,
       "pinnedCount": 23,
@@ -39,8 +39,8 @@
           "area": "B-wing workshop hall",
           "confidence": "verified",
           "note": null,
-          "x": 429,
-          "y": 777,
+          "x": 321,
+          "y": 154,
           "hasPin": true
         },
         {
@@ -67,8 +67,8 @@
           "area": "48 sq.m",
           "confidence": "verified",
           "note": null,
-          "x": 857,
-          "y": 759,
+          "x": 334,
+          "y": 350,
           "hasPin": true
         },
         {
@@ -81,8 +81,8 @@
           "area": "33 sq.m",
           "confidence": "verified",
           "note": null,
-          "x": 1003,
-          "y": 700,
+          "x": 370,
+          "y": 403,
           "hasPin": true
         },
         {
@@ -95,8 +95,8 @@
           "area": "54 sq.m",
           "confidence": "verified",
           "note": null,
-          "x": 744,
-          "y": 457,
+          "x": 486,
+          "y": 278,
           "hasPin": true
         },
         {
@@ -109,8 +109,8 @@
           "area": null,
           "confidence": "partial",
           "note": "Area statement lists cafeteria 006-A & B. The printed label next to this position is partly merged with the language room text; confirm the A/B split on site.",
-          "x": 837,
-          "y": 400,
+          "x": 519,
+          "y": 328,
           "hasPin": true
         },
         {
@@ -123,8 +123,8 @@
           "area": "133 sq.m",
           "confidence": "verified",
           "note": "Kitchen is the adjoining room.",
-          "x": 1016,
-          "y": 256,
+          "x": 580,
+          "y": 420,
           "hasPin": true
         },
         {
@@ -165,8 +165,8 @@
           "area": null,
           "confidence": "verified",
           "note": "Area statement also lists rooms 603/604 as boys common rooms on the sixth floor.",
-          "x": 1256,
-          "y": 268,
+          "x": 580,
+          "y": 542,
           "hasPin": true
         },
         {
@@ -179,8 +179,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1462,
-          "y": 465,
+          "x": 494,
+          "y": 638,
           "hasPin": true
         },
         {
@@ -193,8 +193,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1482,
-          "y": 434,
+          "x": 532,
+          "y": 638,
           "hasPin": true
         },
         {
@@ -207,8 +207,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1491,
-          "y": 365,
+          "x": 579,
+          "y": 633,
           "hasPin": true
         },
         {
@@ -221,8 +221,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1606,
-          "y": 425,
+          "x": 513,
+          "y": 690,
           "hasPin": true
         },
         {
@@ -235,8 +235,8 @@
           "area": null,
           "confidence": "partial",
           "note": "Numbers 012/014/016 are clear; 013 is inferred from the administration block and the area statement.",
-          "x": 1590,
-          "y": 440,
+          "x": 584,
+          "y": 690,
           "hasPin": true
         },
         {
@@ -249,8 +249,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1698,
-          "y": 421,
+          "x": 510,
+          "y": 734,
           "hasPin": true
         },
         {
@@ -263,8 +263,8 @@
           "area": null,
           "confidence": "partial",
           "note": "Board room label is visible but the OCR text layer merged it with neighbouring rooms.",
-          "x": 1750,
-          "y": 393,
+          "x": 577,
+          "y": 756,
           "hasPin": true
         },
         {
@@ -277,8 +277,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1815,
-          "y": 419,
+          "x": 510,
+          "y": 785,
           "hasPin": true
         },
         {
@@ -291,8 +291,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1916,
-          "y": 494,
+          "x": 468,
+          "y": 833,
           "hasPin": true
         },
         {
@@ -305,8 +305,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1905,
-          "y": 482,
+          "x": 535,
+          "y": 833,
           "hasPin": true
         },
         {
@@ -319,8 +319,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1839,
-          "y": 534,
+          "x": 584,
+          "y": 833,
           "hasPin": true
         },
         {
@@ -333,8 +333,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 2035,
-          "y": 435,
+          "x": 518,
+          "y": 900,
           "hasPin": true
         },
         {
@@ -375,8 +375,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 922,
-          "y": 321,
+          "x": 545,
+          "y": 368,
           "hasPin": true
         },
         {
@@ -389,8 +389,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1108,
-          "y": 232,
+          "x": 614,
+          "y": 480,
           "hasPin": true
         },
         {
@@ -403,8 +403,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 972,
-          "y": 498,
+          "x": 430,
+          "y": 482,
           "hasPin": true
         },
         {
@@ -417,8 +417,8 @@
           "area": null,
           "confidence": "verified",
           "note": null,
-          "x": 1640,
-          "y": 561,
+          "x": 453,
+          "y": 686,
           "hasPin": true
         },
         {

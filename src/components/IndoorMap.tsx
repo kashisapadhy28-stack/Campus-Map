@@ -1,14 +1,62 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IndoorFloor, IndoorRoom, ViewBox } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 
-const MIN_W = 220
+const MIN_W = 200
 const PAN_MARGIN = 160
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+const GROUND_CALLOUT_LABELS: Record<string, { label: string; priority: number }> = {
+  'ground-001': { label: 'Workshop 001', priority: 10 },
+  'ground-005': { label: 'Laboratory', priority: 9 },
+  'ground-003': { label: 'Exam Section', priority: 8 },
+  'ground-006-b': { label: 'Canteen 006-B', priority: 9 },
+  'ground-010': { label: 'Principal Cabin', priority: 8 },
+  'ground-014': { label: 'Accounts 014', priority: 8 },
+  'ground-018': { label: 'First Aid 018', priority: 9 },
+  'ground-019': { label: 'Computer Centre 019', priority: 10 },
+  'ground-004': { label: 'Tutorial Room 004', priority: 5 },
+  'ground-006-a': { label: 'Language Lab', priority: 5 },
+  'ground-009-a': { label: 'Boys Room 009-A', priority: 5 },
+  'ground-011': { label: 'Office Admin 011', priority: 5 },
+  'ground-012': { label: 'Admin Office 012', priority: 4 },
+  'ground-013': { label: 'Registrar 013', priority: 4 },
+  'ground-015': { label: 'Board Room 015', priority: 5 },
+  'ground-016': { label: 'Reception 016', priority: 5 },
+  'ground-017': { label: 'Trustee Cabin 017', priority: 4 },
+  'ground-017-a': { label: 'Trustee 017-A', priority: 3 },
+  'ground-010-a': { label: 'P.A. to Principal', priority: 3 },
+  'ground-kitchen': { label: 'Kitchen', priority: 3 },
+  'ground-generator-room': { label: 'Generator', priority: 3 },
+  'ground-main-corridor': { label: 'Main Corridor', priority: 2 },
+  'ground-open-to-sky': { label: 'Entrance Foyer', priority: 1 },
+}
+
+function getRoomBadgeStyle(room: IndoorRoom): { icon: IconName; bg: string } {
+  if (room.id === 'ground-018') return { icon: 'first-aid', bg: '#dc2626' }
+  if (room.id === 'ground-006-b' || room.id === 'ground-kitchen') {
+    return { icon: 'food', bg: '#ea580c' }
+  }
+  if (room.id === 'ground-019') return { icon: 'monitor', bg: '#0f766e' }
+  switch (room.category) {
+    case 'lab':
+      return { icon: 'sparkle', bg: '#0f766e' }
+    case 'workshop':
+      return { icon: 'building', bg: '#6d28d9' }
+    case 'classroom':
+      return { icon: 'pen', bg: '#2563eb' }
+    case 'office':
+      return { icon: 'admin', bg: '#d97706' }
+    case 'amenity':
+      return { icon: 'users', bg: '#0d9488' }
+    default:
+      return { icon: 'pin', bg: '#475569' }
+  }
+}
 
 interface IndoorMapProps {
   floor: IndoorFloor
@@ -39,6 +87,7 @@ export function IndoorMap({
   const [panning, setPanning] = useState(false)
   const [hover, setHover] = useState<{ room: IndoorRoom; x: number; y: number } | null>(null)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [wrapSize, setWrapSize] = useState({ w: 0, h: 0 })
   const animationRef = useRef(0)
   const hoverFrameRef = useRef(0)
   const didDragRef = useRef(false)
@@ -103,6 +152,9 @@ export function IndoorMap({
           .replace(/<!--[\s\S]*?-->/g, '')
           .replace(/^[\s\S]*?<svg[^>]*>/i, '')
           .replace(/<\/svg>\s*$/i, '')
+          .replace(/href=(["'])(?!data:|https?:|\/)(maps\/[^"']+)\1/gi, (_m, q: string, rel: string) => {
+            return `href=${q}${publicUrl(rel)}${q}`
+          })
         cacheRef.current.set(floor.id, inner)
         setMarkup(inner)
         setLoading(false)
@@ -155,15 +207,44 @@ export function IndoorMap({
   }, [])
 
   useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const update = () => {
+      const rect = el.getBoundingClientRect()
+      setWrapSize({ w: rect.width, h: rect.height })
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
     if (!selectedRoomId) return
     const room = roomMap.get(selectedRoomId)
     if (!room || room.x === null || room.y === null) return
     const svg = svgRef.current
     const rect = svg?.getBoundingClientRect()
-    const aspect = rect && rect.width > 0 && rect.height > 0 ? rect.width / rect.height : 2.2
-    let targetW = 620
+    const aspect = rect && rect.width > 0 && rect.height > 0 ? rect.width / rect.height : 1.5
+    let targetW = floor.id === 'ground' ? 360 : 620
     let targetH = targetW / aspect
-    if (targetH < 380) {
+    if (floor.id === 'ground') {
+      const roomEl = svg?.querySelector<SVGGraphicsElement>(
+        `[data-room-id="${selectedRoomId}"] .indoor-room__zone`,
+      )
+      if (roomEl) {
+        const bbox = roomEl.getBBox()
+        targetW = clamp(Math.max(bbox.width * 3.1, 260), 260, 440)
+        targetH = targetW / aspect
+        if (targetH < Math.max(bbox.height * 2.5, 280)) {
+          targetH = Math.max(bbox.height * 2.5, 280)
+          targetW = targetH * aspect
+        }
+      } else if (targetH < 300) {
+        targetH = 300
+        targetW = targetH * aspect
+      }
+    } else if (targetH < 380) {
       targetH = 380
       targetW = targetH * aspect
     }
@@ -171,7 +252,7 @@ export function IndoorMap({
       clampView({ x: room.x - targetW / 2, y: room.y - targetH / 2, w: targetW, h: targetH }),
       560,
     )
-  }, [selectedRoomId, roomMap, animateTo, clampView])
+  }, [selectedRoomId, roomMap, floor.id, animateTo, clampView])
 
   useEffect(() => {
     const svg = svgRef.current
@@ -350,8 +431,98 @@ export function IndoorMap({
     }
   }
 
+  const projectedCallouts = useMemo(() => {
+    if (floor.id !== 'ground' || loading || error || wrapSize.w <= 0 || wrapSize.h <= 0) {
+      return {
+        pills: [] as Array<{ room: IndoorRoom; label: string; left: number; top: number; icon: IconName; bg: string }>,
+        youHere: null as { left: number; top: number } | null,
+      }
+    }
+    const scale = Math.min(wrapSize.w / viewBox.w, wrapSize.h / viewBox.h)
+    const renderW = viewBox.w * scale
+    const renderH = viewBox.h * scale
+    const offsetX = (wrapSize.w - renderW) / 2
+    const offsetY = (wrapSize.h - renderH) / 2
+    const project = (sx: number, sy: number) => ({
+      left: offsetX + (sx - viewBox.x) * scale,
+      top: offsetY + (sy - viewBox.y) * scale,
+    })
+
+    const zoomFactor = floor.imageWidth / Math.max(1, viewBox.w)
+    const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
+    const entranceAnchor = project(454, 518)
+    const youHereVisible =
+      entranceAnchor.left > 40 &&
+      entranceAnchor.left < wrapSize.w - 40 &&
+      entranceAnchor.top > 72 &&
+      entranceAnchor.top < wrapSize.h - 46
+
+    if (youHereVisible) {
+      placed.push({
+        x1: entranceAnchor.left - 88,
+        y1: entranceAnchor.top - 40,
+        x2: entranceAnchor.left + 88,
+        y2: entranceAnchor.top + 6,
+      })
+    }
+
+    const candidates = floor.rooms
+      .filter((r) => r.hasPin && r.x !== null && r.y !== null && r.id !== 'ground-open-to-sky')
+      .map((room) => {
+        const meta = GROUND_CALLOUT_LABELS[room.id] ?? { label: room.name, priority: 1 }
+        const badge = getRoomBadgeStyle(room)
+        const isSelected = room.id === selectedRoomId
+        const isHovered = hover?.room.id === room.id
+        return {
+          room,
+          label: meta.label,
+          priority: (isSelected ? 1000 : isHovered ? 500 : 0) + meta.priority,
+          minZoom: meta.priority >= 8 ? 0.5 : meta.priority >= 5 ? 1.28 : 1.75,
+          isSelected,
+          isHovered,
+          ...badge,
+        }
+      })
+      .sort((a, b) => b.priority - a.priority)
+
+    const pills: Array<{ room: IndoorRoom; label: string; left: number; top: number; icon: IconName; bg: string }> = []
+    for (const item of candidates) {
+      if (!item.isSelected && !item.isHovered && zoomFactor < item.minZoom) continue
+      const pos = project(item.room.x as number, item.room.y as number)
+      if (pos.left < 24 || pos.left > wrapSize.w - 24 || pos.top < 64 || pos.top > wrapSize.h - 42) {
+        continue
+      }
+      const boxW = Math.min(200, Math.max(88, item.label.length * 6.4 + 42))
+      const boxH = 30
+      const rect = {
+        x1: pos.left - boxW / 2 - 4,
+        y1: pos.top - boxH - 12,
+        x2: pos.left + boxW / 2 + 4,
+        y2: pos.top - 2,
+      }
+      const overlaps =
+        !item.isSelected &&
+        placed.some((other) => !(rect.x2 < other.x1 || rect.x1 > other.x2 || rect.y2 < other.y1 || rect.y1 > other.y2))
+      if (overlaps) continue
+      placed.push(rect)
+      pills.push({
+        room: item.room,
+        label: item.label,
+        left: pos.left,
+        top: pos.top,
+        icon: item.icon,
+        bg: item.bg,
+      })
+    }
+
+    return {
+      pills,
+      youHere: youHereVisible ? entranceAnchor : null,
+    }
+  }, [floor.id, floor.imageWidth, floor.rooms, loading, error, wrapSize, viewBox, selectedRoomId, hover])
+
   return (
-    <div className={`indoor-wrap${panning ? ' is-panning' : ''}`} ref={wrapRef}>
+    <div className={`indoor-wrap${panning ? ' is-panning' : ''}${floor.id === 'ground' ? ' is-clean-plan' : ''}`} ref={wrapRef}>
       <div className="indoor-toolbar">
         <div className="floor-switcher" role="group" aria-label="Select a floor">
           {floors.map((entry) => (
@@ -387,7 +558,7 @@ export function IndoorMap({
 
       <svg
         ref={svgRef}
-        className={`indoor-svg${selectedRoomId ? ' has-selection' : ''}`}
+        className={`indoor-svg${selectedRoomId ? ' has-selection' : ''}${floor.id === 'ground' ? ' is-clean-plan' : ''}`}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         preserveAspectRatio="xMidYMid meet"
         onPointerDown={handlePointerDown}
@@ -405,6 +576,46 @@ export function IndoorMap({
       >
         <g dangerouslySetInnerHTML={{ __html: markup }} />
       </svg>
+
+      {!loading && !error && floor.id === 'ground' && (
+        <div className="indoor-callouts" aria-label="Ground floor room labels">
+          {projectedCallouts.youHere && (
+            <div
+              className="user-pin-badge-3d user-pin-badge-3d--indoor"
+              style={{
+                transform: `translate(${projectedCallouts.youHere.left}px, ${projectedCallouts.youHere.top}px) translate(-50%, calc(-100% - 14px))`,
+              }}
+            >
+              You are here · Main Entrance
+            </div>
+          )}
+          {projectedCallouts.pills.map((pill) => {
+            const active = selectedRoomId === pill.room.id
+            return (
+              <button
+                key={pill.room.id}
+                type="button"
+                className={`callout-3d callout-3d--indoor${active ? ' is-selected' : ''}`}
+                style={{
+                  transform: `translate(${pill.left}px, ${pill.top}px) translate(-50%, calc(-100% - 8px))`,
+                }}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onSelectRoom(pill.room)
+                }}
+                aria-label={`Zoom to ${pill.label}`}
+              >
+                <span className="callout-3d__icon" style={{ backgroundColor: pill.bg, color: '#ffffff' }}>
+                  <Icon name={pill.icon} size={13} />
+                </span>
+                <span className="callout-3d__body">
+                  <strong>{pill.label}</strong>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {loading && (
         <div className="map-state" role="status">
