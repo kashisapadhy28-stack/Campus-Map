@@ -17,7 +17,6 @@ export interface GroundRoomAnchor {
   cy: number
   height: number
   priority: number
-  minZoomDist: number
   tint: string
   badgeBg: string
   icon: IconName
@@ -30,10 +29,9 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Workshop 001',
     cx: 321,
     cy: 154,
-    height: 42,
+    height: 34,
     priority: 10,
-    minZoomDist: 4000,
-    tint: '#d9c8df',
+    tint: '#d8c8df',
     badgeBg: '#6d28d9',
     icon: 'building',
     poly: [
@@ -48,9 +46,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Washrooms',
     cx: 452,
     cy: 204,
-    height: 24,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#9fd9c7',
     badgeBg: '#0d9488',
     icon: 'users',
@@ -65,11 +62,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-003',
     title: 'Exam Section',
-    cx: 325,
-    cy: 348,
-    height: 28,
+    cx: 334,
+    cy: 350,
+    height: 24,
     priority: 8,
-    minZoomDist: 4000,
     tint: '#ede2a8',
     badgeBg: '#b45309',
     icon: 'pen',
@@ -85,9 +81,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Tutorial 004',
     cx: 372,
     cy: 405,
-    height: 25,
+    height: 22,
     priority: 7,
-    minZoomDist: 4000,
     tint: '#b2d0de',
     badgeBg: '#2563eb',
     icon: 'pen',
@@ -103,9 +98,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Laboratory',
     cx: 486,
     cy: 278,
-    height: 32,
+    height: 28,
     priority: 9,
-    minZoomDist: 4000,
     tint: '#f2a1c1',
     badgeBg: '#0f766e',
     icon: 'sparkle',
@@ -119,11 +113,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-006-a',
     title: 'Language Lab',
-    cx: 526,
+    cx: 522,
     cy: 328,
-    height: 28,
+    height: 24,
     priority: 7,
-    minZoomDist: 4000,
     tint: '#f2a1c1',
     badgeBg: '#0f766e',
     icon: 'sparkle',
@@ -137,11 +130,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-kitchen',
     title: 'Kitchen',
-    cx: 552,
-    cy: 366,
-    height: 26,
+    cx: 548,
+    cy: 368,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#f2cca0',
     badgeBg: '#ea580c',
     icon: 'food',
@@ -155,11 +147,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-006-b',
     title: 'Canteen 006-B',
-    cx: 586,
+    cx: 580,
     cy: 422,
-    height: 32,
+    height: 28,
     priority: 9,
-    minZoomDist: 4000,
     tint: '#f2cca0',
     badgeBg: '#ea580c',
     icon: 'food',
@@ -173,11 +164,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-generator-room',
     title: 'Generator',
-    cx: 620,
+    cx: 616,
     cy: 480,
-    height: 22,
+    height: 18,
     priority: 5,
-    minZoomDist: 4000,
     tint: '#d3d9e0',
     badgeBg: '#475569',
     icon: 'pin',
@@ -191,11 +181,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-009-a',
     title: 'Boys Room 009-A',
-    cx: 584,
+    cx: 580,
     cy: 544,
-    height: 22,
+    height: 20,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#9fd9c7',
     badgeBg: '#0d9488',
     icon: 'users',
@@ -209,11 +198,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-010',
     title: 'Principal 010',
-    cx: 488,
+    cx: 492,
     cy: 636,
-    height: 24,
+    height: 22,
     priority: 8,
-    minZoomDist: 4000,
     tint: '#ebb0a3',
     badgeBg: '#6d28d9',
     icon: 'admin',
@@ -229,9 +217,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'PA 010-A',
     cx: 534,
     cy: 636,
-    height: 24,
+    height: 22,
     priority: 5,
-    minZoomDist: 4000,
     tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
@@ -245,11 +232,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-011',
     title: 'Admin 011',
-    cx: 585,
+    cx: 582,
     cy: 633,
-    height: 24,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
@@ -263,11 +249,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-012',
     title: 'Admin 012',
-    cx: 508,
+    cx: 512,
     cy: 690,
-    height: 24,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
@@ -281,11 +266,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-013',
     title: 'Registrar 013',
-    cx: 590,
+    cx: 586,
     cy: 690,
-    height: 24,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
@@ -299,11 +283,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-014',
     title: 'Accounts 014',
-    cx: 505,
+    cx: 508,
     cy: 734,
-    height: 24,
+    height: 22,
     priority: 8,
-    minZoomDist: 4000,
     tint: '#ede3aa',
     badgeBg: '#d97706',
     icon: 'admin',
@@ -317,11 +300,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-015',
     title: 'Board Room 015',
-    cx: 584,
+    cx: 580,
     cy: 756,
-    height: 28,
+    height: 24,
     priority: 7,
-    minZoomDist: 4000,
     tint: '#ebb0a3',
     badgeBg: '#b91c1c',
     icon: 'users',
@@ -335,11 +317,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-016',
     title: 'Reception 016',
-    cx: 506,
+    cx: 508,
     cy: 786,
-    height: 24,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#b2d0de',
     badgeBg: '#2563eb',
     icon: 'info',
@@ -353,11 +334,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-017',
     title: 'Trustee 017',
-    cx: 462,
+    cx: 465,
     cy: 833,
-    height: 24,
+    height: 22,
     priority: 6,
-    minZoomDist: 4000,
     tint: '#ebb0a3',
     badgeBg: '#6d28d9',
     icon: 'admin',
@@ -373,9 +353,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Trustee 017-A',
     cx: 536,
     cy: 833,
-    height: 24,
+    height: 22,
     priority: 5,
-    minZoomDist: 4000,
     tint: '#ebb0a3',
     badgeBg: '#6d28d9',
     icon: 'admin',
@@ -389,11 +368,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-018',
     title: 'First Aid 018',
-    cx: 594,
+    cx: 590,
     cy: 833,
-    height: 24,
+    height: 22,
     priority: 9,
-    minZoomDist: 4000,
     tint: '#9fd9c7',
     badgeBg: '#dc2626',
     icon: 'first-aid',
@@ -409,9 +387,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Computer Centre 019',
     cx: 518,
     cy: 902,
-    height: 36,
+    height: 32,
     priority: 10,
-    minZoomDist: 4000,
     tint: '#f2a1c1',
     badgeBg: '#0f766e',
     icon: 'monitor',
@@ -427,9 +404,8 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
     title: 'Entrance Foyer',
     cx: 430,
     cy: 482,
-    height: 2,
+    height: 1.5,
     priority: 1,
-    minZoomDist: 4000,
     tint: '#e2e8f0',
     badgeBg: '#475569',
     icon: 'pin',
@@ -443,11 +419,10 @@ export const GROUND_3D_ROOMS: GroundRoomAnchor[] = [
   {
     id: 'ground-main-corridor',
     title: 'Corridor',
-    cx: 446,
+    cx: 448,
     cy: 686,
-    height: 2,
+    height: 1.5,
     priority: 4,
-    minZoomDist: 4000,
     tint: '#e2e8f0',
     badgeBg: '#475569',
     icon: 'pin',
@@ -480,41 +455,11 @@ export interface GroundFloor3DHandles {
   disposables: Array<{ dispose: () => void }>
 }
 
-function createRoomWallTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')!
-
-  // Crisp architectural stone-cream wall
-  ctx.fillStyle = '#e7e1d4'
-  ctx.fillRect(0, 0, 256, 128)
-
-  // Bottom dark plinth skirting
-  ctx.fillStyle = '#52606d'
-  ctx.fillRect(0, 106, 256, 22)
-
-  // Top parapet / cornice rim
-  ctx.fillStyle = '#334155'
-  ctx.fillRect(0, 0, 256, 14)
-
-  // Architectural glass transom windows
-  ctx.fillStyle = '#3b5772'
-  for (let x = 18; x < 238; x += 48) {
-    ctx.fillRect(x, 30, 30, 48)
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.34)'
-    ctx.fillRect(x + 3, 33, 12, 42)
-    ctx.fillStyle = '#3b5772'
-  }
-
-  const tex = new THREE.CanvasTexture(canvas)
-  tex.wrapS = THREE.RepeatWrapping
-  tex.wrapT = THREE.ClampToEdgeWrapping
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
-}
-
-function buildExtrudedRoomGeometry(poly: Array<[number, number]>, height: number): THREE.ExtrudeGeometry {
+function buildExtrudedPoly(
+  poly: Array<[number, number]>,
+  height: number,
+  bevel = false,
+): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape()
   poly.forEach(([px, py], index) => {
     const sx = px - GROUND_CENTER_X
@@ -525,34 +470,84 @@ function buildExtrudedRoomGeometry(poly: Array<[number, number]>, height: number
   shape.closePath()
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: height,
-    bevelEnabled: false,
+    bevelEnabled: bevel,
+    bevelThickness: bevel ? 0.6 : 0,
+    bevelSize: bevel ? 0.6 : 0,
+    bevelSegments: bevel ? 1 : 0,
   })
   geo.rotateX(-Math.PI / 2)
-
-  // Project planar plan UVs onto top/bottom cap vertices (group 0) and clean 0..1 facade UVs onto walls (group 1)
-  const pos = geo.attributes.position
-  const uv = geo.attributes.uv
-  const groups = geo.groups
-  for (const grp of groups) {
-    for (let i = grp.start; i < grp.start + grp.count; i++) {
-      const vx = pos.getX(i)
-      const vy = pos.getY(i)
-      const vz = pos.getZ(i)
-      if (grp.materialIndex === 0) {
-        const imgX = vx + GROUND_CENTER_X
-        const imgY = vz + GROUND_CENTER_Z
-        uv.setXY(i, imgX / GROUND_IMG_W, 1 - imgY / GROUND_IMG_H)
-      } else {
-        uv.setXY(i, (vx + vz) * 0.015, THREE.MathUtils.clamp(vy / Math.max(height, 1), 0, 1))
-      }
-    }
-  }
-  uv.needsUpdate = true
   geo.computeVertexNormals()
   return geo
 }
 
-export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHandles {
+function addWhiteWallSegment(
+  group: THREE.Group,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  thickness: number,
+  height: number,
+  topMat: THREE.Material,
+  sideMat: THREE.Material,
+  edgeMat: THREE.LineBasicMaterial,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+) {
+  const len = Math.hypot(x2 - x1, y2 - y1)
+  if (len < 1) return
+  const angle = Math.atan2(y2 - y1, x2 - x1)
+  const midX = (x1 + x2) / 2
+  const midY = (y1 + y2) / 2
+
+  const geo = track(new THREE.BoxGeometry(len + thickness * 0.5, height, thickness))
+  const mesh = new THREE.Mesh(geo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat])
+  mesh.position.set(midX - GROUND_CENTER_X, height / 2 + 0.2, midY - GROUND_CENTER_Z)
+  mesh.rotation.y = -angle
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  group.add(mesh)
+
+  const edges = new THREE.LineSegments(track(new THREE.EdgesGeometry(geo, 30)), edgeMat)
+  edges.position.copy(mesh.position)
+  edges.rotation.copy(mesh.rotation)
+  group.add(edges)
+}
+
+function addStaircase(
+  group: THREE.Group,
+  cx: number,
+  cy: number,
+  width: number,
+  depth: number,
+  steps: number,
+  maxH: number,
+  rotationY: number,
+  stepMat: THREE.Material,
+  edgeMat: THREE.LineBasicMaterial,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+) {
+  const stairGroup = new THREE.Group()
+  stairGroup.position.set(cx - GROUND_CENTER_X, 0.2, cy - GROUND_CENTER_Z)
+  stairGroup.rotation.y = rotationY
+
+  const treadDepth = depth / steps
+  for (let i = 0; i < steps; i++) {
+    const h = ((i + 1) / steps) * maxH
+    const geo = track(new THREE.BoxGeometry(width, h, treadDepth * 1.02))
+    const mesh = new THREE.Mesh(geo, stepMat)
+    mesh.position.set(0, h / 2, -depth / 2 + (i + 0.5) * treadDepth)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    stairGroup.add(mesh)
+
+    const edges = new THREE.LineSegments(track(new THREE.EdgesGeometry(geo, 30)), edgeMat)
+    edges.position.copy(mesh.position)
+    stairGroup.add(edges)
+  }
+  group.add(stairGroup)
+}
+
+export function buildGroundFloor3DScene(): GroundFloor3DHandles {
   const root = new THREE.Group()
   const disposables: Array<{ dispose: () => void }> = []
   const track = <T extends { dispose: () => void }>(item: T): T => {
@@ -560,13 +555,13 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
     return item
   }
 
-  // Dark forest lawn studio base beneath the architectural presentation slab (matching Outdoor)
+  // Dark forest studio base matching Outdoor 3D map aesthetic
   const lawnBaseGeo = track(new THREE.BoxGeometry(1080, 18, 1180))
   const lawnBaseMat = track(
     new THREE.MeshStandardMaterial({ color: '#2b5d27', roughness: 0.92, metalness: 0.02 }),
   )
   const lawnBase = new THREE.Mesh(lawnBaseGeo, lawnBaseMat)
-  lawnBase.position.set(GROUND_IMG_W / 2 - GROUND_CENTER_X, -20, GROUND_IMG_H / 2 - GROUND_CENTER_Z)
+  lawnBase.position.set(GROUND_IMG_W / 2 - GROUND_CENTER_X, -22, GROUND_IMG_H / 2 - GROUND_CENTER_Z)
   lawnBase.receiveShadow = true
   root.add(lawnBase)
 
@@ -575,13 +570,13 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
     new THREE.MeshStandardMaterial({ color: '#243a27', roughness: 0.96, metalness: 0.01 }),
   )
   const earthEdge = new THREE.Mesh(earthEdgeGeo, earthEdgeMat)
-  earthEdge.position.set(GROUND_IMG_W / 2 - GROUND_CENTER_X, -32, GROUND_IMG_H / 2 - GROUND_CENTER_Z)
+  earthEdge.position.set(GROUND_IMG_W / 2 - GROUND_CENTER_X, -34, GROUND_IMG_H / 2 - GROUND_CENTER_Z)
   root.add(earthEdge)
 
-  // Clean architectural white presentation plinth holding the textured Ground Floor plan
-  const boardGeo = track(new THREE.BoxGeometry(GROUND_IMG_W + 16, 14, GROUND_IMG_H + 16))
+  // Clean light-gray presentation plinth beneath the building (like Image 2)
+  const boardGeo = track(new THREE.BoxGeometry(GROUND_IMG_W + 10, 14, GROUND_IMG_H + 10))
   const boardMat = track(
-    new THREE.MeshStandardMaterial({ color: '#e5e0d3', roughness: 0.85, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#eaedf2', roughness: 0.88, metalness: 0.02 }),
   )
   const board = new THREE.Mesh(boardGeo, boardMat)
   board.position.set(GROUND_IMG_W / 2 - GROUND_CENTER_X, -7.2, GROUND_IMG_H / 2 - GROUND_CENTER_Z)
@@ -589,28 +584,123 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
   board.castShadow = true
   root.add(board)
 
-  const texLoader = new THREE.TextureLoader()
-  const floorTex = track(texLoader.load(planImageUrl))
-  floorTex.colorSpace = THREE.SRGBColorSpace
-  floorTex.anisotropy = 8
-
-  const wallTex = track(createRoomWallTexture())
-
-  const planPlaneGeo = track(new THREE.PlaneGeometry(GROUND_IMG_W, GROUND_IMG_H))
-  planPlaneGeo.rotateX(-Math.PI / 2)
-  const planPlaneMat = track(
-    new THREE.MeshStandardMaterial({
-      map: floorTex,
-      roughness: 0.92,
-      metalness: 0.02,
-    }),
+  // Clean crisp white architectural floor plate tracing the real building interior footprint (Image 2 style)
+  const interiorPoly: Array<[number, number]> = [
+    [270, 28],
+    [396, 28],
+    [400, 72],
+    [448, 72],
+    [460, 142],
+    [515, 210],
+    [658, 426],
+    [654, 494],
+    [608, 520],
+    [612, 952],
+    [422, 952],
+    [422, 560],
+    [352, 468],
+    [276, 336],
+    [270, 276],
+  ]
+  const interiorFloorGeo = track(buildExtrudedPoly(interiorPoly, 1.2, false))
+  const interiorFloorMat = track(
+    new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.86, metalness: 0.02 }),
   )
-  const planPlane = new THREE.Mesh(planPlaneGeo, planPlaneMat)
-  planPlane.position.set(GROUND_IMG_W / 2 - GROUND_CENTER_X, 0.15, GROUND_IMG_H / 2 - GROUND_CENTER_Z)
-  planPlane.receiveShadow = true
-  root.add(planPlane)
+  const interiorFloor = new THREE.Mesh(interiorFloorGeo, interiorFloorMat)
+  interiorFloor.position.y = -1.0
+  interiorFloor.receiveShadow = true
+  root.add(interiorFloor)
 
-  // Solid 3D extruded architectural room blocks: textured floor-plan top cap + opaque facade walls casting real shadows
+  // Subtle entrance welcome threshold & walkway apron at Main Entrance (clean architectural gray slab, zero printed text)
+  const apronPoly: Array<[number, number]> = [
+    [350, 444],
+    [394, 418],
+    [454, 514],
+    [412, 540],
+  ]
+  const apronGeo = track(buildExtrudedPoly(apronPoly, 1.4, false))
+  const apronMat = track(
+    new THREE.MeshStandardMaterial({ color: '#e9eef4', roughness: 0.82, metalness: 0.02 }),
+  )
+  const apron = new THREE.Mesh(apronGeo, apronMat)
+  apron.position.y = -0.6
+  apron.receiveShadow = true
+  root.add(apron)
+
+  // Clean white 3D architectural partition & perimeter walls (matching Image 2 aesthetic)
+  const archGroup = new THREE.Group()
+  const whiteWallTopMat = track(
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.02 }),
+  )
+  const whiteWallSideMat = track(
+    new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.72, metalness: 0.03 }),
+  )
+  const whiteWallEdgeMat = track(
+    new THREE.LineBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.85 }),
+  )
+
+  const wallSegments: Array<[number, number, number, number, number]> = [
+    // Corridor exterior left spine wall
+    [428, 558, 428, 855, 16],
+    // Entrance wing flanking walls framing the Main Entrance foyer cleanly
+    [356, 444, 386, 492, 14],
+    [438, 554, 496, 526, 15],
+    // Courtyard / Pump Room interior partition walls
+    [504, 466, 548, 442, 16],
+    [548, 442, 574, 488, 16],
+    [526, 508, 574, 488, 16],
+    [504, 466, 526, 508, 16],
+    // North Stairwell framing
+    [370, 82, 434, 82, 16],
+    [434, 82, 444, 140, 16],
+    // West Corridor / Stair framing
+    [276, 276, 366, 276, 16],
+    [276, 276, 286, 336, 16],
+    // South lobby / staircase bay framing
+    [532, 566, 598, 566, 15],
+  ]
+  for (const [x1, y1, x2, y2, h] of wallSegments) {
+    addWhiteWallSegment(
+      archGroup,
+      x1,
+      y1,
+      x2,
+      y2,
+      6,
+      h,
+      whiteWallTopMat,
+      whiteWallSideMat,
+      whiteWallEdgeMat,
+      track,
+    )
+  }
+
+  // Clean 3D stepped staircases at Main Entrance & interior stairwells
+  const stairMat = track(
+    new THREE.MeshStandardMaterial({ color: '#eef2f6', roughness: 0.74, metalness: 0.03 }),
+  )
+  const stairEdgeMat = track(
+    new THREE.LineBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.7 }),
+  )
+  // Main Entrance broad steps
+  addStaircase(archGroup, 380, 482, 54, 24, 6, 4.5, Math.atan2(414 - 368, 510 - 446), stairMat, stairEdgeMat, track)
+  // North Staircase
+  addStaircase(archGroup, 408, 110, 34, 44, 7, 13, -0.5, stairMat, stairEdgeMat, track)
+  // West Staircase
+  addStaircase(archGroup, 306, 304, 34, 30, 6, 11, 0.25, stairMat, stairEdgeMat, track)
+  // Mid-South Staircase
+  addStaircase(archGroup, 562, 586, 36, 32, 6, 11, 0, stairMat, stairEdgeMat, track)
+  // South Admin Corridor Staircase
+  addStaircase(archGroup, 452, 788, 28, 34, 6, 11, 0, stairMat, stairEdgeMat, track)
+
+  root.add(archGroup)
+
+  // Solid text-free pastel 3D extruded rooms with clean white architectural walls
+  const roomWallMatBase = track(
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.68, metalness: 0.03 }),
+  )
+  void roomWallMatBase
+
   const rooms = new Map<string, GroundRoomVisual>()
   const clickableMeshes: THREE.Mesh[] = []
 
@@ -619,37 +709,35 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
     group.userData.roomId = anchor.id
     const isCirculation = anchor.height <= 4
 
-    const geo = track(buildExtrudedRoomGeometry(anchor.poly, anchor.height))
+    const geo = track(buildExtrudedPoly(anchor.poly, anchor.height, !isCirculation))
     const topMat = track(
       isCirculation
         ? new THREE.MeshStandardMaterial({
             color: anchor.tint,
-            roughness: 0.75,
+            roughness: 0.8,
             transparent: true,
-            opacity: 0.05,
+            opacity: 0.04,
             depthWrite: false,
           })
         : new THREE.MeshStandardMaterial({
-            map: floorTex,
-            color: '#ffffff',
-            roughness: 0.65,
-            metalness: 0.04,
+            color: anchor.tint,
+            roughness: 0.64,
+            metalness: 0.03,
           }),
     )
     const wallMat = track(
       isCirculation
         ? new THREE.MeshStandardMaterial({
             color: anchor.tint,
-            roughness: 0.75,
+            roughness: 0.8,
             transparent: true,
-            opacity: 0.05,
+            opacity: 0.04,
             depthWrite: false,
           })
         : new THREE.MeshStandardMaterial({
-            map: wallTex,
-            color: '#f5f2eb',
-            roughness: 0.62,
-            metalness: 0.06,
+            color: '#f4f6f9',
+            roughness: 0.72,
+            metalness: 0.03,
           }),
     )
 
@@ -660,12 +748,12 @@ export function buildGroundFloor3DScene(planImageUrl: string): GroundFloor3DHand
     mesh.userData.roomId = anchor.id
     group.add(mesh)
 
-    const edgeGeo = track(new THREE.EdgesGeometry(geo, 18))
+    const edgeGeo = track(new THREE.EdgesGeometry(geo, 22))
     const edgeMat = track(
       new THREE.LineBasicMaterial({
-        color: '#1e293b',
-        transparent: isCirculation,
-        opacity: isCirculation ? 0.14 : 0.78,
+        color: isCirculation ? '#94a3b8' : '#cbd5e1',
+        transparent: true,
+        opacity: isCirculation ? 0.16 : 0.9,
       }),
     )
     const edges = new THREE.LineSegments(edgeGeo, edgeMat)

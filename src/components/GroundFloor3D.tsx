@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import type { IndoorFloor, IndoorRoom } from '../types'
-import { publicUrl } from '../hooks/useCampusData'
 import {
   buildGroundFloor3DScene,
   GROUND_3D_ROOMS,
@@ -17,11 +16,11 @@ interface GroundFloor3DProps {
   onSelectRoom: (room: IndoorRoom) => void
 }
 
-const DEFAULT_TARGET = groundImgToWorld(468, 495, 0)
-const DEFAULT_OFFSET = new THREE.Vector3(-190, 560, 580)
+const DEFAULT_TARGET = groundImgToWorld(454, 518, 0)
+const DEFAULT_OFFSET = new THREE.Vector3(-125, 225, 240)
 
 function getOpeningOffset(aspect: number) {
-  const scale = aspect < 0.85 ? Math.min(1.42, 0.88 / Math.max(aspect, 0.45)) : 1
+  const scale = aspect < 0.85 ? Math.min(1.38, 0.86 / Math.max(aspect, 0.45)) : 1
   return DEFAULT_OFFSET.clone().multiplyScalar(scale)
 }
 
@@ -118,8 +117,8 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
     controls.dampingFactor = 0.08
     controls.enableRotate = true
     controls.screenSpacePanning = false
-    controls.minDistance = 175
-    controls.maxDistance = 1550
+    controls.minDistance = 115
+    controls.maxDistance = 1600
     controls.minAzimuthAngle = -Infinity
     controls.maxAzimuthAngle = Infinity
     controls.minPolarAngle = 0.22
@@ -156,7 +155,7 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
     rim.position.set(520, 420, -480)
     scene.add(rim)
 
-    const handles = buildGroundFloor3DScene(publicUrl('maps/base/ground-clean.jpg'))
+    const handles = buildGroundFloor3DScene()
     scene.add(handles.root)
     sceneHandlesRef.current = handles
 
@@ -416,11 +415,11 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
         visual.wallMat.emissive.setHex(0x000000)
         visual.wallMat.emissiveIntensity = 0
         if (visual.isCirculation) {
-          visual.topMat.opacity = 0.05
-          visual.wallMat.opacity = 0.05
+          visual.topMat.opacity = 0.04
+          visual.wallMat.opacity = 0.04
         }
-        visual.edgeMat.color.setHex(0x1e293b)
-        visual.edgeMat.opacity = visual.isCirculation ? 0.14 : 0.78
+        visual.edgeMat.color.setHex(visual.isCirculation ? 0x94a3b8 : 0xcbd5e1)
+        visual.edgeMat.opacity = visual.isCirculation ? 0.16 : 0.9
       }
     })
 
@@ -431,7 +430,7 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
           groundImgToWorld(anchor.cx, anchor.cy, anchor.height + 2),
         )
         handles.selectionRing.visible = true
-        const focusScale = anchor.height >= 26 ? 0.5 : 0.42
+        const focusScale = anchor.height >= 28 ? 0.96 : 0.78
         flyTo(
           groundImgToWorld(anchor.cx, anchor.cy, 0),
           DEFAULT_OFFSET.clone().multiplyScalar(focusScale),
