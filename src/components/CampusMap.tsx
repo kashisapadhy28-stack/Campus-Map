@@ -28,8 +28,13 @@ interface CampusMapProps {
   onRequestLocation?: () => void
 }
 
-const DEFAULT_TARGET = new THREE.Vector3(0, 0, 55)
-const DEFAULT_OFFSET = new THREE.Vector3(-210, 510, 620)
+const DEFAULT_TARGET = new THREE.Vector3(-20, 0, 20)
+const DEFAULT_OFFSET = new THREE.Vector3(-220, 350, -780)
+
+function getOpeningOffset(aspect: number) {
+  const scale = aspect < 0.85 ? Math.min(1.62, 0.9 / Math.max(aspect, 0.45)) : 1
+  return DEFAULT_OFFSET.clone().multiplyScalar(scale)
+}
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -161,7 +166,7 @@ export function CampusMap({
 
     const aspect = (host.clientWidth || 800) / Math.max(host.clientHeight || 600, 1)
     const camera = new THREE.PerspectiveCamera(40, aspect, 20, 6000)
-    camera.position.copy(DEFAULT_TARGET).add(DEFAULT_OFFSET)
+    camera.position.copy(DEFAULT_TARGET).add(getOpeningOffset(aspect))
     cameraRef.current = camera
 
     const controls = new MapControls(camera, renderer.domElement)
@@ -426,7 +431,8 @@ export function CampusMap({
     if (prevCategoryRef.current === category) return
     prevCategoryRef.current = category
     if (category === 'all') {
-      flyTo(DEFAULT_TARGET, DEFAULT_OFFSET, 520)
+      const aspect = cameraRef.current?.aspect ?? 1.4
+      flyTo(DEFAULT_TARGET, getOpeningOffset(aspect), 520)
       return
     }
     const matching = LANDMARK_ANCHORS.filter((anchor) => {
@@ -487,7 +493,8 @@ export function CampusMap({
       onRequestLocation()
       return
     }
-    flyTo(DEFAULT_TARGET, DEFAULT_OFFSET, 520)
+    const aspect = cameraRef.current?.aspect ?? 1.4
+    flyTo(DEFAULT_TARGET, getOpeningOffset(aspect), 520)
   }
 
   const hoveredPlace = hover ? places.find((place) => place.id === hover.id) : null

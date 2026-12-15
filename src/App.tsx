@@ -95,6 +95,7 @@ export default function App() {
   const [notice, setNotice] = useState<AppNotice | null>(null)
   const deepLinkChecked = useRef(false)
   const defaultPinAppliedRef = useRef(false)
+  const autoLocationPromptRef = useRef(false)
 
   const places = useMemo(() => buildings?.buildings ?? [], [buildings])
   const selected = useMemo(
@@ -358,6 +359,26 @@ export default function App() {
   }, [places, navigation, navStartId, userLocation])
 
   useEffect(() => {
+    if (autoLocationPromptRef.current || loading || !buildings || !navigation) return
+    if (
+      readParam('page') ||
+      readParam('src') ||
+      readParam('building') ||
+      readParam('floor') ||
+      readParam('room') ||
+      readParam('to')
+    ) {
+      autoLocationPromptRef.current = true
+      return
+    }
+    const timer = window.setTimeout(() => {
+      autoLocationPromptRef.current = true
+      setLocationModalOpen(true)
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [loading, buildings, navigation])
+
+  useEffect(() => {
     if (!pendingDestinationId) return
     const id = pendingDestinationId
     const match = searchIndex.find(
@@ -572,9 +593,9 @@ export default function App() {
       (result) => result.kind === 'building' && result.buildingId === navStartId,
     )
     if (!nextDestination) return
-    setNavStartId(navDestination.buildingId)
+    handleStartChange(navDestination.buildingId)
     setNavDestination(nextDestination)
-  }, [navDestination, navStartId, startResult, searchIndex])
+  }, [navDestination, navStartId, startResult, searchIndex, handleStartChange])
 
   const handleClearRoute = useCallback(() => {
     setNavDestination(null)
@@ -816,6 +837,16 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="brand">
+          <button
+            type="button"
+            className={`header-menu-btn${leftOpen && !indoorOpen && leftMode === 'directions' ? ' is-active' : ''}`}
+            onClick={handleDirectionsMode}
+            aria-expanded={leftOpen && !indoorOpen && leftMode === 'directions'}
+            aria-label="Open Route & Navigate menu"
+            title="Route & Navigate"
+          >
+            <Icon name="menu" size={20} />
+          </button>
           <div className="brand-mark">
             <Icon name="pin" size={21} />
           </div>

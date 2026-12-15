@@ -30,6 +30,31 @@
   min-width: 0;
 }
 
+.header-menu-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.header-menu-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.header-menu-btn.is-active {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+
 .brand-mark {
   width: 44px;
   height: 44px;
@@ -3257,7 +3282,8 @@
     gap: 10px;
   }
 
-  .brand-mark {
+  .brand-mark,
+  .header-menu-btn {
     width: 34px;
     height: 34px;
     border-radius: 10px;
