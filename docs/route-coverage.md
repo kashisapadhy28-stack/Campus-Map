@@ -9,8 +9,8 @@ door, stair and lift routing is **not available** and is not counted here.
 
 - Journeys checked: **42** (7 mapped places, ordered pairs)
 - Verified walkable route: **10/42** (24%)
-- Only an indicative route: **16/42** (38%)
-- No route recorded: **16/42** (38%)
+- Only an indicative route: **32/42** (76%)
+- No route recorded: **0/42** (0%)
 
 Verified means every edge on the path is marked `verified` in the navigation
 data. It does **not** confirm gates, doors, step-free access or on-site
@@ -23,46 +23,46 @@ not confirmed as pedestrian routes; they stay off by default in the app.
 | --- | --- | --- | --- | --- |
 | College of Engineering & Visual Arts | Padmabhushan Vasantdada Patil Building | Verified | e-academic-south-green, e-padmabhushan-entrance | All segments verified |
 | College of Engineering & Visual Arts | Sports Complex & Gymnasium | Verified | e-academic-south-green, e-sports-entrance | All segments verified |
-| College of Engineering & Visual Arts | Vasantdada Patil Turf | Indicative only | e-gate-academic-north, e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl |
-| College of Engineering & Visual Arts | West Parking | Indicative only | e-gate-academic-north, e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-west-parking | Unverified: e-loop-gate-tl, e-loop-west-tl, e-west-parking |
-| College of Engineering & Visual Arts | South Parking | Indicative only | e-gate-academic-north, e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl |
+| College of Engineering & Visual Arts | Vasantdada Patil Turf | Indicative only | e-academic-south-green, e-green-link, e-lawn-west, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl |
+| College of Engineering & Visual Arts | West Parking | Indicative only | e-academic-south-green, e-green-link, e-lawn-west, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-west-lawn-north, e-west-parking | Unverified: e-west-lawn-link, e-loop-west-lawn-north, e-west-parking |
+| College of Engineering & Visual Arts | South Parking | Indicative only | e-academic-south-green, e-green-link, e-lawn-west, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl |
 | College of Engineering & Visual Arts | Main Campus Gate | Verified | e-gate-academic-north | All segments verified |
 | Padmabhushan Vasantdada Patil Building | College of Engineering & Visual Arts | Verified | e-padmabhushan-entrance, e-academic-south-green | All segments verified |
 | Padmabhushan Vasantdada Patil Building | Sports Complex & Gymnasium | Verified | e-padmabhushan-entrance, e-sports-entrance | All segments verified |
-| Padmabhushan Vasantdada Patil Building | Vasantdada Patil Turf | No route | — | No continuous walkable connection is recorded from Padmabhushan Vasantdada Patil Building to Vasantdada Patil Turf. |
-| Padmabhushan Vasantdada Patil Building | West Parking | No route | — | No continuous walkable connection is recorded from Padmabhushan Vasantdada Patil Building to West Parking. |
-| Padmabhushan Vasantdada Patil Building | South Parking | No route | — | No continuous walkable connection is recorded from Padmabhushan Vasantdada Patil Building to South Parking. |
-| Padmabhushan Vasantdada Patil Building | Main Campus Gate | No route | — | No continuous walkable connection is recorded from Padmabhushan Vasantdada Patil Building to Main Campus Gate. |
+| Padmabhushan Vasantdada Patil Building | Vasantdada Patil Turf | Indicative only | e-lawn-padmabhushan-link, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-lawn-padmabhushan-link, e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl |
+| Padmabhushan Vasantdada Patil Building | West Parking | Indicative only | e-lawn-padmabhushan-link, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-west-lawn-north, e-west-parking | Unverified: e-lawn-padmabhushan-link, e-west-lawn-link, e-loop-west-lawn-north, e-west-parking |
+| Padmabhushan Vasantdada Patil Building | South Parking | Indicative only | e-lawn-padmabhushan-link, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-lawn-padmabhushan-link, e-west-lawn-link, e-loop-bl-west, e-loop-parking-bl |
+| Padmabhushan Vasantdada Patil Building | Main Campus Gate | Indicative only | e-lawn-padmabhushan-link, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-west-lawn-north, e-loop-west-tl, e-loop-gate-tl, e-gate-loop | Unverified: e-lawn-padmabhushan-link, e-west-lawn-link, e-loop-west-lawn-north, e-loop-west-tl, e-loop-gate-tl |
 | Sports Complex & Gymnasium | College of Engineering & Visual Arts | Verified | e-sports-entrance, e-academic-south-green | All segments verified |
 | Sports Complex & Gymnasium | Padmabhushan Vasantdada Patil Building | Verified | e-sports-entrance, e-padmabhushan-entrance | All segments verified |
-| Sports Complex & Gymnasium | Vasantdada Patil Turf | No route | — | No continuous walkable connection is recorded from Sports Complex & Gymnasium to Vasantdada Patil Turf. |
-| Sports Complex & Gymnasium | West Parking | No route | — | No continuous walkable connection is recorded from Sports Complex & Gymnasium to West Parking. |
-| Sports Complex & Gymnasium | South Parking | No route | — | No continuous walkable connection is recorded from Sports Complex & Gymnasium to South Parking. |
-| Sports Complex & Gymnasium | Main Campus Gate | No route | — | No continuous walkable connection is recorded from Sports Complex & Gymnasium to Main Campus Gate. |
-| Vasantdada Patil Turf | College of Engineering & Visual Arts | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl, e-gate-loop, e-gate-academic-north | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl |
-| Vasantdada Patil Turf | Padmabhushan Vasantdada Patil Building | No route | — | No continuous walkable connection is recorded from Vasantdada Patil Turf to Padmabhushan Vasantdada Patil Building. |
-| Vasantdada Patil Turf | Sports Complex & Gymnasium | No route | — | No continuous walkable connection is recorded from Vasantdada Patil Turf to Sports Complex & Gymnasium. |
-| Vasantdada Patil Turf | West Parking | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-west-parking | Unverified: e-loop-parking-bl, e-loop-bl-west, e-west-parking |
+| Sports Complex & Gymnasium | Vasantdada Patil Turf | Indicative only | e-lawn-sports-link, e-lawn-sports-east, e-east-lawn-link, e-loop-east-br, e-loop-br-parking, e-turf-loop-parking | Unverified: e-lawn-sports-link, e-east-lawn-link, e-loop-east-br, e-loop-br-parking |
+| Sports Complex & Gymnasium | West Parking | Indicative only | e-lawn-sports-link, e-lawn-east, e-lawn-west, e-lawn-padmabhushan-west, e-west-lawn-link, e-loop-west-lawn-north, e-west-parking | Unverified: e-lawn-sports-link, e-west-lawn-link, e-loop-west-lawn-north, e-west-parking |
+| Sports Complex & Gymnasium | South Parking | Indicative only | e-lawn-sports-link, e-lawn-sports-east, e-east-lawn-link, e-loop-east-br, e-loop-br-parking, e-loop-parking-south | Unverified: e-lawn-sports-link, e-east-lawn-link, e-loop-east-br, e-loop-br-parking |
+| Sports Complex & Gymnasium | Main Campus Gate | Indicative only | e-lawn-sports-link, e-lawn-sports-east, e-east-lawn-link, e-loop-tr-br, e-loop-gate-tr, e-gate-loop | Unverified: e-lawn-sports-link, e-east-lawn-link, e-loop-tr-br, e-loop-gate-tr |
+| Vasantdada Patil Turf | College of Engineering & Visual Arts | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-west, e-green-link, e-academic-south-green | Unverified: e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link |
+| Vasantdada Patil Turf | Padmabhushan Vasantdada Patil Building | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-padmabhushan-link | Unverified: e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link, e-lawn-padmabhushan-link |
+| Vasantdada Patil Turf | Sports Complex & Gymnasium | Indicative only | e-turf-loop-parking, e-loop-br-parking, e-loop-east-br, e-east-lawn-link, e-lawn-sports-east, e-lawn-sports-link | Unverified: e-loop-br-parking, e-loop-east-br, e-east-lawn-link, e-lawn-sports-link |
+| Vasantdada Patil Turf | West Parking | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-west-parking | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-west-parking |
 | Vasantdada Patil Turf | South Parking | Verified | e-turf-loop-parking, e-loop-parking-south | All segments verified |
-| Vasantdada Patil Turf | Main Campus Gate | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl, e-gate-loop | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl |
-| West Parking | College of Engineering & Visual Arts | Indicative only | e-west-parking, e-loop-west-tl, e-loop-gate-tl, e-gate-loop, e-gate-academic-north | Unverified: e-west-parking, e-loop-west-tl, e-loop-gate-tl |
-| West Parking | Padmabhushan Vasantdada Patil Building | No route | — | No continuous walkable connection is recorded from West Parking to Padmabhushan Vasantdada Patil Building. |
-| West Parking | Sports Complex & Gymnasium | No route | — | No continuous walkable connection is recorded from West Parking to Sports Complex & Gymnasium. |
-| West Parking | Vasantdada Patil Turf | Indicative only | e-west-parking, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-west-parking, e-loop-bl-west, e-loop-parking-bl |
-| West Parking | South Parking | Indicative only | e-west-parking, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-west-parking, e-loop-bl-west, e-loop-parking-bl |
+| Vasantdada Patil Turf | Main Campus Gate | Indicative only | e-turf-loop-parking, e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-loop-west-tl, e-loop-gate-tl, e-gate-loop | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-loop-west-tl, e-loop-gate-tl |
+| West Parking | College of Engineering & Visual Arts | Indicative only | e-west-parking, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-west, e-green-link, e-academic-south-green | Unverified: e-west-parking, e-loop-west-lawn-north, e-west-lawn-link |
+| West Parking | Padmabhushan Vasantdada Patil Building | Indicative only | e-west-parking, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-padmabhushan-link | Unverified: e-west-parking, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-padmabhushan-link |
+| West Parking | Sports Complex & Gymnasium | Indicative only | e-west-parking, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-west, e-lawn-east, e-lawn-sports-link | Unverified: e-west-parking, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-sports-link |
+| West Parking | Vasantdada Patil Turf | Indicative only | e-west-parking, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-west-parking, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl |
+| West Parking | South Parking | Indicative only | e-west-parking, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-west-parking, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl |
 | West Parking | Main Campus Gate | Indicative only | e-west-parking, e-loop-west-tl, e-loop-gate-tl, e-gate-loop | Unverified: e-west-parking, e-loop-west-tl, e-loop-gate-tl |
-| South Parking | College of Engineering & Visual Arts | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl, e-gate-loop, e-gate-academic-north | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl |
-| South Parking | Padmabhushan Vasantdada Patil Building | No route | — | No continuous walkable connection is recorded from South Parking to Padmabhushan Vasantdada Patil Building. |
-| South Parking | Sports Complex & Gymnasium | No route | — | No continuous walkable connection is recorded from South Parking to Sports Complex & Gymnasium. |
+| South Parking | College of Engineering & Visual Arts | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-west, e-green-link, e-academic-south-green | Unverified: e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link |
+| South Parking | Padmabhushan Vasantdada Patil Building | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-padmabhushan-link | Unverified: e-loop-parking-bl, e-loop-bl-west, e-west-lawn-link, e-lawn-padmabhushan-link |
+| South Parking | Sports Complex & Gymnasium | Indicative only | e-loop-parking-south, e-loop-br-parking, e-loop-east-br, e-east-lawn-link, e-lawn-sports-east, e-lawn-sports-link | Unverified: e-loop-br-parking, e-loop-east-br, e-east-lawn-link, e-lawn-sports-link |
 | South Parking | Vasantdada Patil Turf | Verified | e-loop-parking-south, e-turf-loop-parking | All segments verified |
-| South Parking | West Parking | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-west-parking | Unverified: e-loop-parking-bl, e-loop-bl-west, e-west-parking |
-| South Parking | Main Campus Gate | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl, e-gate-loop | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-tl, e-loop-gate-tl |
+| South Parking | West Parking | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-west-parking | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-west-parking |
+| South Parking | Main Campus Gate | Indicative only | e-loop-parking-south, e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-loop-west-tl, e-loop-gate-tl, e-gate-loop | Unverified: e-loop-parking-bl, e-loop-bl-west, e-loop-west-lawn-north, e-loop-west-tl, e-loop-gate-tl |
 | Main Campus Gate | College of Engineering & Visual Arts | Verified | e-gate-academic-north | All segments verified |
-| Main Campus Gate | Padmabhushan Vasantdada Patil Building | No route | — | No continuous walkable connection is recorded from Main Campus Gate to Padmabhushan Vasantdada Patil Building. |
-| Main Campus Gate | Sports Complex & Gymnasium | No route | — | No continuous walkable connection is recorded from Main Campus Gate to Sports Complex & Gymnasium. |
-| Main Campus Gate | Vasantdada Patil Turf | Indicative only | e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl |
+| Main Campus Gate | Padmabhushan Vasantdada Patil Building | Indicative only | e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-padmabhushan-west, e-lawn-padmabhushan-link | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-west-lawn-north, e-west-lawn-link, e-lawn-padmabhushan-link |
+| Main Campus Gate | Sports Complex & Gymnasium | Indicative only | e-gate-loop, e-loop-gate-tr, e-loop-tr-br, e-east-lawn-link, e-lawn-sports-east, e-lawn-sports-link | Unverified: e-loop-gate-tr, e-loop-tr-br, e-east-lawn-link, e-lawn-sports-link |
+| Main Campus Gate | Vasantdada Patil Turf | Indicative only | e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl, e-turf-loop-parking | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl |
 | Main Campus Gate | West Parking | Indicative only | e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-west-parking | Unverified: e-loop-gate-tl, e-loop-west-tl, e-west-parking |
-| Main Campus Gate | South Parking | Indicative only | e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-bl-west, e-loop-parking-bl |
+| Main Campus Gate | South Parking | Indicative only | e-gate-loop, e-loop-gate-tl, e-loop-west-tl, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl, e-loop-parking-south | Unverified: e-loop-gate-tl, e-loop-west-tl, e-loop-west-lawn-north, e-loop-bl-west, e-loop-parking-bl |
 
 ## What this does not prove
 
