@@ -166,11 +166,13 @@
 }
 
 .panel--left {
+  grid-column: 1;
   padding: 18px 16px 12px;
   border-right: 1px solid var(--line);
 }
 
 .panel--right {
+  grid-column: 3;
   padding: 18px 16px 12px;
   border-left: 1px solid var(--line);
 }
@@ -189,6 +191,7 @@
 }
 
 .map-stage {
+  grid-column: 2;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -3049,6 +3052,10 @@
   .app-body.is-right-closed,
   .app-body.is-left-closed.is-right-closed {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .map-stage {
+    grid-column: 1;
   }
 
   .panel {
