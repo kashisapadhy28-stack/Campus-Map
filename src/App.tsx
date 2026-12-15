@@ -21,6 +21,7 @@ import { useCampusData } from './hooks/useCampusData'
 import { useIndoorData } from './hooks/useIndoorData'
 import { useNavigationData } from './hooks/useNavigationData'
 import { useQrRegistry } from './hooks/useQrRegistry'
+import { INDOOR_3D_CONFIGS } from './lib/indoorFloor3dScene'
 import { planRoute } from './lib/routing'
 import { buildSearchIndex } from './lib/search'
 import type { CampusFacility, CampusSearchResult, IndoorRoom, QuickLink, UserLocation } from './types'
@@ -992,8 +993,8 @@ export default function App() {
               />
             )}
 
-            <main className={`map-stage map-stage--indoor${activeFloor.id === 'ground' || activeFloor.id === 'first' ? ' map-stage--indoor-3d' : ''}`}>
-              <div className={`map-title-chip${activeFloor.id === 'ground' || activeFloor.id === 'first' ? ' map-title-chip--hero' : ''}`}>
+            <main className={`map-stage map-stage--indoor${INDOOR_3D_CONFIGS[activeFloor.id] ? ' map-stage--indoor-3d' : ''}`}>
+              <div className={`map-title-chip${INDOOR_3D_CONFIGS[activeFloor.id] ? ' map-title-chip--hero' : ''}`}>
                 <span className="map-title-chip__dot" aria-hidden="true" />
                 <span>
                   <strong>Indoor floor map — {activeFloor.label} floor</strong>
@@ -1010,7 +1011,7 @@ export default function App() {
                 onExit={handleExitIndoor}
               />
 
-              {activeFloor.id !== 'ground' && activeFloor.id !== 'first' && (
+              {!INDOOR_3D_CONFIGS[activeFloor.id] && (
                 <div className="map-attribution">
                   Floor plan cropped from the AICTE architect plan · geometry not redrawn
                 </div>
