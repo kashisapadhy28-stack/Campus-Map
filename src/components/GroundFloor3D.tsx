@@ -1,0 +1,552 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
+import type { IndoorFloor, IndoorRoom } from '../types'
+import { publicUrl } from '../hooks/useCampusData'
+import {
+  buildGroundFloor3DScene,
+  GROUND_3D_ROOMS,
+  groundImgToWorld,
+  type GroundFloor3DHandles,
+} from '../lib/groundFloor3dScene'
+import { Icon } from './Icon'
+
+interface GroundFloor3DProps {
+  floor: IndoorFloor
+  selectedRoomId: string | null
+  onSelectRoom: (room: IndoorRoom) => void
+}
+
+const DEFAULT_TARGET = groundImgToWorld(468, 505, 0)
+const DEFAULT_OFFSET = new THREE.Vector3(-210, 620, 660)
+
+function getOpeningOffset(aspect: number) {
+  const scale = aspect < 0.85 ? Math.min(1.58, 0.92 / Math.max(aspect, 0.45)) : 1
+  return DEFAULT_OFFSET.clone().multiplyScalar(scale)
+}
+
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFloor3DProps) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const canvasHostRef = useRef<HTMLDivElement>(null)
+  const compassRef = useRef<HTMLDivElement>(null)
+  const calloutRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
+  const userBadgeRef = useRef<HTMLDivElement>(null)
+
+  const sceneHandlesRef = useRef<GroundFloor3DHandles | null>(null)
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
+  const controlsRef = useRef<MapControls | null>(null)
+  const flyAnimRef = useRef<number>(0)
+
+  const [panning, setPanning] = useState(false)
+  const [dragMode, setDragMode] = useState<'rotate' | 'pan'>('rotate')
+  const [webglError, setWebglError] = useState<string | null>(null)
+  const [hover, setHover] = useState<{ room: IndoorRoom; x: number; y: number } | null>(null)
+
+  const roomMap = useMemo(
+    () => new Map(floor.rooms.map((room) => [room.id, room])),
+    [floor.rooms],
+  )
+  const roomMapRef = useRef(roomMap)
+  roomMapRef.current = roomMap
+
+  const selectedRoomIdRef = useRef(selectedRoomId)
+  selectedRoomIdRef.current = selectedRoomId
+  const hoveredIdRef = useRef<string | null>(null)
+  hoveredIdRef.current = hover?.room.id ?? null
+
+  const onSelectRoomRef = useRef(onSelectRoom)
+  onSelectRoomRef.current = onSelectRoom
+
+  const flyTo = useCallback(
+    (target: THREE.Vector3, offset: THREE.Vector3, duration = 560) => {
+      const camera = cameraRef.current
+      const controls = controlsRef.current
+      if (!camera || !controls) return
+      cancelAnimationFrame(flyAnimRef.current)
+      const fromTarget = controls.target.clone()
+      const fromPos = camera.position.clone()
+      const toPos = target.clone().add(offset)
+      const start = performance.now()
+
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / duration)
+        const k = easeInOutCubic(t)
+        controls.target.lerpVectors(fromTarget, target, k)
+        camera.position.lerpVectors(fromPos, toPos, k)
+        controls.update()
+        if (t < 1) flyAnimRef.current = requestAnimationFrame(tick)
+      }
+      flyAnimRef.current = requestAnimationFrame(tick)
+    },
+    [],
+  )
+
+  useEffect(() => {
+    const host = canvasHostRef.current
+    if (!host) return
+
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    } catch (reason) {
+      setWebglError(reason instanceof Error ? reason.message : '3D WebGL view is unavailable.')
+      return
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setSize(host.clientWidth || 800, host.clientHeight || 600)
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.06
+    host.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#1a2c1e')
+    scene.fog = new THREE.FogExp2('#1a2c1e', 0.00022)
+
+    const aspect = (host.clientWidth || 800) / Math.max(host.clientHeight || 600, 1)
+    const camera = new THREE.PerspectiveCamera(40, aspect, 15, 5000)
+    camera.position.copy(DEFAULT_TARGET).add(getOpeningOffset(aspect))
+    cameraRef.current = camera
+
+    const controls = new MapControls(camera, renderer.domElement)
+    controls.target.copy(DEFAULT_TARGET)
+    controls.enableDamping = true
+    controls.dampingFactor = 0.08
+    controls.enableRotate = true
+    controls.screenSpacePanning = false
+    controls.minDistance = 175
+    controls.maxDistance = 1550
+    controls.minAzimuthAngle = -Infinity
+    controls.maxAzimuthAngle = Infinity
+    controls.minPolarAngle = 0.22
+    controls.maxPolarAngle = Math.PI / 2.2
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    }
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    }
+    controls.update()
+    controlsRef.current = controls
+
+    const hemi = new THREE.HemisphereLight('#f0f9ff', '#274225', 1.08)
+    scene.add(hemi)
+
+    const sun = new THREE.DirectionalLight('#fffaf0', 1.85)
+    sun.position.set(-480, 780, 520)
+    sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.camera.near = 150
+    sun.shadow.camera.far = 2400
+    sun.shadow.camera.left = -750
+    sun.shadow.camera.right = 750
+    sun.shadow.camera.top = 750
+    sun.shadow.camera.bottom = -750
+    sun.shadow.bias = -0.0005
+    scene.add(sun)
+
+    const rim = new THREE.DirectionalLight('#bae6fd', 0.45)
+    rim.position.set(520, 420, -480)
+    scene.add(rim)
+
+    const handles = buildGroundFloor3DScene(publicUrl('maps/base/ground-clean.jpg'))
+    scene.add(handles.root)
+    sceneHandlesRef.current = handles
+
+    const raycaster = new THREE.Raycaster()
+    const pointerNdc = new THREE.Vector2()
+    let downPos = { x: 0, y: 0 }
+
+    const pickRoom = (clientX: number, clientY: number): string | null => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      if (rect.width <= 0 || rect.height <= 0) return null
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1
+      raycaster.setFromCamera(pointerNdc, camera)
+      const hits = raycaster.intersectObjects(handles.clickableMeshes, false)
+      for (const hit of hits) {
+        const id = hit.object.userData.roomId as string | undefined
+        if (id) return id
+      }
+      return null
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      cancelAnimationFrame(flyAnimRef.current)
+      downPos = { x: event.clientX, y: event.clientY }
+      setPanning(true)
+    }
+
+    const onPointerUp = (event: PointerEvent) => {
+      setPanning(false)
+      const moved = Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y)
+      if (moved > 6 || event.button !== 0) return
+      const id = pickRoom(event.clientX, event.clientY)
+      if (!id) return
+      const room = roomMapRef.current.get(id)
+      if (room) onSelectRoomRef.current(room)
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.buttons !== 0) {
+        setHover(null)
+        return
+      }
+      const id = pickRoom(event.clientX, event.clientY)
+      const room = id ? roomMapRef.current.get(id) : undefined
+      renderer.domElement.style.cursor = room ? 'pointer' : ''
+      if (room) {
+        setHover({ room, x: event.clientX, y: event.clientY })
+      } else {
+        setHover((prev) => (prev ? null : prev))
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointermove', onPointerMove)
+
+    const resizeObserver = new ResizeObserver(() => {
+      const w = host.clientWidth
+      const h = host.clientHeight
+      if (w <= 0 || h <= 0) return
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w, h)
+    })
+    resizeObserver.observe(host)
+
+    const tempVec = new THREE.Vector3()
+    const startClock = performance.now()
+    let rafId = 0
+
+    const renderLoop = (now: number) => {
+      rafId = requestAnimationFrame(renderLoop)
+      controls.update()
+
+      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -420, 420)
+      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -520, 520)
+      controls.target.y = 0
+
+      const elapsed = (now - startClock) * 0.001
+      const pulsePhase = elapsed % 1.8
+      const ringScale = 0.85 + pulsePhase * 0.88
+      handles.userPinRing.scale.set(ringScale, ringScale, 1)
+      ;(handles.userPinRing.material as THREE.MeshBasicMaterial).opacity = Math.max(
+        0,
+        0.82 * (1 - pulsePhase / 1.8),
+      )
+
+      if (handles.selectionRing.visible) {
+        const selScale = 0.9 + (elapsed % 1.5) * 0.95
+        handles.selectionRing.scale.set(selScale, selScale, 1)
+        ;(handles.selectionRing.material as THREE.MeshBasicMaterial).opacity = Math.max(
+          0,
+          0.92 * (1 - (elapsed % 1.5) / 1.5),
+        )
+      }
+
+      renderer.render(scene, camera)
+
+      const w = host.clientWidth
+      const h = host.clientHeight
+      if (w <= 0 || h <= 0) return
+
+      const camDist = camera.position.distanceTo(controls.target)
+      const placedRects: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
+
+      // Project "You are here · Main Entrance" badge first so landmarks avoid covering it
+      if (userBadgeRef.current) {
+        tempVec.copy(groundImgToWorld(454, 518, 44)).project(camera)
+        if (tempVec.z <= 1 && tempVec.z >= -1) {
+          const ux = (tempVec.x * 0.5 + 0.5) * w
+          const uy = (-tempVec.y * 0.5 + 0.5) * h
+          userBadgeRef.current.style.opacity = '1'
+          userBadgeRef.current.style.transform = `translate3d(${ux.toFixed(1)}px, ${uy.toFixed(1)}px, 0) translate(-50%, -100%)`
+          placedRects.push({ x1: ux - 95, y1: uy - 34, x2: ux + 95, y2: uy + 4 })
+        } else {
+          userBadgeRef.current.style.opacity = '0'
+        }
+      }
+
+      // Sort callouts by dynamic priority so selected & hovered rooms stay visible and close pills never collide
+      const activeId = selectedRoomIdRef.current
+      const hoveredId = hoveredIdRef.current
+      const sorted = [...GROUND_3D_ROOMS].sort((a, b) => {
+        const scoreA = (a.id === activeId ? 1000 : a.id === hoveredId ? 500 : 0) + a.priority
+        const scoreB = (b.id === activeId ? 1000 : b.id === hoveredId ? 500 : 0) + b.priority
+        return scoreB - scoreA
+      })
+
+      for (const anchor of sorted) {
+        const el = calloutRefs.current.get(anchor.id)
+        if (!el) continue
+        const isSelected = anchor.id === activeId
+        const isHovered = anchor.id === hoveredId
+        if (!isSelected && !isHovered && camDist > anchor.minZoomDist) {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+          continue
+        }
+
+        tempVec.copy(groundImgToWorld(anchor.cx, anchor.cy, anchor.height + 10)).project(camera)
+        if (tempVec.z > 1 || tempVec.z < -1) {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+          continue
+        }
+
+        const px = (tempVec.x * 0.5 + 0.5) * w
+        const py = (-tempVec.y * 0.5 + 0.5) * h
+        if (px < 18 || px > w - 18 || py < 56 || py > h - 24) {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+          continue
+        }
+
+        const estW = Math.min(186, Math.max(88, anchor.title.length * 6.5 + 42))
+        const rect = {
+          x1: px - estW / 2 - 4,
+          y1: py - 34,
+          x2: px + estW / 2 + 4,
+          y2: py + 4,
+        }
+
+        const collides =
+          !isSelected &&
+          !isHovered &&
+          placedRects.some(
+            (other) =>
+              !(rect.x2 < other.x1 || rect.x1 > other.x2 || rect.y2 < other.y1 || rect.y1 > other.y2),
+          )
+
+        if (collides) {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+          continue
+        }
+
+        placedRects.push(rect)
+        el.style.opacity = '1'
+        el.style.pointerEvents = 'auto'
+        el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`
+      }
+
+      if (compassRef.current) {
+        const dx = camera.position.x - controls.target.x
+        const dz = camera.position.z - controls.target.z
+        const azimuthRad = Math.atan2(dx, dz)
+        compassRef.current.style.transform = `rotate(${((-azimuthRad * 180) / Math.PI).toFixed(1)}deg)`
+      }
+    }
+
+    rafId = requestAnimationFrame(renderLoop)
+
+    return () => {
+      cancelAnimationFrame(rafId)
+      cancelAnimationFrame(flyAnimRef.current)
+      resizeObserver.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove)
+      controls.dispose()
+      for (const item of handles.disposables) item.dispose()
+      renderer.dispose()
+      if (renderer.domElement.parentNode === host) {
+        host.removeChild(renderer.domElement)
+      }
+    }
+  }, [])
+
+  // Highlight selected / hovered 3D room volume and smoothly focus camera onto selected room
+  useEffect(() => {
+    const handles = sceneHandlesRef.current
+    if (!handles) return
+
+    handles.rooms.forEach((visual, id) => {
+      const isSelected = id === selectedRoomId
+      const isHovered = id === hover?.room.id
+      if (isSelected) {
+        visual.material.emissive.setHex(0xd97706)
+        visual.material.emissiveIntensity = 0.48
+        visual.material.opacity = 0.64
+        visual.material.depthWrite = true
+        visual.edgeMat.color.setHex(0xfbbf24)
+        visual.edgeMat.opacity = 0.96
+      } else if (isHovered) {
+        visual.material.emissive.setHex(0x2563eb)
+        visual.material.emissiveIntensity = 0.28
+        visual.material.opacity = 0.44
+        visual.material.depthWrite = false
+        visual.edgeMat.color.setHex(0x2563eb)
+        visual.edgeMat.opacity = 0.85
+      } else {
+        visual.material.emissive.setHex(0x000000)
+        visual.material.emissiveIntensity = 0
+        visual.material.opacity = visual.anchor.height <= 8 ? 0.16 : 0.28
+        visual.material.depthWrite = false
+        visual.edgeMat.color.setHex(0x1e293b)
+        visual.edgeMat.opacity = visual.anchor.height <= 8 ? 0.24 : 0.48
+      }
+    })
+
+    if (selectedRoomId) {
+      const anchor = GROUND_3D_ROOMS.find((item) => item.id === selectedRoomId)
+      if (anchor) {
+        handles.selectionRing.position.copy(
+          groundImgToWorld(anchor.cx, anchor.cy, anchor.height + 2),
+        )
+        handles.selectionRing.visible = true
+        const focusScale = anchor.height >= 26 ? 0.5 : 0.42
+        flyTo(
+          groundImgToWorld(anchor.cx, anchor.cy, 0),
+          DEFAULT_OFFSET.clone().multiplyScalar(focusScale),
+          560,
+        )
+      }
+    } else {
+      handles.selectionRing.visible = false
+    }
+  }, [selectedRoomId, hover, flyTo])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+    if (dragMode === 'rotate') {
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN,
+      }
+      controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN,
+      }
+    } else {
+      controls.mouseButtons = {
+        LEFT: THREE.MOUSE.PAN,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.ROTATE,
+      }
+      controls.touches = {
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_ROTATE,
+      }
+    }
+    controls.update()
+  }, [dragMode])
+
+  const recentreView = () => {
+    setHover(null)
+    const aspect = cameraRef.current?.aspect ?? 1.4
+    flyTo(DEFAULT_TARGET, getOpeningOffset(aspect), 520)
+  }
+
+  return (
+    <div
+      className={`map-wrap map-wrap--3d ground-3d-wrap${panning ? ' is-panning' : ''}`}
+      ref={wrapRef}
+      role="application"
+      aria-label="Interactive 3D Ground Floor map. Drag to rotate or pan, scroll to zoom, and click a room or callout pill for details."
+    >
+      <div className="map-3d-canvas" ref={canvasHostRef} />
+
+      <div className="map-3d-overlays" aria-hidden="false">
+        {GROUND_3D_ROOMS.filter((anchor) => anchor.id !== 'ground-open-to-sky').map((anchor) => (
+          <button
+            key={anchor.id}
+            type="button"
+            ref={(el) => {
+              if (el) calloutRefs.current.set(anchor.id, el)
+              else calloutRefs.current.delete(anchor.id)
+            }}
+            className={`callout-3d${selectedRoomId === anchor.id ? ' is-selected' : ''}`}
+            onClick={() => {
+              const room = roomMap.get(anchor.id)
+              if (room) onSelectRoom(room)
+            }}
+          >
+            <span className="callout-3d__icon" style={{ background: anchor.badgeBg, color: '#ffffff' }}>
+              <Icon name={anchor.icon} size={13} />
+            </span>
+            <span className="callout-3d__body">
+              <strong>{anchor.title}</strong>
+            </span>
+          </button>
+        ))}
+
+        <div className="user-pin-badge-3d" ref={userBadgeRef}>
+          You are here · Main Entrance
+        </div>
+      </div>
+
+      <div className="compass-3d" aria-hidden="true" title="North">
+        <div className="compass-3d__needle" ref={compassRef}>
+          <svg viewBox="0 0 24 32" width="18" height="24">
+            <path d="M12 2 L20 22 L12 17 L4 22 Z" fill="#ffffff" />
+          </svg>
+        </div>
+        <span>N</span>
+      </div>
+
+      {webglError && (
+        <div className="map-state map-state--error" role="alert">
+          <Icon name="warning" size={24} />
+          <p>{webglError}</p>
+        </div>
+      )}
+
+      {!webglError && (
+        <>
+          <div className="map-drag-toggle" role="group" aria-label="Drag mode: Rotate or Pan">
+            <button
+              type="button"
+              className={`map-drag-toggle__btn${dragMode === 'rotate' ? ' is-active' : ''}`}
+              onClick={() => setDragMode('rotate')}
+              aria-pressed={dragMode === 'rotate'}
+            >
+              Rotate 360°
+            </button>
+            <button
+              type="button"
+              className={`map-drag-toggle__btn${dragMode === 'pan' ? ' is-active' : ''}`}
+              onClick={() => setDragMode('pan')}
+              aria-pressed={dragMode === 'pan'}
+            >
+              Pan
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="map-recentre-btn has-location"
+            onClick={recentreView}
+            aria-label="Recentre Ground floor 3D view"
+            title="Recentre on Ground floor"
+          >
+            <Icon name="locate" size={16} />
+            <span>Recentre</span>
+          </button>
+        </>
+      )}
+
+      {hover && (
+        <div
+          className="map-tooltip"
+          style={{ left: hover.x + 16, top: hover.y + 16 }}
+          role="tooltip"
+        >
+          <span className="map-tooltip__abbr">{hover.room.number ?? floor.shortLabel}</span>
+          <span className="map-tooltip__name">{hover.room.name}</span>
+        </div>
+      )}
+    </div>
+  )
+}

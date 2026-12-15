@@ -992,8 +992,8 @@ export default function App() {
               />
             )}
 
-            <main className="map-stage map-stage--indoor">
-              <div className="map-title-chip">
+            <main className={`map-stage map-stage--indoor${activeFloor.id === 'ground' ? ' map-stage--indoor-3d' : ''}`}>
+              <div className={`map-title-chip${activeFloor.id === 'ground' ? ' map-title-chip--hero' : ''}`}>
                 <span className="map-title-chip__dot" aria-hidden="true" />
                 <span>
                   <strong>Indoor floor map — {activeFloor.label} floor</strong>
@@ -1010,9 +1010,11 @@ export default function App() {
                 onExit={handleExitIndoor}
               />
 
-              <div className="map-attribution">
-                Floor plan cropped from the AICTE architect plan · geometry not redrawn
-              </div>
+              {activeFloor.id !== 'ground' && (
+                <div className="map-attribution">
+                  Floor plan cropped from the AICTE architect plan · geometry not redrawn
+                </div>
+              )}
             </main>
 
             {rightOpen && (

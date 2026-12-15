@@ -5237,4 +5237,28 @@ a.header-btn {
     right: 10px;
     bottom: 56px;
   }
+
+  .ground-3d-wrap .compass-3d {
+    top: 64px;
+  }
+}
+
+.map-stage--indoor-3d {
+  background: #1a2c1e;
+}
+
+.indoor-wrap--3d {
+  position: absolute;
+  inset: 0;
+  background: #1a2c1e;
+}
+
+.ground-3d-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.indoor-wrap--3d .indoor-legend {
+  background: rgba(255, 253, 248, 0.94);
+  backdrop-filter: blur(8px);
 }
