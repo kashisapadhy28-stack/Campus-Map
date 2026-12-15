@@ -1,0 +1,1254 @@
+import * as THREE from 'three'
+import type { IconName } from '../components/Icon'
+
+export interface FloorRoomAnchor {
+  id: string
+  roomId: string
+  title: string
+  cx: number
+  cy: number
+  height: number
+  priority: number
+  tint: string
+  badgeBg: string
+  icon: IconName
+  poly: Array<[number, number]>
+}
+
+export interface FloorStairSpec {
+  cx: number
+  cy: number
+  width: number
+  depth: number
+  steps: number
+  maxH: number
+  rotationY: number
+}
+
+export interface Floor3DConfig {
+  floorId: string
+  boardW: number
+  boardH: number
+  centerX: number
+  centerZ: number
+  defaultTarget: [number, number]
+  defaultOffset: [number, number, number]
+  userPin: {
+    x: number
+    y: number
+    label: string
+  }
+  footprintPoly: Array<[number, number]>
+  apronPoly: Array<[number, number]>
+  walls: Array<[number, number, number, number, number]>
+  stairs: FloorStairSpec[]
+  rooms: FloorRoomAnchor[]
+}
+
+export function floorImgToWorld(
+  x: number,
+  y: number,
+  config: Pick<Floor3DConfig, 'centerX' | 'centerZ'>,
+  yHeight = 0,
+): THREE.Vector3 {
+  return new THREE.Vector3(x - config.centerX, yHeight, y - config.centerZ)
+}
+
+const GROUND_CONFIG: Floor3DConfig = {
+  floorId: 'ground',
+  boardW: 934,
+  boardH: 1024,
+  centerX: 468,
+  centerZ: 492,
+  defaultTarget: [454, 518],
+  defaultOffset: [-125, 225, 240],
+  userPin: {
+    x: 454,
+    y: 518,
+    label: 'You are here · Main Entrance',
+  },
+  footprintPoly: [
+    [270, 28],
+    [396, 28],
+    [400, 72],
+    [448, 72],
+    [460, 142],
+    [515, 210],
+    [658, 426],
+    [654, 494],
+    [608, 520],
+    [612, 952],
+    [422, 952],
+    [422, 560],
+    [352, 468],
+    [276, 336],
+    [270, 276],
+  ],
+  apronPoly: [
+    [350, 444],
+    [394, 418],
+    [454, 514],
+    [412, 540],
+  ],
+  walls: [
+    [428, 558, 428, 855, 16],
+    [356, 444, 386, 492, 14],
+    [438, 554, 496, 526, 15],
+    [504, 466, 548, 442, 16],
+    [548, 442, 574, 488, 16],
+    [526, 508, 574, 488, 16],
+    [504, 466, 526, 508, 16],
+    [370, 82, 434, 82, 16],
+    [434, 82, 444, 140, 16],
+    [276, 276, 366, 276, 16],
+    [276, 276, 286, 336, 16],
+    [532, 566, 598, 566, 15],
+  ],
+  stairs: [
+    { cx: 380, cy: 482, width: 54, depth: 24, steps: 6, maxH: 4.5, rotationY: Math.atan2(414 - 368, 510 - 446) },
+    { cx: 408, cy: 110, width: 34, depth: 44, steps: 7, maxH: 13, rotationY: -0.5 },
+    { cx: 306, cy: 304, width: 34, depth: 30, steps: 6, maxH: 11, rotationY: 0.25 },
+    { cx: 562, cy: 586, width: 36, depth: 32, steps: 6, maxH: 11, rotationY: 0 },
+    { cx: 452, cy: 788, width: 28, depth: 34, steps: 6, maxH: 11, rotationY: 0 },
+  ],
+  rooms: [
+    {
+      id: 'ground-001',
+      roomId: 'ground-001',
+      title: 'Workshop 001',
+      cx: 321,
+      cy: 154,
+      height: 34,
+      priority: 10,
+      tint: '#d8c8df',
+      badgeBg: '#6d28d9',
+      icon: 'building',
+      poly: [
+        [276, 34],
+        [366, 34],
+        [366, 274],
+        [276, 274],
+      ],
+    },
+    {
+      id: 'ground-toilets',
+      roomId: 'ground-toilets',
+      title: 'Washrooms',
+      cx: 452,
+      cy: 204,
+      height: 22,
+      priority: 6,
+      tint: '#9fd9c7',
+      badgeBg: '#0d9488',
+      icon: 'users',
+      poly: [
+        [416, 174],
+        [456, 148],
+        [506, 216],
+        [442, 254],
+        [408, 210],
+      ],
+    },
+    {
+      id: 'ground-003',
+      roomId: 'ground-003',
+      title: 'Exam Section',
+      cx: 334,
+      cy: 350,
+      height: 24,
+      priority: 8,
+      tint: '#ede2a8',
+      badgeBg: '#b45309',
+      icon: 'pen',
+      poly: [
+        [286, 338],
+        [352, 306],
+        [382, 364],
+        [318, 394],
+      ],
+    },
+    {
+      id: 'ground-004',
+      roomId: 'ground-004',
+      title: 'Tutorial 004',
+      cx: 372,
+      cy: 405,
+      height: 22,
+      priority: 7,
+      tint: '#b2d0de',
+      badgeBg: '#2563eb',
+      icon: 'pen',
+      poly: [
+        [326, 396],
+        [386, 367],
+        [414, 409],
+        [354, 439],
+      ],
+    },
+    {
+      id: 'ground-005',
+      roomId: 'ground-005',
+      title: 'Laboratory',
+      cx: 486,
+      cy: 278,
+      height: 28,
+      priority: 9,
+      tint: '#f2a1c1',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [418, 269],
+        [516, 225],
+        [554, 285],
+        [456, 333],
+      ],
+    },
+    {
+      id: 'ground-006-a',
+      roomId: 'ground-006-a',
+      title: 'Language Lab',
+      cx: 522,
+      cy: 328,
+      height: 24,
+      priority: 7,
+      tint: '#f2a1c1',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [458, 334],
+        [556, 286],
+        [578, 322],
+        [482, 371],
+      ],
+    },
+    {
+      id: 'ground-kitchen',
+      roomId: 'ground-kitchen',
+      title: 'Kitchen',
+      cx: 548,
+      cy: 368,
+      height: 22,
+      priority: 6,
+      tint: '#f2cca0',
+      badgeBg: '#ea580c',
+      icon: 'food',
+      poly: [
+        [484, 373],
+        [582, 324],
+        [606, 362],
+        [508, 412],
+      ],
+    },
+    {
+      id: 'ground-006-b',
+      roomId: 'ground-006-b',
+      title: 'Canteen 006-B',
+      cx: 580,
+      cy: 422,
+      height: 28,
+      priority: 9,
+      tint: '#f2cca0',
+      badgeBg: '#ea580c',
+      icon: 'food',
+      poly: [
+        [508, 412],
+        [606, 362],
+        [652, 428],
+        [552, 477],
+      ],
+    },
+    {
+      id: 'ground-generator-room',
+      roomId: 'ground-generator-room',
+      title: 'Generator',
+      cx: 616,
+      cy: 480,
+      height: 18,
+      priority: 5,
+      tint: '#d3d9e0',
+      badgeBg: '#475569',
+      icon: 'pin',
+      poly: [
+        [580, 470],
+        [630, 452],
+        [648, 488],
+        [600, 508],
+      ],
+    },
+    {
+      id: 'ground-009-a',
+      roomId: 'ground-009-a',
+      title: 'Boys Room 009-A',
+      cx: 580,
+      cy: 544,
+      height: 20,
+      priority: 6,
+      tint: '#9fd9c7',
+      badgeBg: '#0d9488',
+      icon: 'users',
+      poly: [
+        [557, 529],
+        [601, 515],
+        [601, 566],
+        [559, 566],
+      ],
+    },
+    {
+      id: 'ground-010',
+      roomId: 'ground-010',
+      title: 'Principal 010',
+      cx: 492,
+      cy: 636,
+      height: 22,
+      priority: 8,
+      tint: '#ebb0a3',
+      badgeBg: '#6d28d9',
+      icon: 'admin',
+      poly: [
+        [476, 618],
+        [512, 618],
+        [512, 658],
+        [476, 658],
+      ],
+    },
+    {
+      id: 'ground-010-a',
+      roomId: 'ground-010-a',
+      title: 'PA 010-A',
+      cx: 534,
+      cy: 636,
+      height: 22,
+      priority: 5,
+      tint: '#ede3aa',
+      badgeBg: '#d97706',
+      icon: 'admin',
+      poly: [
+        [514, 618],
+        [550, 618],
+        [550, 658],
+        [514, 658],
+      ],
+    },
+    {
+      id: 'ground-011',
+      roomId: 'ground-011',
+      title: 'Admin 011',
+      cx: 582,
+      cy: 633,
+      height: 22,
+      priority: 6,
+      tint: '#ede3aa',
+      badgeBg: '#d97706',
+      icon: 'admin',
+      poly: [
+        [552, 608],
+        [606, 608],
+        [606, 658],
+        [552, 658],
+      ],
+    },
+    {
+      id: 'ground-012',
+      roomId: 'ground-012',
+      title: 'Admin 012',
+      cx: 512,
+      cy: 690,
+      height: 22,
+      priority: 6,
+      tint: '#ede3aa',
+      badgeBg: '#d97706',
+      icon: 'admin',
+      poly: [
+        [476, 670],
+        [550, 670],
+        [550, 709],
+        [476, 709],
+      ],
+    },
+    {
+      id: 'ground-013',
+      roomId: 'ground-013',
+      title: 'Registrar 013',
+      cx: 586,
+      cy: 690,
+      height: 22,
+      priority: 6,
+      tint: '#ede3aa',
+      badgeBg: '#d97706',
+      icon: 'admin',
+      poly: [
+        [562, 670],
+        [606, 670],
+        [606, 709],
+        [562, 709],
+      ],
+    },
+    {
+      id: 'ground-014',
+      roomId: 'ground-014',
+      title: 'Accounts 014',
+      cx: 508,
+      cy: 734,
+      height: 22,
+      priority: 8,
+      tint: '#ede3aa',
+      badgeBg: '#d97706',
+      icon: 'admin',
+      poly: [
+        [476, 711],
+        [544, 711],
+        [544, 757],
+        [476, 757],
+      ],
+    },
+    {
+      id: 'ground-015',
+      roomId: 'ground-015',
+      title: 'Board Room 015',
+      cx: 580,
+      cy: 756,
+      height: 24,
+      priority: 7,
+      tint: '#ebb0a3',
+      badgeBg: '#b91c1c',
+      icon: 'users',
+      poly: [
+        [547, 711],
+        [606, 711],
+        [606, 802],
+        [547, 802],
+      ],
+    },
+    {
+      id: 'ground-016',
+      roomId: 'ground-016',
+      title: 'Reception 016',
+      cx: 508,
+      cy: 786,
+      height: 22,
+      priority: 6,
+      tint: '#b2d0de',
+      badgeBg: '#2563eb',
+      icon: 'info',
+      poly: [
+        [476, 759],
+        [544, 759],
+        [544, 812],
+        [476, 812],
+      ],
+    },
+    {
+      id: 'ground-017',
+      roomId: 'ground-017',
+      title: 'Trustee 017',
+      cx: 465,
+      cy: 833,
+      height: 22,
+      priority: 6,
+      tint: '#ebb0a3',
+      badgeBg: '#6d28d9',
+      icon: 'admin',
+      poly: [
+        [429, 813],
+        [508, 813],
+        [508, 854],
+        [429, 854],
+      ],
+    },
+    {
+      id: 'ground-017-a',
+      roomId: 'ground-017-a',
+      title: 'Trustee 017-A',
+      cx: 536,
+      cy: 833,
+      height: 22,
+      priority: 5,
+      tint: '#ebb0a3',
+      badgeBg: '#6d28d9',
+      icon: 'admin',
+      poly: [
+        [511, 813],
+        [560, 813],
+        [560, 854],
+        [511, 854],
+      ],
+    },
+    {
+      id: 'ground-018',
+      roomId: 'ground-018',
+      title: 'First Aid 018',
+      cx: 590,
+      cy: 833,
+      height: 22,
+      priority: 9,
+      tint: '#9fd9c7',
+      badgeBg: '#dc2626',
+      icon: 'first-aid',
+      poly: [
+        [562, 813],
+        [606, 813],
+        [606, 854],
+        [562, 854],
+      ],
+    },
+    {
+      id: 'ground-019',
+      roomId: 'ground-019',
+      title: 'Computer Centre 019',
+      cx: 518,
+      cy: 902,
+      height: 32,
+      priority: 10,
+      tint: '#f2a1c1',
+      badgeBg: '#0f766e',
+      icon: 'monitor',
+      poly: [
+        [429, 856],
+        [606, 856],
+        [606, 944],
+        [429, 944],
+      ],
+    },
+    {
+      id: 'ground-open-to-sky',
+      roomId: 'ground-open-to-sky',
+      title: 'Entrance Foyer',
+      cx: 430,
+      cy: 482,
+      height: 1.5,
+      priority: 1,
+      tint: '#e2e8f0',
+      badgeBg: '#475569',
+      icon: 'pin',
+      poly: [
+        [364, 458],
+        [430, 418],
+        [492, 504],
+        [428, 546],
+      ],
+    },
+    {
+      id: 'ground-main-corridor',
+      roomId: 'ground-main-corridor',
+      title: 'Corridor',
+      cx: 448,
+      cy: 686,
+      height: 1.5,
+      priority: 4,
+      tint: '#e2e8f0',
+      badgeBg: '#475569',
+      icon: 'pin',
+      poly: [
+        [432, 580],
+        [474, 580],
+        [474, 792],
+        [432, 792],
+      ],
+    },
+  ],
+}
+
+const FIRST_CONFIG: Floor3DConfig = {
+  floorId: 'first',
+  boardW: 933,
+  boardH: 1024,
+  centerX: 460,
+  centerZ: 500,
+  defaultTarget: [548, 580],
+  defaultOffset: [-125, 225, 240],
+  userPin: {
+    x: 548,
+    y: 580,
+    label: 'You are here · Main Lobby',
+  },
+  footprintPoly: [
+    [258, 34],
+    [364, 34],
+    [364, 70],
+    [452, 65],
+    [468, 138],
+    [520, 206],
+    [652, 398],
+    [608, 434],
+    [612, 558],
+    [620, 608],
+    [620, 946],
+    [438, 946],
+    [438, 845],
+    [448, 845],
+    [448, 574],
+    [434, 574],
+    [436, 514],
+    [492, 472],
+    [412, 412],
+    [354, 456],
+    [272, 346],
+    [268, 284],
+  ],
+  apronPoly: [
+    [484, 560],
+    [608, 556],
+    [612, 608],
+    [484, 608],
+  ],
+  walls: [
+    [364, 72, 444, 72, 16],
+    [444, 72, 454, 138, 16],
+    [276, 288, 356, 288, 16],
+    [276, 288, 306, 346, 16],
+    [474, 436, 534, 512, 14],
+    [500, 496, 540, 470, 14],
+    [474, 504, 516, 480, 15],
+    [516, 480, 544, 518, 15],
+    [450, 608, 450, 848, 16],
+    [443, 848, 443, 940, 16],
+    [443, 940, 488, 940, 16],
+  ],
+  stairs: [
+    { cx: 406, cy: 102, width: 34, depth: 44, steps: 7, maxH: 13, rotationY: -0.52 },
+    { cx: 318, cy: 316, width: 34, depth: 34, steps: 6, maxH: 11, rotationY: 0.45 },
+    { cx: 580, cy: 584, width: 38, depth: 32, steps: 6, maxH: 11, rotationY: 0 },
+    { cx: 466, cy: 894, width: 30, depth: 44, steps: 7, maxH: 12, rotationY: 0 },
+  ],
+  rooms: [
+    {
+      id: 'first-101',
+      roomId: 'first-101',
+      title: 'Laboratory 101',
+      cx: 311,
+      cy: 78,
+      height: 26,
+      priority: 9,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [262, 44],
+        [358, 40],
+        [356, 112],
+        [268, 116],
+      ],
+    },
+    {
+      id: 'first-102',
+      roomId: 'first-102',
+      title: 'Laboratory 102',
+      cx: 314,
+      cy: 158,
+      height: 26,
+      priority: 8,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [268, 116],
+        [356, 112],
+        [356, 202],
+        [272, 202],
+      ],
+    },
+    {
+      id: 'first-103',
+      roomId: 'first-103',
+      title: 'Laboratory 103',
+      cx: 318,
+      cy: 244,
+      height: 26,
+      priority: 8,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [272, 202],
+        [356, 202],
+        [358, 288],
+        [278, 288],
+      ],
+    },
+    {
+      id: 'first-toilets-north',
+      roomId: 'first-toilets',
+      title: 'Washrooms',
+      cx: 452,
+      cy: 180,
+      height: 20,
+      priority: 6,
+      tint: '#b5e2d0',
+      badgeBg: '#0d9488',
+      icon: 'users',
+      poly: [
+        [414, 160],
+        [444, 140],
+        [494, 204],
+        [440, 214],
+        [410, 188],
+      ],
+    },
+    {
+      id: 'first-106-a',
+      roomId: 'first-106-a',
+      title: 'Faculty 106-A',
+      cx: 432,
+      cy: 233,
+      height: 22,
+      priority: 6,
+      tint: '#f5b2ab',
+      badgeBg: '#6d28d9',
+      icon: 'users',
+      poly: [
+        [400, 228],
+        [448, 196],
+        [472, 230],
+        [412, 268],
+      ],
+    },
+    {
+      id: 'first-107',
+      roomId: 'first-107',
+      title: 'Laboratory 107',
+      cx: 487,
+      cy: 263,
+      height: 26,
+      priority: 8,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [434, 256],
+        [500, 210],
+        [544, 268],
+        [472, 318],
+      ],
+    },
+    {
+      id: 'first-108',
+      roomId: 'first-108',
+      title: 'Laboratory 108',
+      cx: 536,
+      cy: 328,
+      height: 26,
+      priority: 8,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [478, 324],
+        [548, 272],
+        [594, 332],
+        [520, 380],
+      ],
+    },
+    {
+      id: 'first-109',
+      roomId: 'first-109',
+      title: 'Laboratory 109',
+      cx: 586,
+      cy: 392,
+      height: 26,
+      priority: 8,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [534, 384],
+        [600, 338],
+        [644, 398],
+        [572, 446],
+      ],
+    },
+    {
+      id: 'first-105',
+      roomId: 'first-105',
+      title: 'Laboratory 105',
+      cx: 364,
+      cy: 397,
+      height: 26,
+      priority: 8,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [310, 382],
+        [362, 340],
+        [418, 412],
+        [358, 448],
+      ],
+    },
+    {
+      id: 'first-106',
+      roomId: 'first-106',
+      title: 'Seminar Room 106',
+      cx: 423,
+      cy: 354,
+      height: 26,
+      priority: 9,
+      tint: '#bfd2eb',
+      badgeBg: '#2563eb',
+      icon: 'building',
+      poly: [
+        [374, 334],
+        [432, 314],
+        [474, 372],
+        [420, 402],
+      ],
+    },
+    {
+      id: 'first-toilets-mid',
+      roomId: 'first-toilets',
+      title: 'Washrooms',
+      cx: 574,
+      cy: 510,
+      height: 20,
+      priority: 6,
+      tint: '#b5e2d0',
+      badgeBg: '#0d9488',
+      icon: 'users',
+      poly: [
+        [544, 480],
+        [574, 460],
+        [606, 548],
+        [560, 558],
+      ],
+    },
+    {
+      id: 'first-110',
+      roomId: 'first-110',
+      title: 'Faculty 110',
+      cx: 469,
+      cy: 542,
+      height: 24,
+      priority: 8,
+      tint: '#f5b2ab',
+      badgeBg: '#6d28d9',
+      icon: 'users',
+      poly: [
+        [442, 524],
+        [472, 506],
+        [516, 558],
+        [440, 572],
+      ],
+    },
+    {
+      id: 'first-112',
+      roomId: 'first-112',
+      title: 'Laboratory 112',
+      cx: 546,
+      cy: 636,
+      height: 26,
+      priority: 9,
+      tint: '#f3c5d8',
+      badgeBg: '#0f766e',
+      icon: 'sparkle',
+      poly: [
+        [482, 612],
+        [610, 610],
+        [610, 662],
+        [484, 662],
+      ],
+    },
+    {
+      id: 'first-113',
+      roomId: 'first-113',
+      title: 'Reading Room 113',
+      cx: 547,
+      cy: 738,
+      height: 30,
+      priority: 10,
+      tint: '#ace4ef',
+      badgeBg: '#1d4ed8',
+      icon: 'book',
+      poly: [
+        [482, 670],
+        [610, 668],
+        [612, 808],
+        [484, 808],
+      ],
+    },
+    {
+      id: 'first-reference-section',
+      roomId: 'first-reference-section',
+      title: 'Reference Section',
+      cx: 548,
+      cy: 832,
+      height: 28,
+      priority: 8,
+      tint: '#ace4ef',
+      badgeBg: '#1d4ed8',
+      icon: 'book',
+      poly: [
+        [484, 812],
+        [612, 812],
+        [612, 852],
+        [484, 852],
+      ],
+    },
+    {
+      id: 'first-library-hall',
+      roomId: 'first-113',
+      title: 'Library',
+      cx: 549,
+      cy: 896,
+      height: 32,
+      priority: 10,
+      tint: '#ace4ef',
+      badgeBg: '#1d4ed8',
+      icon: 'book',
+      poly: [
+        [484, 854],
+        [612, 854],
+        [614, 938],
+        [486, 938],
+      ],
+    },
+  ],
+}
+
+export const INDOOR_3D_CONFIGS: Record<string, Floor3DConfig> = {
+  ground: GROUND_CONFIG,
+  first: FIRST_CONFIG,
+}
+
+export interface FloorRoomVisual {
+  anchor: FloorRoomAnchor
+  group: THREE.Group
+  mesh: THREE.Mesh
+  topMat: THREE.MeshStandardMaterial
+  wallMat: THREE.MeshStandardMaterial
+  edgeMat: THREE.LineBasicMaterial
+  isCirculation: boolean
+}
+
+export interface IndoorFloor3DHandles {
+  root: THREE.Group
+  rooms: Map<string, FloorRoomVisual>
+  clickableMeshes: THREE.Mesh[]
+  selectionRing: THREE.Mesh
+  userPinGroup: THREE.Group
+  userPinRing: THREE.Mesh
+  disposables: Array<{ dispose: () => void }>
+}
+
+function buildExtrudedPoly(
+  poly: Array<[number, number]>,
+  centerX: number,
+  centerZ: number,
+  height: number,
+  bevel = false,
+): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape()
+  poly.forEach(([px, py], index) => {
+    const sx = px - centerX
+    const sy = -(py - centerZ)
+    if (index === 0) shape.moveTo(sx, sy)
+    else shape.lineTo(sx, sy)
+  })
+  shape.closePath()
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height,
+    bevelEnabled: bevel,
+    bevelThickness: bevel ? 0.6 : 0,
+    bevelSize: bevel ? 0.6 : 0,
+    bevelSegments: bevel ? 1 : 0,
+  })
+  geo.rotateX(-Math.PI / 2)
+  geo.computeVertexNormals()
+  return geo
+}
+
+function addWhiteWallSegment(
+  group: THREE.Group,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  thickness: number,
+  height: number,
+  config: Floor3DConfig,
+  topMat: THREE.Material,
+  sideMat: THREE.Material,
+  edgeMat: THREE.LineBasicMaterial,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+) {
+  const len = Math.hypot(x2 - x1, y2 - y1)
+  if (len < 1) return
+  const angle = Math.atan2(y2 - y1, x2 - x1)
+  const midX = (x1 + x2) / 2
+  const midY = (y1 + y2) / 2
+
+  const geo = track(new THREE.BoxGeometry(len + thickness * 0.5, height, thickness))
+  const mesh = new THREE.Mesh(geo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat])
+  mesh.position.set(midX - config.centerX, height / 2 + 0.2, midY - config.centerZ)
+  mesh.rotation.y = -angle
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  group.add(mesh)
+
+  const edges = new THREE.LineSegments(track(new THREE.EdgesGeometry(geo, 30)), edgeMat)
+  edges.position.copy(mesh.position)
+  edges.rotation.copy(mesh.rotation)
+  group.add(edges)
+}
+
+function addStaircase(
+  group: THREE.Group,
+  spec: FloorStairSpec,
+  config: Floor3DConfig,
+  stepMat: THREE.Material,
+  edgeMat: THREE.LineBasicMaterial,
+  track: <T extends { dispose: () => void }>(item: T) => T,
+) {
+  const stairGroup = new THREE.Group()
+  stairGroup.position.set(spec.cx - config.centerX, 0.2, spec.cy - config.centerZ)
+  stairGroup.rotation.y = spec.rotationY
+
+  const treadDepth = spec.depth / spec.steps
+  for (let i = 0; i < spec.steps; i++) {
+    const h = ((i + 1) / spec.steps) * spec.maxH
+    const geo = track(new THREE.BoxGeometry(spec.width, h, treadDepth * 1.02))
+    const mesh = new THREE.Mesh(geo, stepMat)
+    mesh.position.set(0, h / 2, -spec.depth / 2 + (i + 0.5) * treadDepth)
+    mesh.castShadow = true
+    mesh.receiveShadow = true
+    stairGroup.add(mesh)
+
+    const edges = new THREE.LineSegments(track(new THREE.EdgesGeometry(geo, 30)), edgeMat)
+    edges.position.copy(mesh.position)
+    stairGroup.add(edges)
+  }
+  group.add(stairGroup)
+}
+
+export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHandles {
+  const root = new THREE.Group()
+  const disposables: Array<{ dispose: () => void }> = []
+  const track = <T extends { dispose: () => void }>(item: T): T => {
+    disposables.push(item)
+    return item
+  }
+
+  // Dark forest studio base matching Outdoor 3D map aesthetic
+  const lawnBaseGeo = track(new THREE.BoxGeometry(1080, 18, 1180))
+  const lawnBaseMat = track(
+    new THREE.MeshStandardMaterial({ color: '#2b5d27', roughness: 0.92, metalness: 0.02 }),
+  )
+  const lawnBase = new THREE.Mesh(lawnBaseGeo, lawnBaseMat)
+  lawnBase.position.set(config.boardW / 2 - config.centerX, -22, config.boardH / 2 - config.centerZ)
+  lawnBase.receiveShadow = true
+  root.add(lawnBase)
+
+  const earthEdgeGeo = track(new THREE.BoxGeometry(1076, 12, 1176))
+  const earthEdgeMat = track(
+    new THREE.MeshStandardMaterial({ color: '#243a27', roughness: 0.96, metalness: 0.01 }),
+  )
+  const earthEdge = new THREE.Mesh(earthEdgeGeo, earthEdgeMat)
+  earthEdge.position.set(config.boardW / 2 - config.centerX, -34, config.boardH / 2 - config.centerZ)
+  root.add(earthEdge)
+
+  // Clean light-gray presentation plinth
+  const boardGeo = track(new THREE.BoxGeometry(config.boardW + 10, 14, config.boardH + 10))
+  const boardMat = track(
+    new THREE.MeshStandardMaterial({ color: '#eaedf2', roughness: 0.88, metalness: 0.02 }),
+  )
+  const board = new THREE.Mesh(boardGeo, boardMat)
+  board.position.set(config.boardW / 2 - config.centerX, -7.2, config.boardH / 2 - config.centerZ)
+  board.receiveShadow = true
+  board.castShadow = true
+  root.add(board)
+
+  // Clean white architectural floor plate tracing the building footprint
+  const interiorFloorGeo = track(buildExtrudedPoly(config.footprintPoly, config.centerX, config.centerZ, 1.2, false))
+  const interiorFloorMat = track(
+    new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.86, metalness: 0.02 }),
+  )
+  const interiorFloor = new THREE.Mesh(interiorFloorGeo, interiorFloorMat)
+  interiorFloor.position.y = -1.0
+  interiorFloor.receiveShadow = true
+  root.add(interiorFloor)
+
+  // Lobby welcome threshold apron
+  const apronGeo = track(buildExtrudedPoly(config.apronPoly, config.centerX, config.centerZ, 1.4, false))
+  const apronMat = track(
+    new THREE.MeshStandardMaterial({ color: '#e9eef4', roughness: 0.82, metalness: 0.02 }),
+  )
+  const apron = new THREE.Mesh(apronGeo, apronMat)
+  apron.position.y = -0.6
+  apron.receiveShadow = true
+  root.add(apron)
+
+  // Clean white 3D architectural walls & staircases
+  const archGroup = new THREE.Group()
+  const whiteWallTopMat = track(
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.02 }),
+  )
+  const whiteWallSideMat = track(
+    new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.72, metalness: 0.03 }),
+  )
+  const whiteWallEdgeMat = track(
+    new THREE.LineBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.85 }),
+  )
+
+  for (const [x1, y1, x2, y2, h] of config.walls) {
+    addWhiteWallSegment(
+      archGroup,
+      x1,
+      y1,
+      x2,
+      y2,
+      6,
+      h,
+      config,
+      whiteWallTopMat,
+      whiteWallSideMat,
+      whiteWallEdgeMat,
+      track,
+    )
+  }
+
+  const stairMat = track(
+    new THREE.MeshStandardMaterial({ color: '#eef2f6', roughness: 0.74, metalness: 0.03 }),
+  )
+  const stairEdgeMat = track(
+    new THREE.LineBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.7 }),
+  )
+  for (const spec of config.stairs) {
+    addStaircase(archGroup, spec, config, stairMat, stairEdgeMat, track)
+  }
+  root.add(archGroup)
+
+  // Solid text-free pastel 3D extruded rooms with clean white architectural walls
+  const rooms = new Map<string, FloorRoomVisual>()
+  const clickableMeshes: THREE.Mesh[] = []
+
+  for (const anchor of config.rooms) {
+    const group = new THREE.Group()
+    group.userData.roomId = anchor.roomId
+    group.userData.anchorId = anchor.id
+    const isCirculation = anchor.height <= 4
+
+    const geo = track(buildExtrudedPoly(anchor.poly, config.centerX, config.centerZ, anchor.height, !isCirculation))
+    const topMat = track(
+      isCirculation
+        ? new THREE.MeshStandardMaterial({
+            color: anchor.tint,
+            roughness: 0.8,
+            transparent: true,
+            opacity: 0.04,
+            depthWrite: false,
+          })
+        : new THREE.MeshStandardMaterial({
+            color: anchor.tint,
+            roughness: 0.64,
+            metalness: 0.03,
+          }),
+    )
+    const wallMat = track(
+      isCirculation
+        ? new THREE.MeshStandardMaterial({
+            color: anchor.tint,
+            roughness: 0.8,
+            transparent: true,
+            opacity: 0.04,
+            depthWrite: false,
+          })
+        : new THREE.MeshStandardMaterial({
+            color: '#f4f6f9',
+            roughness: 0.72,
+            metalness: 0.03,
+          }),
+    )
+
+    const mesh = new THREE.Mesh(geo, [topMat, wallMat])
+    mesh.position.y = 0.2
+    mesh.castShadow = !isCirculation
+    mesh.receiveShadow = true
+    mesh.userData.roomId = anchor.roomId
+    mesh.userData.anchorId = anchor.id
+    group.add(mesh)
+
+    const edgeGeo = track(new THREE.EdgesGeometry(geo, 22))
+    const edgeMat = track(
+      new THREE.LineBasicMaterial({
+        color: isCirculation ? '#94a3b8' : '#cbd5e1',
+        transparent: true,
+        opacity: isCirculation ? 0.16 : 0.9,
+      }),
+    )
+    const edges = new THREE.LineSegments(edgeGeo, edgeMat)
+    edges.position.y = 0.2
+    group.add(edges)
+
+    clickableMeshes.push(mesh)
+    rooms.set(anchor.id, { anchor, group, mesh, topMat, wallMat, edgeMat, isCirculation })
+    root.add(group)
+  }
+
+  // Highlight pulse ring on the currently selected 3D room
+  const selectionRingGeo = track(new THREE.RingGeometry(12, 21, 36))
+  selectionRingGeo.rotateX(-Math.PI / 2)
+  const selectionRingMat = track(
+    new THREE.MeshBasicMaterial({
+      color: '#f59e0b',
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+    }),
+  )
+  const selectionRing = new THREE.Mesh(selectionRingGeo, selectionRingMat)
+  selectionRing.visible = false
+  root.add(selectionRing)
+
+  // 3D "You Are Here" crimson pin matching the Outdoor Main Gate pin
+  const userPinGroup = new THREE.Group()
+  const pinMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#ef2323',
+      roughness: 0.28,
+      metalness: 0.12,
+      emissive: '#7f1d1d',
+      emissiveIntensity: 0.25,
+    }),
+  )
+  const whiteMat = track(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35 }))
+
+  const pinCone = new THREE.Mesh(track(new THREE.ConeGeometry(8.5, 19, 24)), pinMat)
+  pinCone.rotation.x = Math.PI
+  pinCone.position.y = 14
+  pinCone.castShadow = true
+  userPinGroup.add(pinCone)
+
+  const pinHead = new THREE.Mesh(track(new THREE.SphereGeometry(10.5, 24, 24)), pinMat)
+  pinHead.position.y = 26
+  pinHead.castShadow = true
+  userPinGroup.add(pinHead)
+
+  const pinCore = new THREE.Mesh(track(new THREE.SphereGeometry(4, 16, 16)), whiteMat)
+  pinCore.position.set(0, 26, -7.2)
+  userPinGroup.add(pinCore)
+
+  const ringGeo = track(new THREE.RingGeometry(12, 17, 32))
+  ringGeo.rotateX(-Math.PI / 2)
+  const ringMat = track(
+    new THREE.MeshBasicMaterial({
+      color: '#ef2323',
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+    }),
+  )
+  const userPinRing = new THREE.Mesh(ringGeo, ringMat)
+  userPinRing.position.y = 1.2
+  userPinGroup.add(userPinRing)
+
+  userPinGroup.position.copy(floorImgToWorld(config.userPin.x, config.userPin.y, config, 0.5))
+  root.add(userPinGroup)
+
+  return {
+    root,
+    rooms,
+    clickableMeshes,
+    selectionRing,
+    userPinGroup,
+    userPinRing,
+    disposables,
+  }
+}

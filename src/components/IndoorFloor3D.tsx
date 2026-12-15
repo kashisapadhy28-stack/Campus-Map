@@ -3,37 +3,36 @@ import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import type { IndoorFloor, IndoorRoom } from '../types'
 import {
-  buildGroundFloor3DScene,
-  GROUND_3D_ROOMS,
-  groundImgToWorld,
-  type GroundFloor3DHandles,
-} from '../lib/groundFloor3dScene'
+  buildIndoorFloor3DScene,
+  floorImgToWorld,
+  type Floor3DConfig,
+  type IndoorFloor3DHandles,
+} from '../lib/indoorFloor3dScene'
 import { Icon } from './Icon'
 
-interface GroundFloor3DProps {
+interface IndoorFloor3DProps {
   floor: IndoorFloor
+  config: Floor3DConfig
   selectedRoomId: string | null
   onSelectRoom: (room: IndoorRoom) => void
 }
 
-const DEFAULT_TARGET = groundImgToWorld(454, 518, 0)
-const DEFAULT_OFFSET = new THREE.Vector3(-125, 225, 240)
-
-function getOpeningOffset(aspect: number) {
+function getOpeningOffset(baseOffset: [number, number, number], aspect: number) {
+  const vec = new THREE.Vector3(baseOffset[0], baseOffset[1], baseOffset[2])
   const scale = aspect < 0.85 ? Math.min(1.38, 0.86 / Math.max(aspect, 0.45)) : 1
-  return DEFAULT_OFFSET.clone().multiplyScalar(scale)
+  return vec.multiplyScalar(scale)
 }
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFloor3DProps) {
+export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: IndoorFloor3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasHostRef = useRef<HTMLDivElement>(null)
   const compassRef = useRef<HTMLDivElement>(null)
   const calloutRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
   const userBadgeRef = useRef<HTMLDivElement>(null)
 
-  const sceneHandlesRef = useRef<GroundFloor3DHandles | null>(null)
+  const sceneHandlesRef = useRef<IndoorFloor3DHandles | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const controlsRef = useRef<MapControls | null>(null)
   const flyAnimRef = useRef<number>(0)
@@ -41,7 +40,9 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
   const [panning, setPanning] = useState(false)
   const [dragMode, setDragMode] = useState<'rotate' | 'pan'>('rotate')
   const [webglError, setWebglError] = useState<string | null>(null)
-  const [hover, setHover] = useState<{ room: IndoorRoom; x: number; y: number } | null>(null)
+  const [hover, setHover] = useState<{ room: IndoorRoom; anchorId: string; x: number; y: number } | null>(
+    null,
+  )
 
   const roomMap = useMemo(
     () => new Map(floor.rooms.map((room) => [room.id, room])),
@@ -50,10 +51,13 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
   const roomMapRef = useRef(roomMap)
   roomMapRef.current = roomMap
 
+  const configRef = useRef(config)
+  configRef.current = config
+
   const selectedRoomIdRef = useRef(selectedRoomId)
   selectedRoomIdRef.current = selectedRoomId
-  const hoveredIdRef = useRef<string | null>(null)
-  hoveredIdRef.current = hover?.room.id ?? null
+  const hoveredAnchorIdRef = useRef<string | null>(null)
+  hoveredAnchorIdRef.current = hover?.anchorId ?? null
 
   const onSelectRoomRef = useRef(onSelectRoom)
   onSelectRoomRef.current = onSelectRoom
@@ -108,11 +112,12 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
 
     const aspect = (host.clientWidth || 800) / Math.max(host.clientHeight || 600, 1)
     const camera = new THREE.PerspectiveCamera(40, aspect, 15, 5000)
-    camera.position.copy(DEFAULT_TARGET).add(getOpeningOffset(aspect))
+    const defaultTarget = floorImgToWorld(config.defaultTarget[0], config.defaultTarget[1], config, 0)
+    camera.position.copy(defaultTarget).add(getOpeningOffset(config.defaultOffset, aspect))
     cameraRef.current = camera
 
     const controls = new MapControls(camera, renderer.domElement)
-    controls.target.copy(DEFAULT_TARGET)
+    controls.target.copy(defaultTarget)
     controls.enableDamping = true
     controls.dampingFactor = 0.08
     controls.enableRotate = true
@@ -155,7 +160,7 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
     rim.position.set(520, 420, -480)
     scene.add(rim)
 
-    const handles = buildGroundFloor3DScene()
+    const handles = buildIndoorFloor3DScene(config)
     scene.add(handles.root)
     sceneHandlesRef.current = handles
 
@@ -163,7 +168,7 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
     const pointerNdc = new THREE.Vector2()
     let downPos = { x: 0, y: 0 }
 
-    const pickRoom = (clientX: number, clientY: number): string | null => {
+    const pickRoom = (clientX: number, clientY: number): { roomId: string; anchorId: string } | null => {
       const rect = renderer.domElement.getBoundingClientRect()
       if (rect.width <= 0 || rect.height <= 0) return null
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1
@@ -171,8 +176,9 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
       raycaster.setFromCamera(pointerNdc, camera)
       const hits = raycaster.intersectObjects(handles.clickableMeshes, false)
       for (const hit of hits) {
-        const id = hit.object.userData.roomId as string | undefined
-        if (id) return id
+        const roomId = hit.object.userData.roomId as string | undefined
+        const anchorId = hit.object.userData.anchorId as string | undefined
+        if (roomId && anchorId) return { roomId, anchorId }
       }
       return null
     }
@@ -187,9 +193,9 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
       setPanning(false)
       const moved = Math.hypot(event.clientX - downPos.x, event.clientY - downPos.y)
       if (moved > 6 || event.button !== 0) return
-      const id = pickRoom(event.clientX, event.clientY)
-      if (!id) return
-      const room = roomMapRef.current.get(id)
+      const picked = pickRoom(event.clientX, event.clientY)
+      if (!picked) return
+      const room = roomMapRef.current.get(picked.roomId)
       if (room) onSelectRoomRef.current(room)
     }
 
@@ -198,11 +204,11 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
         setHover(null)
         return
       }
-      const id = pickRoom(event.clientX, event.clientY)
-      const room = id ? roomMapRef.current.get(id) : undefined
+      const picked = pickRoom(event.clientX, event.clientY)
+      const room = picked ? roomMapRef.current.get(picked.roomId) : undefined
       renderer.domElement.style.cursor = room ? 'pointer' : ''
-      if (room) {
-        setHover({ room, x: event.clientX, y: event.clientY })
+      if (room && picked) {
+        setHover({ room, anchorId: picked.anchorId, x: event.clientX, y: event.clientY })
       } else {
         setHover((prev) => (prev ? null : prev))
       }
@@ -258,11 +264,11 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
       const h = host.clientHeight
       if (w <= 0 || h <= 0) return
 
+      const cfg = configRef.current
       const placedRects: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
 
-      // Project "You are here · Main Entrance" badge first so landmarks avoid covering it
       if (userBadgeRef.current) {
-        tempVec.copy(groundImgToWorld(454, 518, 44)).project(camera)
+        tempVec.copy(floorImgToWorld(cfg.userPin.x, cfg.userPin.y, cfg, 44)).project(camera)
         if (tempVec.z <= 1 && tempVec.z >= -1) {
           const ux = (tempVec.x * 0.5 + 0.5) * w
           const uy = (-tempVec.y * 0.5 + 0.5) * h
@@ -274,22 +280,23 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
         }
       }
 
-      // Render ALL room labels while gently nudging colliding pills vertically so every room name stays visible
-      const activeId = selectedRoomIdRef.current
-      const hoveredId = hoveredIdRef.current
-      const sorted = [...GROUND_3D_ROOMS].sort((a, b) => {
-        const scoreA = (a.id === activeId ? 1000 : a.id === hoveredId ? 500 : 0) + a.priority
-        const scoreB = (b.id === activeId ? 1000 : b.id === hoveredId ? 500 : 0) + b.priority
+      const activeRoomId = selectedRoomIdRef.current
+      const hoveredAnchorId = hoveredAnchorIdRef.current
+      const sorted = [...cfg.rooms].sort((a, b) => {
+        const scoreA =
+          (a.roomId === activeRoomId ? 1000 : a.id === hoveredAnchorId ? 500 : 0) + a.priority
+        const scoreB =
+          (b.roomId === activeRoomId ? 1000 : b.id === hoveredAnchorId ? 500 : 0) + b.priority
         return scoreB - scoreA
       })
 
       for (const anchor of sorted) {
         const el = calloutRefs.current.get(anchor.id)
         if (!el) continue
-        const isSelected = anchor.id === activeId
-        const isHovered = anchor.id === hoveredId
+        const isSelected = anchor.roomId === activeRoomId
+        const isHovered = anchor.id === hoveredAnchorId
 
-        tempVec.copy(groundImgToWorld(anchor.cx, anchor.cy, anchor.height + 10)).project(camera)
+        tempVec.copy(floorImgToWorld(anchor.cx, anchor.cy, cfg, anchor.height + 10)).project(camera)
         if (tempVec.z > 1 || tempVec.z < -1) {
           el.style.opacity = '0'
           el.style.pointerEvents = 'none'
@@ -377,16 +384,15 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
         host.removeChild(renderer.domElement)
       }
     }
-  }, [])
+  }, [config])
 
-  // Highlight selected / hovered 3D room volume and smoothly focus camera onto selected room
   useEffect(() => {
     const handles = sceneHandlesRef.current
     if (!handles) return
 
     handles.rooms.forEach((visual, id) => {
-      const isSelected = id === selectedRoomId
-      const isHovered = id === hover?.room.id
+      const isSelected = visual.anchor.roomId === selectedRoomId
+      const isHovered = id === hover?.anchorId
       if (isSelected) {
         visual.topMat.emissive.setHex(0xd97706)
         visual.topMat.emissiveIntensity = 0.34
@@ -424,23 +430,20 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
     })
 
     if (selectedRoomId) {
-      const anchor = GROUND_3D_ROOMS.find((item) => item.id === selectedRoomId)
+      const anchor = config.rooms.find((item) => item.roomId === selectedRoomId)
       if (anchor) {
         handles.selectionRing.position.copy(
-          groundImgToWorld(anchor.cx, anchor.cy, anchor.height + 2),
+          floorImgToWorld(anchor.cx, anchor.cy, config, anchor.height + 2),
         )
         handles.selectionRing.visible = true
         const focusScale = anchor.height >= 28 ? 0.96 : 0.78
-        flyTo(
-          groundImgToWorld(anchor.cx, anchor.cy, 0),
-          DEFAULT_OFFSET.clone().multiplyScalar(focusScale),
-          560,
-        )
+        const baseVec = new THREE.Vector3(...config.defaultOffset).multiplyScalar(focusScale)
+        flyTo(floorImgToWorld(anchor.cx, anchor.cy, config, 0), baseVec, 560)
       }
     } else {
       handles.selectionRing.visible = false
     }
-  }, [selectedRoomId, hover, flyTo])
+  }, [selectedRoomId, hover, config, flyTo])
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -472,7 +475,8 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
   const recentreView = () => {
     setHover(null)
     const aspect = cameraRef.current?.aspect ?? 1.4
-    flyTo(DEFAULT_TARGET, getOpeningOffset(aspect), 520)
+    const target = floorImgToWorld(config.defaultTarget[0], config.defaultTarget[1], config, 0)
+    flyTo(target, getOpeningOffset(config.defaultOffset, aspect), 520)
   }
 
   return (
@@ -480,36 +484,38 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
       className={`map-wrap map-wrap--3d ground-3d-wrap${panning ? ' is-panning' : ''}`}
       ref={wrapRef}
       role="application"
-      aria-label="Interactive 3D Ground Floor map. Drag to rotate or pan, scroll to zoom, and click a room or callout pill for details."
+      aria-label={`Interactive 3D ${floor.label} floor map. Drag to rotate or pan, scroll to zoom, and click a room or callout pill for details.`}
     >
       <div className="map-3d-canvas" ref={canvasHostRef} />
 
       <div className="map-3d-overlays" aria-hidden="false">
-        {GROUND_3D_ROOMS.filter((anchor) => anchor.id !== 'ground-open-to-sky').map((anchor) => (
-          <button
-            key={anchor.id}
-            type="button"
-            ref={(el) => {
-              if (el) calloutRefs.current.set(anchor.id, el)
-              else calloutRefs.current.delete(anchor.id)
-            }}
-            className={`callout-3d callout-3d--indoor-room${selectedRoomId === anchor.id ? ' is-selected' : ''}`}
-            onClick={() => {
-              const room = roomMap.get(anchor.id)
-              if (room) onSelectRoom(room)
-            }}
-          >
-            <span className="callout-3d__icon" style={{ background: anchor.badgeBg, color: '#ffffff' }}>
-              <Icon name={anchor.icon} size={10} />
-            </span>
-            <span className="callout-3d__body">
-              <strong>{anchor.title}</strong>
-            </span>
-          </button>
-        ))}
+        {config.rooms
+          .filter((anchor) => anchor.id !== 'ground-open-to-sky')
+          .map((anchor) => (
+            <button
+              key={anchor.id}
+              type="button"
+              ref={(el) => {
+                if (el) calloutRefs.current.set(anchor.id, el)
+                else calloutRefs.current.delete(anchor.id)
+              }}
+              className={`callout-3d callout-3d--indoor-room${selectedRoomId === anchor.roomId ? ' is-selected' : ''}`}
+              onClick={() => {
+                const room = roomMap.get(anchor.roomId)
+                if (room) onSelectRoom(room)
+              }}
+            >
+              <span className="callout-3d__icon" style={{ background: anchor.badgeBg, color: '#ffffff' }}>
+                <Icon name={anchor.icon} size={10} />
+              </span>
+              <span className="callout-3d__body">
+                <strong>{anchor.title}</strong>
+              </span>
+            </button>
+          ))}
 
         <div className="user-pin-badge-3d" ref={userBadgeRef}>
-          You are here · Main Entrance
+          {config.userPin.label}
         </div>
       </div>
 
@@ -554,8 +560,8 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
             type="button"
             className="map-recentre-btn has-location"
             onClick={recentreView}
-            aria-label="Recentre Ground floor 3D view"
-            title="Recentre on Ground floor"
+            aria-label={`Recentre ${floor.label} floor 3D view`}
+            title={`Recentre on ${floor.label} floor`}
           >
             <Icon name="locate" size={16} />
             <span>Recentre</span>

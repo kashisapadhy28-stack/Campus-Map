@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IndoorFloor, IndoorRoom, ViewBox } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
-import { GroundFloor3D } from './GroundFloor3D'
+import { INDOOR_3D_CONFIGS } from '../lib/indoorFloor3dScene'
+import { IndoorFloor3D } from './IndoorFloor3D'
 import { Icon } from './Icon'
 
 const MIN_W = 220
@@ -76,8 +77,9 @@ function RoomLegend() {
 
 export function IndoorMap(props: IndoorMapProps) {
   const { floor, floors, selectedRoomId, onSelectRoom, onFloorChange, onExit } = props
+  const config3d = INDOOR_3D_CONFIGS[floor.id]
 
-  if (floor.id === 'ground') {
+  if (config3d) {
     return (
       <div className="indoor-wrap indoor-wrap--3d">
         <FloorToolbar
@@ -86,8 +88,10 @@ export function IndoorMap(props: IndoorMapProps) {
           onFloorChange={onFloorChange}
           onExit={onExit}
         />
-        <GroundFloor3D
+        <IndoorFloor3D
+          key={config3d.floorId}
           floor={floor}
+          config={config3d}
           selectedRoomId={selectedRoomId}
           onSelectRoom={onSelectRoom}
         />
