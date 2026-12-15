@@ -5262,3 +5262,44 @@ a.header-btn {
   background: rgba(255, 253, 248, 0.94);
   backdrop-filter: blur(8px);
 }
+
+.callout-3d--indoor-room {
+  gap: 5px;
+  padding: 2px 7px 2px 3px;
+  border-width: 1px;
+  box-shadow: 0 3px 10px rgba(10, 20, 34, 0.28);
+}
+
+.callout-3d--indoor-room::after {
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-width: 1px;
+}
+
+.callout-3d--indoor-room .callout-3d__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.callout-3d--indoor-room .callout-3d__body strong {
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .callout-3d--indoor-room {
+    gap: 4px;
+    padding: 1.5px 6px 1.5px 2px;
+  }
+
+  .callout-3d--indoor-room .callout-3d__icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .callout-3d--indoor-room .callout-3d__body strong {
+    font-size: 8px;
+  }
+}

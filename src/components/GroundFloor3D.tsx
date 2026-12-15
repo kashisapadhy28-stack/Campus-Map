@@ -17,11 +17,11 @@ interface GroundFloor3DProps {
   onSelectRoom: (room: IndoorRoom) => void
 }
 
-const DEFAULT_TARGET = groundImgToWorld(468, 505, 0)
-const DEFAULT_OFFSET = new THREE.Vector3(-210, 620, 660)
+const DEFAULT_TARGET = groundImgToWorld(468, 495, 0)
+const DEFAULT_OFFSET = new THREE.Vector3(-190, 560, 580)
 
 function getOpeningOffset(aspect: number) {
-  const scale = aspect < 0.85 ? Math.min(1.58, 0.92 / Math.max(aspect, 0.45)) : 1
+  const scale = aspect < 0.85 ? Math.min(1.42, 0.88 / Math.max(aspect, 0.45)) : 1
   return DEFAULT_OFFSET.clone().multiplyScalar(scale)
 }
 
@@ -259,7 +259,6 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
       const h = host.clientHeight
       if (w <= 0 || h <= 0) return
 
-      const camDist = camera.position.distanceTo(controls.target)
       const placedRects: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
 
       // Project "You are here · Main Entrance" badge first so landmarks avoid covering it
@@ -270,13 +269,13 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
           const uy = (-tempVec.y * 0.5 + 0.5) * h
           userBadgeRef.current.style.opacity = '1'
           userBadgeRef.current.style.transform = `translate3d(${ux.toFixed(1)}px, ${uy.toFixed(1)}px, 0) translate(-50%, -100%)`
-          placedRects.push({ x1: ux - 95, y1: uy - 34, x2: ux + 95, y2: uy + 4 })
+          placedRects.push({ x1: ux - 84, y1: uy - 28, x2: ux + 84, y2: uy + 4 })
         } else {
           userBadgeRef.current.style.opacity = '0'
         }
       }
 
-      // Sort callouts by dynamic priority so selected & hovered rooms stay visible and close pills never collide
+      // Render ALL room labels while gently nudging colliding pills vertically so every room name stays visible
       const activeId = selectedRoomIdRef.current
       const hoveredId = hoveredIdRef.current
       const sorted = [...GROUND_3D_ROOMS].sort((a, b) => {
@@ -290,11 +289,6 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
         if (!el) continue
         const isSelected = anchor.id === activeId
         const isHovered = anchor.id === hoveredId
-        if (!isSelected && !isHovered && camDist > anchor.minZoomDist) {
-          el.style.opacity = '0'
-          el.style.pointerEvents = 'none'
-          continue
-        }
 
         tempVec.copy(groundImgToWorld(anchor.cx, anchor.cy, anchor.height + 10)).project(camera)
         if (tempVec.z > 1 || tempVec.z < -1) {
@@ -303,37 +297,58 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
           continue
         }
 
-        const px = (tempVec.x * 0.5 + 0.5) * w
-        const py = (-tempVec.y * 0.5 + 0.5) * h
-        if (px < 18 || px > w - 18 || py < 56 || py > h - 24) {
+        const basePx = (tempVec.x * 0.5 + 0.5) * w
+        const basePy = (-tempVec.y * 0.5 + 0.5) * h
+        if (basePx < -40 || basePx > w + 40 || basePy < 20 || basePy > h + 20) {
           el.style.opacity = '0'
           el.style.pointerEvents = 'none'
           continue
         }
 
-        const estW = Math.min(186, Math.max(88, anchor.title.length * 6.5 + 42))
-        const rect = {
-          x1: px - estW / 2 - 4,
-          y1: py - 34,
-          x2: px + estW / 2 + 4,
-          y2: py + 4,
+        const estW = Math.min(132, Math.max(54, anchor.title.length * 5.2 + 28))
+        const estH = 22
+        let px = basePx
+        let py = basePy
+
+        if (!isSelected && !isHovered) {
+          const offsets: Array<[number, number]> = [
+            [0, 0],
+            [0, -22],
+            [0, 22],
+            [-30, -14],
+            [30, -14],
+            [0, -42],
+            [0, 42],
+            [-42, 0],
+            [42, 0],
+          ]
+          for (const [ox, oy] of offsets) {
+            const tx = basePx + ox
+            const ty = basePy + oy
+            const rect = {
+              x1: tx - estW / 2 - 2,
+              y1: ty - estH - 2,
+              x2: tx + estW / 2 + 2,
+              y2: ty + 2,
+            }
+            const overlaps = placedRects.some(
+              (other) =>
+                !(rect.x2 < other.x1 || rect.x1 > other.x2 || rect.y2 < other.y1 || rect.y1 > other.y2),
+            )
+            if (!overlaps) {
+              px = tx
+              py = ty
+              break
+            }
+          }
         }
 
-        const collides =
-          !isSelected &&
-          !isHovered &&
-          placedRects.some(
-            (other) =>
-              !(rect.x2 < other.x1 || rect.x1 > other.x2 || rect.y2 < other.y1 || rect.y1 > other.y2),
-          )
-
-        if (collides) {
-          el.style.opacity = '0'
-          el.style.pointerEvents = 'none'
-          continue
-        }
-
-        placedRects.push(rect)
+        placedRects.push({
+          x1: px - estW / 2 - 2,
+          y1: py - estH - 2,
+          x2: px + estW / 2 + 2,
+          y2: py + 2,
+        })
         el.style.opacity = '1'
         el.style.pointerEvents = 'auto'
         el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -100%)`
@@ -467,14 +482,14 @@ export function GroundFloor3D({ floor, selectedRoomId, onSelectRoom }: GroundFlo
               if (el) calloutRefs.current.set(anchor.id, el)
               else calloutRefs.current.delete(anchor.id)
             }}
-            className={`callout-3d${selectedRoomId === anchor.id ? ' is-selected' : ''}`}
+            className={`callout-3d callout-3d--indoor-room${selectedRoomId === anchor.id ? ' is-selected' : ''}`}
             onClick={() => {
               const room = roomMap.get(anchor.id)
               if (room) onSelectRoom(room)
             }}
           >
             <span className="callout-3d__icon" style={{ background: anchor.badgeBg, color: '#ffffff' }}>
-              <Icon name={anchor.icon} size={13} />
+              <Icon name={anchor.icon} size={10} />
             </span>
             <span className="callout-3d__body">
               <strong>{anchor.title}</strong>
