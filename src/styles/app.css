@@ -5855,3 +5855,12 @@ a.header-btn {
   fill: rgba(255, 253, 248, 0.72) !important;
 }
 
+.floor-strip--nav {
+  margin: 0 0 12px;
+}
+
+.floor-strip--nav .floor-chip {
+  padding: 7px 2px;
+  border-radius: 10px;
+}
+

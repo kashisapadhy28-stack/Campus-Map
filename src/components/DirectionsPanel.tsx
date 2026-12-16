@@ -33,6 +33,10 @@ interface DirectionsPanelProps {
   onClear: () => void
   mode: ExploreMode
   onModeChange: (mode: ExploreMode) => void
+  isIndoorActive?: boolean
+  selectedFloorId?: string
+  onFloorSelect?: (floorId: string) => void
+  onScopeChange?: (scope: NavScope) => void
   onClose: () => void
 }
 
@@ -54,24 +58,39 @@ export function DirectionsPanel({
   onClear,
   mode,
   onModeChange,
+  isIndoorActive = false,
+  selectedFloorId = 'ground',
+  onFloorSelect,
+  onScopeChange,
   onClose,
 }: DirectionsPanelProps) {
   const [scopeOverride, setScopeOverride] = useState<NavScope | null>(null)
   const navScope: NavScope =
     scopeOverride ??
-    (destination ? (destination.kind === 'building' ? 'outdoor' : 'indoor') : 'outdoor')
+    (destination
+      ? destination.kind === 'building'
+        ? 'outdoor'
+        : 'indoor'
+      : isIndoorActive
+        ? 'indoor'
+        : 'outdoor')
 
   const index = useMemo(
     () => buildSearchIndex(places, facilities, indoor, categories),
     [places, facilities, indoor, categories],
   )
   const startOptions = useMemo(() => index.filter((result) => result.kind === 'building'), [index])
-  const destinationOptions = useMemo(
-    () =>
-      navScope === 'outdoor'
-        ? index.filter((result) => result.kind === 'building')
-        : index.filter((result) => result.kind !== 'building'),
-    [index, navScope],
+  const allIndoorOptions = useMemo(() => index.filter((result) => result.kind !== 'building'), [index])
+  const destinationOptions = useMemo(() => {
+    if (navScope === 'outdoor') {
+      return index.filter((result) => result.kind === 'building')
+    }
+    const onFloor = allIndoorOptions.filter((result) => result.floorId === selectedFloorId)
+    return onFloor.length > 0 ? onFloor : allIndoorOptions
+  }, [index, navScope, allIndoorOptions, selectedFloorId])
+  const activeFloorLabel = useMemo(
+    () => indoor?.floors.find((entry) => entry.id === selectedFloorId)?.label ?? 'Ground',
+    [indoor, selectedFloorId],
   )
 
   const canSwap = Boolean(
@@ -97,7 +116,10 @@ export function DirectionsPanel({
           type="button"
           className={`nav-scope-btn${navScope === 'outdoor' ? ' is-active' : ''}`}
           aria-pressed={navScope === 'outdoor'}
-          onClick={() => setScopeOverride('outdoor')}
+          onClick={() => {
+            setScopeOverride('outdoor')
+            onScopeChange?.('outdoor')
+          }}
         >
           <Icon name="compass" size={14} />
           <span>Outdoor</span>
@@ -107,13 +129,33 @@ export function DirectionsPanel({
           type="button"
           className={`nav-scope-btn${navScope === 'indoor' ? ' is-active' : ''}`}
           aria-pressed={navScope === 'indoor'}
-          onClick={() => setScopeOverride('indoor')}
+          onClick={() => {
+            setScopeOverride('indoor')
+            onScopeChange?.('indoor')
+          }}
         >
           <Icon name="layers" size={14} />
           <span>Indoor</span>
           <small>Library &amp; rooms</small>
         </button>
       </div>
+
+      {navScope === 'indoor' && indoor && indoor.floors.length > 0 && (
+        <div className="floor-strip floor-strip--nav" role="group" aria-label="Select indoor floor">
+          {indoor.floors.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              className={`floor-chip${entry.id === selectedFloorId ? ' is-active' : ''}`}
+              aria-pressed={entry.id === selectedFloorId}
+              title={`${entry.label} floor`}
+              onClick={() => onFloorSelect?.(entry.id)}
+            >
+              <span>{entry.shortLabel}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="route-fields">
         <EndpointPicker
@@ -150,10 +192,11 @@ export function DirectionsPanel({
           icon="pin"
           selected={destination}
           options={destinationOptions}
+          fallbackOptions={navScope === 'indoor' ? allIndoorOptions : undefined}
           placeholder={
             navScope === 'outdoor'
               ? 'Search outdoor destination (e.g. Turf, Sports, Gate)'
-              : 'Search indoor room or facility (e.g. Library, 216)'
+              : `Search ${activeFloorLabel.toLowerCase()} floor room or facility`
           }
           onSelect={(result) => {
             setScopeOverride(null)
@@ -197,6 +240,7 @@ function EndpointPicker({
   icon,
   selected,
   options,
+  fallbackOptions,
   placeholder,
   onSelect,
   onClear,
@@ -206,6 +250,7 @@ function EndpointPicker({
   icon: 'locate' | 'pin'
   selected: CampusSearchResult | null
   options: CampusSearchResult[]
+  fallbackOptions?: CampusSearchResult[]
   placeholder: string
   onSelect: (result: CampusSearchResult) => void
   onClear?: () => void
@@ -219,9 +264,11 @@ function EndpointPicker({
 
   const suggestions = useMemo(() => {
     const trimmed = query.trim()
-    if (!trimmed) return options.slice(0, 8)
-    return searchCampus(options, trimmed, 8)
-  }, [options, query])
+    if (!trimmed) return options.slice(0, 18)
+    const primary = searchCampus(options, trimmed, 12)
+    if (primary.length > 0 || !fallbackOptions) return primary
+    return searchCampus(fallbackOptions, trimmed, 12)
+  }, [options, fallbackOptions, query])
 
   const choose = (result: CampusSearchResult) => {
     onSelect(result)
