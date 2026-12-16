@@ -13,7 +13,8 @@
     "route:coverage": "node scripts/route-coverage.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "qr:report": "node scripts/qr-production-report.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
