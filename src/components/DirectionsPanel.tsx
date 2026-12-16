@@ -57,6 +57,7 @@ export function DirectionsPanel({
   onClose,
 }: DirectionsPanelProps) {
   const [scopeOverride, setScopeOverride] = useState<NavScope | null>(null)
+  const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null)
   const navScope: NavScope =
     scopeOverride ??
     (destination ? (destination.kind === 'building' ? 'outdoor' : 'indoor') : 'outdoor')
@@ -66,13 +67,17 @@ export function DirectionsPanel({
     [places, facilities, indoor, categories],
   )
   const startOptions = useMemo(() => index.filter((result) => result.kind === 'building'), [index])
-  const destinationOptions = useMemo(
-    () =>
-      navScope === 'outdoor'
-        ? index.filter((result) => result.kind === 'building')
-        : index.filter((result) => result.kind !== 'building'),
-    [index, navScope],
-  )
+  const allIndoorOptions = useMemo(() => index.filter((result) => result.kind !== 'building'), [index])
+  const destinationOptions = useMemo(() => {
+    if (navScope === 'outdoor') {
+      return index.filter((result) => result.kind === 'building')
+    }
+    if (selectedFloorId) {
+      return allIndoorOptions.filter((result) => result.floorId === selectedFloorId)
+    }
+    return allIndoorOptions
+  }, [index, navScope, allIndoorOptions, selectedFloorId])
+  const activeFloorId = selectedFloorId ?? (navScope === 'indoor' ? destination?.floorId ?? null : null)
 
   const canSwap = Boolean(
     destination && start && destination.buildingId !== start.buildingId,
@@ -97,7 +102,10 @@ export function DirectionsPanel({
           type="button"
           className={`nav-scope-btn${navScope === 'outdoor' ? ' is-active' : ''}`}
           aria-pressed={navScope === 'outdoor'}
-          onClick={() => setScopeOverride('outdoor')}
+          onClick={() => {
+            setScopeOverride('outdoor')
+            setSelectedFloorId(null)
+          }}
         >
           <Icon name="compass" size={14} />
           <span>Outdoor</span>
@@ -114,6 +122,26 @@ export function DirectionsPanel({
           <small>Library &amp; rooms</small>
         </button>
       </div>
+
+      {navScope === 'indoor' && indoor && indoor.floors.length > 0 && (
+        <div className="floor-strip" role="group" aria-label="Filter indoor floor">
+          {indoor.floors.map((entry) => {
+            const active = activeFloorId === entry.id
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                className={`floor-chip${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                title={`${entry.label} floor`}
+                onClick={() => setSelectedFloorId((prev) => (prev === entry.id ? null : entry.id))}
+              >
+                <span>{entry.shortLabel}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div className="route-fields">
         <EndpointPicker
@@ -150,6 +178,7 @@ export function DirectionsPanel({
           icon="pin"
           selected={destination}
           options={destinationOptions}
+          fallbackOptions={navScope === 'indoor' ? allIndoorOptions : undefined}
           placeholder={
             navScope === 'outdoor'
               ? 'Search outdoor destination (e.g. Turf, Sports, Gate)'
@@ -157,6 +186,7 @@ export function DirectionsPanel({
           }
           onSelect={(result) => {
             setScopeOverride(null)
+            setSelectedFloorId(null)
             onDestinationChange(result)
           }}
           onClear={() => onDestinationChange(null)}
@@ -197,6 +227,7 @@ function EndpointPicker({
   icon,
   selected,
   options,
+  fallbackOptions,
   placeholder,
   onSelect,
   onClear,
@@ -206,6 +237,7 @@ function EndpointPicker({
   icon: 'locate' | 'pin'
   selected: CampusSearchResult | null
   options: CampusSearchResult[]
+  fallbackOptions?: CampusSearchResult[]
   placeholder: string
   onSelect: (result: CampusSearchResult) => void
   onClear?: () => void
@@ -219,9 +251,11 @@ function EndpointPicker({
 
   const suggestions = useMemo(() => {
     const trimmed = query.trim()
-    if (!trimmed) return options.slice(0, 8)
-    return searchCampus(options, trimmed, 8)
-  }, [options, query])
+    if (!trimmed) return options.slice(0, 14)
+    const primary = searchCampus(options, trimmed, 10)
+    if (primary.length > 0 || !fallbackOptions) return primary
+    return searchCampus(fallbackOptions, trimmed, 10)
+  }, [options, fallbackOptions, query])
 
   const choose = (result: CampusSearchResult) => {
     onSelect(result)
