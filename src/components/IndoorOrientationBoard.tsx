@@ -536,7 +536,7 @@ export function IndoorOrientationBoard({
               className={`indoor-board__tab${entry.id === floor.id ? ' is-active' : ''}`}
               aria-pressed={entry.id === floor.id}
               onClick={() => onFloorChange(entry.id)}
-              title={`${entry.label} floor Â· ${entry.pinnedCount} of ${entry.roomCount} rooms have a plan position`}
+              title={`${entry.label} floor · ${entry.pinnedCount} of ${entry.roomCount} rooms have a plan position`}
             >
               {entry.shortLabel}
             </button>
