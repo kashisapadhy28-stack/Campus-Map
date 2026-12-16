@@ -1,4 +1,4 @@
-﻿/* App shell -------------------------------------------------------------- */
+/* App shell -------------------------------------------------------------- */
 .app-shell {
   height: 100vh;
   height: 100dvh;
@@ -5853,14 +5853,5 @@ a.header-btn {
   font-weight: 600 !important;
   letter-spacing: 0.04em;
   fill: rgba(255, 253, 248, 0.72) !important;
-}
-
-.floor-strip--nav {
-  margin: 0 0 12px;
-}
-
-.floor-strip--nav .floor-chip {
-  padding: 7px 2px;
-  border-radius: 10px;
 }
 
