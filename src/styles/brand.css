@@ -2047,6 +2047,7 @@
 
 /* Assets and governance ---------------------------------------------------- */
 .brand-asset-table {
+  min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -2329,6 +2330,7 @@
 @media (max-width: 620px) {
   .brand-page__main {
     width: calc(100% - 20px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     padding-top: 16px;
   }

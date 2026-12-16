@@ -2968,6 +2968,7 @@
 }
 
 .sgn-table-wrap {
+  min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 15px;

@@ -72,6 +72,7 @@
 
 .pres-deck {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   max-width: 1180px;
   margin: 0 auto;
@@ -492,6 +493,7 @@
 }
 
 .pres-signage-table-wrap {
+  min-width: 0;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: 14px;
