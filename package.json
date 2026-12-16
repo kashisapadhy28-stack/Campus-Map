@@ -10,6 +10,7 @@
     "qr:build:prod": "node scripts/build-qr.mjs --production",
     "qr:verify": "node scripts/verify-qr.mjs",
     "qr:all": "node scripts/build-qr.mjs && node scripts/verify-qr.mjs",
+    "qr:universal": "node scripts/build-universal-qr.mjs",
     "route:coverage": "node scripts/route-coverage.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

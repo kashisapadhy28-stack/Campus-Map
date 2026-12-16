@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
-import type { CampusPlace, NavigationData, UserLocation } from '../types'
+import type { CampusPlace, IndoorFloor, NavigationData, UserLocation } from '../types'
 import { Icon } from './Icon'
 
 interface LocationPromptModalProps {
   open: boolean
   places: CampusPlace[]
+  floors?: IndoorFloor[]
+  indoorOpen?: boolean
+  activeFloorId?: string
   navigation: NavigationData | null
   currentLocation: UserLocation | null
   onSelectLocation: (location: UserLocation) => void
+  onSelectFloor?: (floorId: string) => void
   onClearLocation: () => void
   onClose: () => void
 }
@@ -25,9 +29,13 @@ function resolvePlaceCoords(place: CampusPlace, navigation: NavigationData | nul
 export function LocationPromptModal({
   open,
   places,
+  floors = [],
+  indoorOpen = false,
+  activeFloorId,
   navigation,
   currentLocation,
   onSelectLocation,
+  onSelectFloor,
   onClearLocation,
   onClose,
 }: LocationPromptModalProps) {
@@ -169,7 +177,7 @@ export function LocationPromptModal({
             <span className="loc-spots__label">Or pick your current campus spot directly</span>
             <div className="loc-spots__grid">
               {places.map((place) => {
-                const active = currentLocation?.placeId === place.id
+                const active = !indoorOpen && currentLocation?.placeId === place.id
                 return (
                   <button
                     key={place.id}
@@ -187,6 +195,32 @@ export function LocationPromptModal({
               })}
             </div>
           </div>
+
+          {floors.length > 0 && onSelectFloor && (
+            <div className="loc-floors">
+              <span className="loc-spots__label">Or inside Main Academic Block · select your floor</span>
+              <div className="loc-floors__strip" role="group" aria-label="Select current floor">
+                {floors.map((entry) => {
+                  const active = indoorOpen && activeFloorId === entry.id
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className={`loc-floor-btn${active ? ' is-active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        onSelectFloor(entry.id)
+                        onClose()
+                      }}
+                    >
+                      <strong>{entry.shortLabel}</strong>
+                      <small>{entry.label}</small>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="modal__foot">

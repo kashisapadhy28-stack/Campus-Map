@@ -408,21 +408,32 @@ export default function App() {
 
   useEffect(() => {
     if (autoLocationPromptRef.current || loading || !buildings || !navigation) return
+    const isUniversalQr =
+      readParam('src') === 'qr' &&
+      !readParam('building') &&
+      !readParam('floor') &&
+      !readParam('room') &&
+      !readParam('facility') &&
+      !readParam('to')
     if (
-      readParam('page') ||
-      readParam('src') ||
-      readParam('building') ||
-      readParam('floor') ||
-      readParam('room') ||
-      readParam('to')
+      !isUniversalQr &&
+      (readParam('page') ||
+        readParam('src') ||
+        readParam('building') ||
+        readParam('floor') ||
+        readParam('room') ||
+        readParam('to'))
     ) {
       autoLocationPromptRef.current = true
       return
     }
-    const timer = window.setTimeout(() => {
-      autoLocationPromptRef.current = true
-      setLocationModalOpen(true)
-    }, 1500)
+    const timer = window.setTimeout(
+      () => {
+        autoLocationPromptRef.current = true
+        setLocationModalOpen(true)
+      },
+      isUniversalQr ? 650 : 1500,
+    )
     return () => window.clearTimeout(timer)
   }, [loading, buildings, navigation])
 
@@ -945,15 +956,6 @@ export default function App() {
             <span>{indoorOpen ? 'Room' : 'Buildings'}</span>
           </button>
           <a
-            className="header-btn"
-            href="?page=qr"
-            aria-label="Open the QR registry"
-            title="QR registry"
-          >
-            <Icon name="qr" size={17} />
-            <span>QR codes</span>
-          </a>
-          <a
             className="header-btn header-btn--icon"
             href="?page=signage"
             aria-label="Open the physical signage family"
@@ -1219,12 +1221,40 @@ export default function App() {
       <LocationPromptModal
         open={locationModalOpen}
         places={places}
+        floors={indoor?.floors ?? []}
+        indoorOpen={indoorOpen}
+        activeFloorId={indoorFloorId}
         navigation={navigation}
         currentLocation={userLocation}
         onSelectLocation={(location) => {
+          setIndoorOpen(false)
+          setSelectedRoomId(null)
           setUserLocation(location)
           setNavStartId(location.placeId)
-          setToast(`Location pin placed at ${location.label}.`)
+          setToast(`You are here: ${location.label}. Tap ☰ to navigate.`)
+        }}
+        onSelectFloor={(floorId) => {
+          const academic = places.find((place) => place.id === 'main-academic')
+          if (academic && navigation) {
+            const nodeIds = navigation.placeNodes[academic.id] ?? []
+            const node =
+              nodeIds.length > 0 ? navigation.nodes.find((entry) => entry.id === nodeIds[0]) : null
+            setNavStartId(academic.id)
+            setUserLocation({
+              placeId: academic.id,
+              label: academic.shortName,
+              x: node?.x ?? academic.map.labelX ?? 700,
+              y: node?.y ?? academic.map.labelY ?? 240,
+              source: 'campus-spot',
+            })
+          }
+          setIndoorFloorId(floorId)
+          setIndoorStartId(getFloorDefaultOrigin(floorId).id)
+          setIndoorOpen(true)
+          setSelectedRoomId(null)
+          setRightOpen(false)
+          const label = indoor?.floors.find((entry) => entry.id === floorId)?.label ?? floorId
+          setToast(`You are here: ${label} floor. Tap ☰ to choose a room or destination.`)
         }}
         onClearLocation={() => {
           setUserLocation(null)

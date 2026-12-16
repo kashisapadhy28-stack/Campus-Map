@@ -4544,6 +4544,10 @@ a.header-btn {
   .loc-spots__grid {
     grid-template-columns: 1fr;
   }
+
+  .loc-floors__strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* User pin, Recentre, Outdoor/Indoor scope & Share Location modal ---------- */
@@ -4766,6 +4770,51 @@ a.header-btn {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 9.5px;
+  color: var(--ink-3);
+}
+
+.loc-floors {
+  margin-top: 14px;
+}
+
+.loc-floors__strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.loc-floor-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: 0.14s ease;
+}
+
+.loc-floor-btn:hover {
+  border-color: #2563eb;
+  background: #f8fbff;
+}
+
+.loc-floor-btn.is-active {
+  border-color: #ef2323;
+  background: #fff5f5;
+}
+
+.loc-floor-btn strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.loc-floor-btn small {
+  font-size: 9px;
   color: var(--ink-3);
 }
 
