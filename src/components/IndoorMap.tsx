@@ -3,6 +3,7 @@ import type { IndoorFloor, IndoorRoom, ViewBox } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
 import { INDOOR_3D_CONFIGS } from '../lib/indoorFloor3dScene'
 import { IndoorFloor3D } from './IndoorFloor3D'
+import { IndoorOrientationBoard } from './IndoorOrientationBoard'
 import { Icon } from './Icon'
 
 const MIN_W = 220
@@ -26,11 +27,13 @@ function FloorToolbar({
   floors,
   onFloorChange,
   onExit,
+  onShowBoard,
 }: {
   floor: IndoorFloor
   floors: IndoorFloor[]
   onFloorChange: (floorId: string) => void
   onExit: () => void
+  onShowBoard?: () => void
 }) {
   return (
     <div className="indoor-toolbar">
@@ -49,6 +52,18 @@ function FloorToolbar({
           </button>
         ))}
       </div>
+      {onShowBoard && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--small indoor-view-switch"
+          onClick={onShowBoard}
+          aria-label="Switch to the flat orientation board"
+          title="Flat orientation board"
+        >
+          <Icon name="map" size={15} />
+          <span>Board view</span>
+        </button>
+      )}
       <button
         type="button"
         className="btn btn--ghost btn--small indoor-exit"
@@ -78,29 +93,53 @@ function RoomLegend() {
 export function IndoorMap(props: IndoorMapProps) {
   const { floor, floors, selectedRoomId, onSelectRoom, onFloorChange, onExit } = props
   const config3d = INDOOR_3D_CONFIGS[floor.id]
+  // The flat orientation board mirrors the printed wall map and is the default
+  // floor experience. The interactive 3D massing stays one tap away.
+  const [viewMode, setViewMode] = useState<'board' | '3d'>('board')
 
-  if (config3d) {
+  if (!config3d) return <IndoorFloorSvg {...props} />
+
+  if (viewMode === 'board') {
     return (
-      <div className="indoor-wrap indoor-wrap--3d">
-        <FloorToolbar
-          floor={floor}
-          floors={floors}
-          onFloorChange={onFloorChange}
-          onExit={onExit}
-        />
-        <IndoorFloor3D
-          key={config3d.floorId}
-          floor={floor}
-          config={config3d}
-          selectedRoomId={selectedRoomId}
-          onSelectRoom={onSelectRoom}
-        />
-        <RoomLegend />
-      </div>
+      <IndoorOrientationBoard
+        floor={floor}
+        floors={floors}
+        config={config3d}
+        selectedRoomId={selectedRoomId}
+        onSelectRoom={onSelectRoom}
+        onFloorChange={onFloorChange}
+        onExit={onExit}
+        onShow3d={() => setViewMode('3d')}
+      />
     )
   }
 
-  return <IndoorFloorSvg {...props} />
+  return (
+    <div className="indoor-wrap indoor-wrap--3d">
+      <div className="map-title-chip map-title-chip--hero indoor-3d-title">
+        <span className="map-title-chip__dot" aria-hidden="true" />
+        <span>
+          <strong>Indoor floor map — {floor.label} floor</strong>
+          <small>Room identification only · corridor navigation unavailable</small>
+        </span>
+      </div>
+      <FloorToolbar
+        floor={floor}
+        floors={floors}
+        onFloorChange={onFloorChange}
+        onExit={onExit}
+        onShowBoard={() => setViewMode('board')}
+      />
+      <IndoorFloor3D
+        key={config3d.floorId}
+        floor={floor}
+        config={config3d}
+        selectedRoomId={selectedRoomId}
+        onSelectRoom={onSelectRoom}
+      />
+      <RoomLegend />
+    </div>
+  )
 }
 
 function IndoorFloorSvg({

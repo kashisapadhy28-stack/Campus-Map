@@ -994,14 +994,6 @@ export default function App() {
             )}
 
             <main className={`map-stage map-stage--indoor${INDOOR_3D_CONFIGS[activeFloor.id] ? ' map-stage--indoor-3d' : ''}`}>
-              <div className={`map-title-chip${INDOOR_3D_CONFIGS[activeFloor.id] ? ' map-title-chip--hero' : ''}`}>
-                <span className="map-title-chip__dot" aria-hidden="true" />
-                <span>
-                  <strong>Indoor floor map — {activeFloor.label} floor</strong>
-                  <small>Room identification only · corridor navigation unavailable</small>
-                </span>
-              </div>
-
               <IndoorMap
                 floor={activeFloor}
                 floors={indoor.floors}
