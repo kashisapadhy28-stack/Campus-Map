@@ -11,7 +11,6 @@ import type {
 } from '../types'
 import { getFloorDefaultOrigin, isIndoorRouteFloorSupported } from '../lib/indoorRouting'
 import { buildSearchIndex, searchCampus } from '../lib/search'
-import { ExploreTabs, type ExploreMode } from './ExploreTabs'
 import { Icon } from './Icon'
 
 export type NavScope = 'outdoor' | 'indoor'
@@ -32,8 +31,6 @@ interface DirectionsPanelProps {
   onDestinationChange: (result: CampusSearchResult | null) => void
   onSwap: () => void
   onClear: () => void
-  mode: ExploreMode
-  onModeChange: (mode: ExploreMode) => void
   activeIndoorFloorId?: string | null
   indoorStartId?: string
   onIndoorStartChange?: (startId: string) => void
@@ -58,8 +55,6 @@ export function DirectionsPanel({
   onDestinationChange,
   onSwap,
   onClear,
-  mode,
-  onModeChange,
   activeIndoorFloorId = null,
   indoorStartId = 'main-entrance',
   onIndoorStartChange,
@@ -139,8 +134,6 @@ export function DirectionsPanel({
           <Icon name="close" size={18} />
         </button>
       </div>
-
-      <ExploreTabs mode={mode} onModeChange={onModeChange} />
 
       <div className="nav-scope-switch" role="group" aria-label="Navigation mode: Outdoor or Indoor">
         <button

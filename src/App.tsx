@@ -8,14 +8,11 @@ import { DataModal } from './components/DataModal'
 import { DirectionsPanel } from './components/DirectionsPanel'
 import { FacilityPanel } from './components/FacilityPanel'
 import { Icon } from './components/Icon'
-import { IndoorDirectory } from './components/IndoorDirectory'
 import { IndoorMap } from './components/IndoorMap'
 import { LocationPromptModal } from './components/LocationPromptModal'
 import { PresentationPage } from './components/PresentationPage'
 import { QrRegistryPage } from './components/QrRegistryPage'
 import { RoomPanel } from './components/RoomPanel'
-import { SearchPanel } from './components/SearchPanel'
-import type { ExploreMode } from './components/ExploreTabs'
 import { SignagePage } from './components/SignagePage'
 import { useCampusData } from './hooks/useCampusData'
 import { useIndoorData } from './hooks/useIndoorData'
@@ -30,7 +27,7 @@ import {
 } from './lib/indoorRouting'
 import { planRoute } from './lib/routing'
 import { buildSearchIndex } from './lib/search'
-import type { CampusFacility, CampusSearchResult, IndoorRoom, QuickLink, UserLocation } from './types'
+import type { CampusFacility, CampusSearchResult, IndoorRoom, UserLocation } from './types'
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() =>
@@ -77,7 +74,6 @@ export default function App() {
   const isCompact = useMediaQuery('(max-width: 1120px)')
   const [selectedId, setSelectedId] = useState<string | null>(readBuildingFromUrl)
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(() => readParam('facility'))
-  const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const [leftOpen, setLeftOpen] = useState(
     () => Boolean(readParam('to') || readParam('floor') || readParam('room')),
@@ -91,8 +87,6 @@ export default function App() {
   const [indoorOpen, setIndoorOpen] = useState(() => Boolean(readParam('floor') || readParam('room')))
   const [indoorFloorId, setIndoorFloorId] = useState(() => readParam('floor') ?? 'ground')
   const [selectedRoomId, setSelectedRoomId] = useState<string | null>(() => readParam('room'))
-  const [roomQuery, setRoomQuery] = useState('')
-  const [leftMode, setLeftMode] = useState<ExploreMode>('directions')
   const [navStartId, setNavStartId] = useState(() => readParam('from') ?? 'main-gate')
   const [indoorStartId, setIndoorStartId] = useState<string>('main-entrance')
   const [pendingDestinationId, setPendingDestinationId] = useState<string | null>(() => readParam('to'))
@@ -138,17 +132,6 @@ export default function App() {
       ) ?? null
     )
   }, [qrRegistry, selectedId])
-  const floorQrRecord = useMemo(() => {
-    if (!qrRegistry || !indoor || !activeFloor) return null
-    return (
-      qrRegistry.records.find(
-        (record) =>
-          record.kind === 'floor' &&
-          record.buildingId === indoor.buildingId &&
-          record.floorId === activeFloor.id,
-      ) ?? null
-    )
-  }, [qrRegistry, indoor, activeFloor])
   const roomQrRecord = useMemo(() => {
     if (!qrRegistry || !selectedRoomId) return null
     return (
@@ -407,7 +390,6 @@ export default function App() {
     )
     if (match) {
       setNavDestination(match)
-      setLeftMode('directions')
       setLeftOpen(true)
       setPendingDestinationId(null)
       return
@@ -428,21 +410,15 @@ export default function App() {
   useEffect(() => {
     if (pendingDestinationId) return
     const url = new URL(window.location.href)
-    if (leftMode === 'directions') {
-      url.searchParams.set('mode', 'directions')
-      url.searchParams.set('from', navStartId)
-      if (navDestination) {
-        url.searchParams.set('to', destinationToken(navDestination))
-      } else {
-        url.searchParams.delete('to')
-      }
+    url.searchParams.set('mode', 'directions')
+    url.searchParams.set('from', navStartId)
+    if (navDestination) {
+      url.searchParams.set('to', destinationToken(navDestination))
     } else {
-      url.searchParams.delete('mode')
-      url.searchParams.delete('from')
       url.searchParams.delete('to')
     }
     window.history.replaceState(null, '', url)
-  }, [leftMode, navStartId, navDestination, pendingDestinationId])
+  }, [navStartId, navDestination, pendingDestinationId])
 
   const initialCompact = useRef(isCompact)
   useEffect(() => {
@@ -546,7 +522,6 @@ export default function App() {
   const handleExitIndoor = useCallback(() => {
     setIndoorOpen(false)
     setSelectedRoomId(null)
-    setRoomQuery('')
   }, [])
 
   const handleRoomSelect = useCallback(
@@ -572,7 +547,6 @@ export default function App() {
   const handleDestinationChange = useCallback(
     (result: CampusSearchResult | null) => {
       setNavDestination(result)
-      setLeftMode('directions')
       setLeftOpen(true)
       if (isCompact) setRightOpen(false)
       if (result) {
@@ -595,7 +569,6 @@ export default function App() {
         }
         setIndoorOpen(false)
         setSelectedRoomId(null)
-        setRoomQuery('')
         setSelectedId(result.buildingId)
       }
     },
@@ -687,14 +660,12 @@ export default function App() {
   )
 
   const handleDirectionsMode = useCallback(() => {
-    if (leftOpen && leftMode === 'directions') {
-      setLeftOpen(false)
-      return
-    }
-    setLeftMode('directions')
-    setLeftOpen(true)
-    if (isCompact) setRightOpen(false)
-  }, [leftOpen, leftMode, isCompact])
+    setLeftOpen((prev) => {
+      const next = !prev
+      if (next && isCompact) setRightOpen(false)
+      return next
+    })
+  }, [isCompact])
 
   const handleNavScopeChange = useCallback((scope: 'outdoor' | 'indoor') => {
     if (scope === 'outdoor') {
@@ -715,22 +686,6 @@ export default function App() {
     },
     [indoor, isCompact],
   )
-
-  const handleSearchMode = useCallback(() => {
-    if (indoorOpen) {
-      const next = !leftOpen
-      setLeftOpen(next)
-      if (next && isCompact) setRightOpen(false)
-      return
-    }
-    if (leftOpen && leftMode === 'search') {
-      setLeftOpen(false)
-      return
-    }
-    setLeftMode('search')
-    setLeftOpen(true)
-    if (isCompact) setRightOpen(false)
-  }, [indoorOpen, leftOpen, leftMode, isCompact])
 
 
   const handleZoom = useCallback(() => {
@@ -766,27 +721,6 @@ export default function App() {
       if (isCompact) setLeftOpen(false)
     },
     [places, isCompact],
-  )
-
-  const handleQuickLink = useCallback(
-    (link: QuickLink) => {
-      const place = places.find((entry) => entry.id === link.buildingId)
-      if (!place) return
-      if (link.facility && buildings) {
-        const facility = buildings.facilities.find(
-          (entry) =>
-            entry.buildingId === link.buildingId &&
-            entry.label.toLowerCase() === link.facility?.toLowerCase(),
-        )
-        if (facility) {
-          handleFacility(facility)
-          return
-        }
-      }
-      handleSelect(link.buildingId)
-      setToast(`${place.name} selected on the map.`)
-    },
-    [buildings, handleFacility, handleSelect, places],
   )
 
   const handleCategoryChange = useCallback(
@@ -922,9 +856,9 @@ export default function App() {
         <div className="brand">
           <button
             type="button"
-            className={`header-menu-btn${leftOpen && !indoorOpen && leftMode === 'directions' ? ' is-active' : ''}`}
+            className={`header-menu-btn${leftOpen ? ' is-active' : ''}`}
             onClick={handleDirectionsMode}
-            aria-expanded={leftOpen && !indoorOpen && leftMode === 'directions'}
+            aria-expanded={leftOpen}
             aria-label="Open Route & Navigate menu"
             title="Route & Navigate"
           >
@@ -942,33 +876,14 @@ export default function App() {
         <div className="header-actions">
           <button
             type="button"
-            className={`header-btn${leftOpen && !indoorOpen && leftMode === 'directions' ? ' is-active' : ''}`}
+            className={`header-btn${leftOpen ? ' is-active' : ''}`}
             onClick={handleDirectionsMode}
-            aria-pressed={leftOpen && !indoorOpen && leftMode === 'directions'}
+            aria-pressed={leftOpen}
             aria-label="Show directions"
             title="Directions"
           >
             <Icon name="compass" size={17} />
             <span>Directions</span>
-          </button>
-          <button
-            type="button"
-            className={`header-btn${leftOpen && (indoorOpen || leftMode === 'search') ? ' is-active' : ''}`}
-            onClick={handleSearchMode}
-            aria-pressed={leftOpen && (indoorOpen || leftMode === 'search')}
-            aria-label={
-              indoorOpen
-                ? leftOpen
-                  ? 'Hide room directory'
-                  : 'Show room directory'
-                : leftOpen && leftMode === 'search'
-                  ? 'Hide search panel'
-                  : 'Show smart search panel'
-            }
-            title={indoorOpen ? 'Room directory' : 'Smart search'}
-          >
-            <Icon name={indoorOpen ? 'layers' : 'search'} size={17} />
-            <span>{indoorOpen ? 'Rooms' : 'Search'}</span>
           </button>
           <button
             type="button"
@@ -1058,68 +973,31 @@ export default function App() {
       )}
 
       <div className={bodyClasses}>
-        {leftOpen &&
-          (leftMode === 'directions' ? (
-            <DirectionsPanel
-              places={places}
-              categories={buildings.categories}
-              facilities={buildings.facilities}
-              indoor={indoor}
-              navigation={navigation}
-              navigationError={navigationError}
-              start={startResult}
-              destination={navDestination}
-              routeState={routeState}
-              userLocation={userLocation}
-              onRequestLocation={() => setLocationModalOpen(true)}
-              onStartChange={handleStartChange}
-              onDestinationChange={handleDestinationChange}
-              onSwap={handleSwapRoute}
-              onClear={handleClearRoute}
-              mode={leftMode}
-              onModeChange={setLeftMode}
-              activeIndoorFloorId={indoorOpen ? indoorFloorId : null}
-              indoorStartId={indoorStartId}
-              onIndoorStartChange={setIndoorStartId}
-              onFloorSelect={handleNavFloorSelect}
-              onScopeChange={handleNavScopeChange}
-              onClose={() => setLeftOpen(false)}
-            />
-          ) : indoorOpen && indoor && activeFloor ? (
-            <IndoorDirectory
-              indoor={indoor}
-              floor={activeFloor}
-              qrRecord={floorQrRecord}
-              query={roomQuery}
-              onQueryChange={setRoomQuery}
-              onFloorChange={handleFloorChange}
-              selectedRoomId={selectedRoomId}
-              onSelectRoom={handleRoomSelect}
-              onClose={() => setLeftOpen(false)}
-              onOpenData={() => setDataOpen(true)}
-            />
-          ) : (
-            <SearchPanel
-              campus={campus}
-              places={places}
-              categories={buildings.categories}
-              facilities={buildings.facilities}
-              quickLinks={buildings.quickLinks}
-              indoor={indoor}
-              query={query}
-              onQueryChange={setQuery}
-              category={category}
-              onCategoryChange={handleCategoryChange}
-              onSelect={handleSelect}
-              onQuickLink={handleQuickLink}
-              onFacility={handleFacility}
-              onSelectRoom={handleRoomSelect}
-              mode={leftMode}
-              onModeChange={setLeftMode}
-              onOpenData={() => setDataOpen(true)}
-              onClose={() => setLeftOpen(false)}
-            />
-          ))}
+        {leftOpen && (
+          <DirectionsPanel
+            places={places}
+            categories={buildings.categories}
+            facilities={buildings.facilities}
+            indoor={indoor}
+            navigation={navigation}
+            navigationError={navigationError}
+            start={startResult}
+            destination={navDestination}
+            routeState={routeState}
+            userLocation={userLocation}
+            onRequestLocation={() => setLocationModalOpen(true)}
+            onStartChange={handleStartChange}
+            onDestinationChange={handleDestinationChange}
+            onSwap={handleSwapRoute}
+            onClear={handleClearRoute}
+            activeIndoorFloorId={indoorOpen ? indoorFloorId : null}
+            indoorStartId={indoorStartId}
+            onIndoorStartChange={setIndoorStartId}
+            onFloorSelect={handleNavFloorSelect}
+            onScopeChange={handleNavScopeChange}
+            onClose={() => setLeftOpen(false)}
+          />
+        )}
 
         {indoorOpen && indoor && activeFloor ? (
           <>
