@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { IndoorFloor, IndoorRoom } from '../types'
 import type { Floor3DConfig, FloorRoomAnchor } from '../lib/indoorFloor3dScene'
 import type { GroundRouteResult } from '../lib/indoorRouting'
@@ -643,7 +643,8 @@ export function IndoorOrientationBoard({
               <BoardRouteOverlay route={indoorRoute} />
             )}
 
-            {(!indoorRoute || indoorRoute.startId !== 'main-entrance') && (
+            {(!indoorRoute ||
+              (indoorRoute.startId !== 'main-entrance' && indoorRoute.startId !== 'main-lobby')) && (
               <g
                 className="board-you"
                 transform={`translate(${config.userPin.x} ${config.userPin.y})`}

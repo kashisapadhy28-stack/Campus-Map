@@ -9,6 +9,7 @@ import type {
   RouteState,
   UserLocation,
 } from '../types'
+import { getFloorDefaultOrigin, isIndoorRouteFloorSupported } from '../lib/indoorRouting'
 import { buildSearchIndex, searchCampus } from '../lib/search'
 import { ExploreTabs, type ExploreMode } from './ExploreTabs'
 import { Icon } from './Icon'
@@ -33,7 +34,7 @@ interface DirectionsPanelProps {
   onClear: () => void
   mode: ExploreMode
   onModeChange: (mode: ExploreMode) => void
-  isGroundOpen?: boolean
+  activeIndoorFloorId?: string | null
   indoorStartId?: string
   onIndoorStartChange?: (startId: string) => void
   onFloorSelect?: (floorId: string) => void
@@ -59,7 +60,7 @@ export function DirectionsPanel({
   onClear,
   mode,
   onModeChange,
-  isGroundOpen = false,
+  activeIndoorFloorId = null,
   indoorStartId = 'main-entrance',
   onIndoorStartChange,
   onFloorSelect,
@@ -78,33 +79,39 @@ export function DirectionsPanel({
   )
   const buildingStartOptions = useMemo(() => index.filter((result) => result.kind === 'building'), [index])
   const allIndoorOptions = useMemo(() => index.filter((result) => result.kind !== 'building'), [index])
-  const groundStartOptions = useMemo(() => {
+  const routeFloorId =
+    activeIndoorFloorId && isIndoorRouteFloorSupported(activeIndoorFloorId) ? activeIndoorFloorId : null
+  const floorStartOptions = useMemo(() => {
+    if (!routeFloorId) return buildingStartOptions
+    const origin = getFloorDefaultOrigin(routeFloorId)
+    const floorLabel = indoor?.floors.find((entry) => entry.id === routeFloorId)?.label ?? routeFloorId
     const entrance: CampusSearchResult = {
-      id: 'ground-main-entrance',
+      id: `${routeFloorId}-${origin.id}`,
       kind: 'room',
-      title: 'Main Entrance (You are here)',
-      subtitle: 'Ground floor · Main entrance foyer',
+      title: origin.title,
+      subtitle: origin.subtitle,
       buildingId: 'main-academic',
       buildingName: "Vasantdada Patil Pratishthan's College of Engineering and Visual Arts",
       buildingShortName: 'Main Academic Block',
-      floorId: 'ground',
-      floorLabel: 'Ground',
-      roomId: 'main-entrance',
+      floorId: routeFloorId,
+      floorLabel,
+      roomId: origin.id,
       badge: 'IN',
       color: '#dc2626',
       confidence: 'verified',
-      searchText: 'main entrance foyer you are here ground',
+      searchText: `${origin.title} ${origin.subtitle}`.toLowerCase(),
     }
-    const groundRooms = allIndoorOptions.filter((r) => r.floorId === 'ground' && Boolean(r.roomId))
-    return [entrance, ...groundRooms, ...buildingStartOptions]
-  }, [allIndoorOptions, buildingStartOptions])
-  const startOptions = isGroundOpen && navScope === 'indoor' ? groundStartOptions : buildingStartOptions
+    const floorRooms = allIndoorOptions.filter((r) => r.floorId === routeFloorId && Boolean(r.roomId))
+    return [entrance, ...floorRooms, ...buildingStartOptions]
+  }, [routeFloorId, indoor, allIndoorOptions, buildingStartOptions])
+  const isRoutableOpen = Boolean(routeFloorId) && navScope === 'indoor'
+  const startOptions = isRoutableOpen ? floorStartOptions : buildingStartOptions
   const displayedStart = useMemo(() => {
-    if (isGroundOpen && navScope === 'indoor') {
-      return groundStartOptions.find((entry) => entry.roomId === indoorStartId) ?? groundStartOptions[0]
+    if (isRoutableOpen) {
+      return floorStartOptions.find((entry) => entry.roomId === indoorStartId) ?? floorStartOptions[0]
     }
     return start
-  }, [isGroundOpen, navScope, groundStartOptions, indoorStartId, start])
+  }, [isRoutableOpen, floorStartOptions, indoorStartId, start])
   const destinationOptions = useMemo(() => {
     if (navScope === 'outdoor') {
       return index.filter((result) => result.kind === 'building')
@@ -117,7 +124,7 @@ export function DirectionsPanel({
   const activeFloorId = selectedFloorId ?? (navScope === 'indoor' ? destination?.floorId ?? null : null)
 
   const canSwap = Boolean(
-    (isGroundOpen && destination?.floorId === 'ground') ||
+    (routeFloorId && destination?.floorId === routeFloorId) ||
       (destination && start && destination.buildingId !== start.buildingId),
   )
 
@@ -196,7 +203,7 @@ export function DirectionsPanel({
             if (result.roomId) {
               onIndoorStartChange?.(result.roomId)
             } else {
-              onIndoorStartChange?.('main-entrance')
+              onIndoorStartChange?.(getFloorDefaultOrigin(routeFloorId ?? 'ground').id)
               onStartChange(result.buildingId)
             }
           }}
