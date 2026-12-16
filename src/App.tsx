@@ -559,22 +559,13 @@ export default function App() {
       setLeftOpen(true)
       if (isCompact) setRightOpen(false)
       if (result) {
-        if (result.roomId && result.floorId) {
-          setIndoorFloorId(result.floorId)
-          if (navStartId === result.buildingId) {
-            setIndoorOpen(true)
-            setSelectedRoomId(result.roomId)
-            if (isCompact) setLeftOpen(false)
-            return
-          }
-        }
         setIndoorOpen(false)
         setSelectedRoomId(null)
         setRoomQuery('')
         setSelectedId(result.buildingId)
       }
     },
-    [isCompact, navStartId],
+    [isCompact],
   )
 
   const handleStartChange = useCallback(
@@ -630,38 +621,18 @@ export default function App() {
   )
 
   const handleDirectionsMode = useCallback(() => {
-    if (leftOpen && leftMode === 'directions') {
+    if (leftOpen && leftMode === 'directions' && !indoorOpen) {
       setLeftOpen(false)
       return
     }
     setLeftMode('directions')
     setLeftOpen(true)
-    if (isCompact) setRightOpen(false)
-  }, [leftOpen, leftMode, isCompact])
-
-  const handleNavScopeChange = useCallback(
-    (scope: 'outdoor' | 'indoor') => {
-      if (scope === 'outdoor') {
-        setIndoorOpen(false)
-        setSelectedRoomId(null)
-      } else if (indoor) {
-        setIndoorOpen(true)
-        setSelectedRoomId(null)
-      }
-    },
-    [indoor],
-  )
-
-  const handleNavFloorSelect = useCallback(
-    (floorId: string) => {
-      if (!indoor) return
-      setIndoorFloorId(floorId)
-      setIndoorOpen(true)
+    if (indoorOpen) {
+      setIndoorOpen(false)
       setSelectedRoomId(null)
-      setRightOpen(false)
-    },
-    [indoor],
-  )
+    }
+    if (isCompact) setRightOpen(false)
+  }, [leftOpen, leftMode, indoorOpen, isCompact])
 
   const handleSearchMode = useCallback(() => {
     if (indoorOpen) {
@@ -1005,70 +976,23 @@ export default function App() {
       )}
 
       <div className={bodyClasses}>
-        {leftOpen &&
-          (leftMode === 'directions' ? (
-            <DirectionsPanel
-              places={places}
-              categories={buildings.categories}
-              facilities={buildings.facilities}
-              indoor={indoor}
-              navigation={navigation}
-              navigationError={navigationError}
-              start={startResult}
-              destination={navDestination}
-              routeState={routeState}
-              userLocation={userLocation}
-              onRequestLocation={() => setLocationModalOpen(true)}
-              onStartChange={handleStartChange}
-              onDestinationChange={handleDestinationChange}
-              onSwap={handleSwapRoute}
-              onClear={handleClearRoute}
-              mode={leftMode}
-              onModeChange={setLeftMode}
-              isIndoorActive={indoorOpen}
-              selectedFloorId={indoorFloorId}
-              onFloorSelect={handleNavFloorSelect}
-              onScopeChange={handleNavScopeChange}
-              onClose={() => setLeftOpen(false)}
-            />
-          ) : indoorOpen && indoor && activeFloor ? (
-            <IndoorDirectory
-              indoor={indoor}
-              floor={activeFloor}
-              qrRecord={floorQrRecord}
-              query={roomQuery}
-              onQueryChange={setRoomQuery}
-              onFloorChange={handleFloorChange}
-              selectedRoomId={selectedRoomId}
-              onSelectRoom={handleRoomSelect}
-              onClose={() => setLeftOpen(false)}
-              onOpenData={() => setDataOpen(true)}
-            />
-          ) : (
-            <SearchPanel
-              campus={campus}
-              places={places}
-              categories={buildings.categories}
-              facilities={buildings.facilities}
-              quickLinks={buildings.quickLinks}
-              indoor={indoor}
-              query={query}
-              onQueryChange={setQuery}
-              category={category}
-              onCategoryChange={handleCategoryChange}
-              onSelect={handleSelect}
-              onQuickLink={handleQuickLink}
-              onFacility={handleFacility}
-              onSelectRoom={handleRoomSelect}
-              mode={leftMode}
-              onModeChange={setLeftMode}
-              onOpenData={() => setDataOpen(true)}
-              onClose={() => setLeftOpen(false)}
-            />
-          ))}
-
         {indoorOpen && indoor && activeFloor ? (
           <>
+            {leftOpen && (
+              <IndoorDirectory
+                indoor={indoor}
+                floor={activeFloor}
+                qrRecord={floorQrRecord}
+                query={roomQuery}
+                onQueryChange={setRoomQuery}
+                onFloorChange={handleFloorChange}
+                selectedRoomId={selectedRoomId}
+                onSelectRoom={handleRoomSelect}
+                onClose={() => setLeftOpen(false)}
+                onOpenData={() => setDataOpen(true)}
+              />
+            )}
+
             <main className={`map-stage map-stage--indoor${INDOOR_3D_CONFIGS[activeFloor.id] ? ' map-stage--indoor-3d' : ''}`}>
               <IndoorMap
                 floor={activeFloor}
@@ -1087,7 +1011,7 @@ export default function App() {
             </main>
 
             {rightOpen && (
-              <RoomPanel
+                <RoomPanel
                 indoor={indoor}
                 floor={activeFloor}
                 selectedRoom={selectedRoom}
@@ -1104,6 +1028,51 @@ export default function App() {
           </>
         ) : (
           <>
+            {leftOpen &&
+              (leftMode === 'directions' ? (
+                <DirectionsPanel
+                  places={places}
+                  categories={buildings.categories}
+                  facilities={buildings.facilities}
+                  indoor={indoor}
+                  navigation={navigation}
+                  navigationError={navigationError}
+                  start={startResult}
+                  destination={navDestination}
+                  routeState={routeState}
+                  userLocation={userLocation}
+                  onRequestLocation={() => setLocationModalOpen(true)}
+                  onStartChange={handleStartChange}
+                  onDestinationChange={handleDestinationChange}
+                  onSwap={handleSwapRoute}
+                  onClear={handleClearRoute}
+                  mode={leftMode}
+                  onModeChange={setLeftMode}
+                  onClose={() => setLeftOpen(false)}
+                />
+              ) : (
+                <SearchPanel
+                  campus={campus}
+                  places={places}
+                  categories={buildings.categories}
+                  facilities={buildings.facilities}
+                  quickLinks={buildings.quickLinks}
+                  indoor={indoor}
+                  query={query}
+                  onQueryChange={setQuery}
+                  category={category}
+                  onCategoryChange={handleCategoryChange}
+                  onSelect={handleSelect}
+                  onQuickLink={handleQuickLink}
+                  onFacility={handleFacility}
+                  onSelectRoom={handleRoomSelect}
+                  mode={leftMode}
+                  onModeChange={setLeftMode}
+                  onOpenData={() => setDataOpen(true)}
+                  onClose={() => setLeftOpen(false)}
+                />
+              ))}
+
             <main className="map-stage">
               <div className="map-title-chip map-title-chip--hero">
                 <span className="map-title-chip__dot" aria-hidden="true" />
