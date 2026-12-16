@@ -3421,3 +3421,334 @@
     scroll-behavior: auto;
   }
 }
+
+/* Lobby orientation-board mockup ----------------------------------------- */
+.sgn-scene--lobby {
+  background: #d9d5c8;
+}
+
+.sgn-scene__lobby-ceiling {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 15%;
+  background: linear-gradient(180deg, #f2eee3, #d5cfbf);
+}
+
+.sgn-scene__lobby-ceiling::before,
+.sgn-scene__lobby-ceiling::after {
+  content: '';
+  position: absolute;
+  top: 58%;
+  width: 9%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf2 0 42%, rgba(255, 253, 242, 0) 72%);
+  box-shadow: 0 0 26px 12px rgba(255, 245, 214, 0.5);
+}
+
+.sgn-scene__lobby-ceiling::before {
+  left: 24%;
+}
+
+.sgn-scene__lobby-ceiling::after {
+  left: 68%;
+}
+
+.sgn-scene__lobby-wall {
+  position: absolute;
+  inset: 15% 0 26%;
+  background:
+    linear-gradient(90deg, rgba(31, 45, 38, 0.06), rgba(31, 45, 38, 0) 18%, rgba(31, 45, 38, 0) 82%, rgba(31, 45, 38, 0.05)),
+    repeating-linear-gradient(0deg, rgba(31, 45, 38, 0.03) 0 1px, transparent 1px 8%),
+    #e3ddce;
+}
+
+.sgn-scene__lobby-floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: 26%;
+  background:
+    radial-gradient(circle at 22% 40%, rgba(31, 90, 64, 0.12) 0 2px, transparent 3px) 0 0 / 26px 26px,
+    radial-gradient(circle at 64% 72%, rgba(229, 161, 60, 0.18) 0 2px, transparent 3px) 0 0 / 32px 32px,
+    linear-gradient(180deg, #cdc5b2, #bdb4a0);
+}
+
+.sgn-scene__frame {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  z-index: 4;
+  width: 31%;
+  padding: 0.55%;
+  transform: translateX(-50%);
+  border: 1px solid rgba(31, 45, 38, 0.28);
+  border-radius: 3px;
+  background: #f9f6ec;
+  box-shadow:
+    0 22px 38px rgba(20, 35, 27, 0.3),
+    0 4px 10px rgba(20, 35, 27, 0.18);
+}
+
+.sgn-scene__frame::before {
+  content: '';
+  position: absolute;
+  inset: -5% -4%;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 8% 10%, #cfcab9 0 2.5px, transparent 3px),
+    radial-gradient(circle at 92% 10%, #cfcab9 0 2.5px, transparent 3px),
+    radial-gradient(circle at 8% 90%, #cfcab9 0 2.5px, transparent 3px),
+    radial-gradient(circle at 92% 90%, #cfcab9 0 2.5px, transparent 3px);
+  pointer-events: none;
+}
+
+.sgn-scene__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.34) 0 18%, rgba(255, 255, 255, 0) 36%);
+  pointer-events: none;
+}
+
+.sgn-scene__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sgn-scene__lobby-bench {
+  position: absolute;
+  left: 8%;
+  bottom: 20%;
+  z-index: 2;
+  width: 20%;
+  height: 5.5%;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #a9815a, #8a6844);
+  box-shadow: 0 5px 10px rgba(31, 45, 38, 0.22);
+}
+
+.sgn-scene__lobby-bench::before,
+.sgn-scene__lobby-bench::after {
+  content: '';
+  position: absolute;
+  bottom: -46%;
+  width: 6%;
+  height: 48%;
+  background: #6f5638;
+}
+
+.sgn-scene__lobby-bench::before {
+  left: 10%;
+}
+
+.sgn-scene__lobby-bench::after {
+  right: 10%;
+}
+
+.sgn-scene__lobby-plant {
+  position: absolute;
+  right: 8%;
+  bottom: 19%;
+  z-index: 2;
+  width: 9%;
+  aspect-ratio: 1 / 1.9;
+  border-radius: 4px 4px 42% 42%;
+  background: linear-gradient(180deg, #3f7d57, #255740);
+  box-shadow: 0 8px 16px rgba(31, 45, 38, 0.26);
+}
+
+.sgn-scene__person--lobby {
+  left: 36%;
+  bottom: 26%;
+  width: 7.5%;
+}
+
+/* Phone mockup ----------------------------------------------------------- */
+.sgn-scene--phone {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 70% 30%, rgba(255, 253, 242, 0.4), transparent 55%),
+    #cfcabb;
+}
+
+.sgn-scene__phone-wall {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(31, 45, 38, 0.05) 0 1px, transparent 1px 9%),
+    linear-gradient(145deg, #e2dccd, #c3bcac);
+}
+
+.sgn-scene__phone-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(31, 90, 64, 0.2), rgba(31, 90, 64, 0) 66%);
+}
+
+.sgn-scene__phone {
+  position: relative;
+  z-index: 3;
+  width: 21%;
+  aspect-ratio: 390 / 844;
+  padding: 1.1%;
+  border-radius: 13% / 6%;
+  background: #121815;
+  box-shadow:
+    0 26px 52px rgba(12, 20, 15, 0.45),
+    inset 0 0 0 1px #2c3530,
+    inset 0 0 0 3px #050806;
+}
+
+.sgn-scene__phone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12% / 5.4%;
+}
+
+.sgn-scene__phone-notch {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 1.7%;
+  width: 32%;
+  height: 1.4%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #0a0f0c;
+}
+
+.sgn-scene__phone-tag {
+  position: absolute;
+  right: 7%;
+  bottom: 11%;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #143d2c;
+  color: #fffdf8;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 18px rgba(12, 20, 15, 0.3);
+}
+
+@media (max-width: 720px) {
+  .sgn-scene__frame {
+    width: 46%;
+    top: 15%;
+  }
+
+  .sgn-scene__phone {
+    width: 34%;
+  }
+
+  .sgn-scene__phone-tag {
+    right: 4%;
+    bottom: 8%;
+    font-size: 8px;
+  }
+
+  .sgn-scene__person--lobby {
+    left: 24%;
+    width: 10%;
+  }
+
+  .sgn-scene__lobby-bench {
+    display: none;
+  }
+}
+
+/* Geometry corrections for the lobby mockup -------------------------------- */
+.sgn-scene__frame {
+  width: 15%;
+  top: 26%;
+}
+
+.sgn-scene__lobby-bench {
+  left: 10%;
+  bottom: 26%;
+  width: 15%;
+  height: 4%;
+}
+
+.sgn-scene__lobby-plant {
+  right: 9%;
+  bottom: 26%;
+  width: 5.5%;
+}
+
+.sgn-scene__person--lobby {
+  left: 59%;
+  bottom: 26%;
+  width: 6.5%;
+}
+
+.sgn-scene__phone {
+  width: 24%;
+}
+
+.sgn-scene__phone-tag {
+  right: auto;
+  left: 6%;
+  bottom: 12%;
+}
+
+@media (max-width: 720px) {
+  .sgn-scene__frame {
+    width: 30%;
+    top: 24%;
+  }
+
+  .sgn-scene__phone {
+    width: 34%;
+  }
+
+  .sgn-scene__phone-tag {
+    left: 4%;
+    bottom: 9%;
+  }
+
+  .sgn-scene__person--lobby {
+    left: 60%;
+    width: 8%;
+  }
+
+  .sgn-scene__lobby-plant {
+    right: 5%;
+    width: 8%;
+  }
+}
+
+/* Final placement tune for the lobby and phone mockups --------------------- */
+.sgn-scene__frame {
+  top: 30%;
+}
+
+.sgn-scene__lobby-plant {
+  width: 5%;
+  aspect-ratio: 1 / 1.6;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse 34% 24% at 50% 16%, #4b8a63 0 70%, transparent 72%),
+    radial-gradient(ellipse 40% 22% at 28% 34%, #3a7a55 0 70%, transparent 72%),
+    radial-gradient(ellipse 40% 22% at 72% 34%, #37744f 0 70%, transparent 72%),
+    radial-gradient(ellipse 32% 20% at 50% 48%, #2f6a49 0 70%, transparent 72%),
+    linear-gradient(180deg, transparent 0 72%, #b08a63 72% 80%, #93704b 80%);
+  box-shadow: none;
+}
+
+.sgn-scene__lobby-floor {
+  height: 26%;
+}

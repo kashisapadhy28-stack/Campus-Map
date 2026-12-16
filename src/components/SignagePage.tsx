@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+﻿import { useMemo } from 'react'
 import type { CampusData, IndoorData, IndoorFloor, QrRecord, QrRegistry } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
 import { Icon } from './Icon'
@@ -459,13 +459,13 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
         <section className="sgn-mockups" id="mockups" aria-labelledby="mockups-title">
           <div className="sgn-section-head">
             <div>
-              <p className="eyebrow">Conceptual placement mockups · 9 scenes</p>
+              <p className="eyebrow">Conceptual placement mockups · 11 scenes</p>
               <h2 id="mockups-title">Architectural scale &amp; placement across campus</h2>
             </div>
             <p>
               No site photographs were supplied, so every view below is an architectural conceptual elevation with a
-              1,680 mm human scale reference, mounting datum and the real board layout. Never present these renders
-              as finished site photographs.
+              1,680 mm human scale reference, mounting datum and the real board layout. Scenes 10 and 11 use artwork
+              and UI captured from the live app. Never present these renders as finished site photographs.
             </p>
           </div>
 
@@ -685,6 +685,69 @@ export function SignagePage({ registry, indoor, campus, loading, error, onRetry 
               <figcaption>
                 <strong>09 · Campus map / You Are Here board (Board K)</strong>
                 <span>Freestanding orientation lectern on the main green plaza. Exact board rotation and &ldquo;You Are Here&rdquo; dot require site placement survey.</span>
+              </figcaption>
+            </figure>
+
+            <figure className="sgn-mock sgn-mock--wide">
+              <div className="sgn-mock__bar">
+                <span>10 · Indoor orientation board on the wall</span>
+                <em>Board artwork from the live app · 1,450 mm centre · Conceptual mockup</em>
+              </div>
+              <div className="sgn-scene sgn-scene--lobby">
+                <span className="sgn-scene__lobby-ceiling" aria-hidden="true" />
+                <span className="sgn-scene__lobby-wall" aria-hidden="true" />
+                <span className="sgn-scene__lobby-floor" aria-hidden="true" />
+                <span className="sgn-scene__lobby-bench" aria-hidden="true" />
+                <span className="sgn-scene__lobby-plant" aria-hidden="true" />
+                <ScalePerson className="sgn-scene__person sgn-scene__person--lobby" />
+                <span className="sgn-scene__datum" style={{ bottom: '56%' }} aria-hidden="true">
+                  1,450 mm
+                </span>
+                <div className="sgn-scene__frame">
+                  <img
+                    src={publicUrl('mockups/orientation-board-ground.png')}
+                    alt="Ground floor orientation board artwork with colour-coded rooms, numbers and names"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+              <figcaption>
+                <strong>10 · Ground-floor lobby orientation board (Board B+ variant)</strong>
+                <span>
+                  The artwork is exported directly from the live board view, so the printed plan and the app cannot
+                  drift apart. Lobby wall, floor finish and mounting datum are illustrative only; a site survey must
+                  confirm the wall, the 1,450 mm centre height and the entrance point still marked on the plan.
+                </span>
+              </figcaption>
+            </figure>
+
+            <figure className="sgn-mock">
+              <div className="sgn-mock__bar">
+                <span>11 · Phone experience at the board</span>
+                <em>390 × 844 capture · Actual app UI · Conceptual context</em>
+              </div>
+              <div className="sgn-scene sgn-scene--phone">
+                <span className="sgn-scene__phone-wall" aria-hidden="true" />
+                <span className="sgn-scene__phone-glow" aria-hidden="true" />
+                <div className="sgn-scene__phone">
+                  <span className="sgn-scene__phone-notch" aria-hidden="true" />
+                  <img
+                    src={publicUrl('mockups/navigator-phone.png')}
+                    alt="Campus Navigator mobile view showing the ground floor orientation board"
+                    loading="lazy"
+                  />
+                </div>
+                <span className="sgn-scene__phone-tag">
+                  <Icon name="qr" size={13} />
+                  QR opens the same floor
+                </span>
+              </div>
+              <figcaption>
+                <strong>11 · Scanning the board QR on a phone</strong>
+                <span>
+                  This is a real capture of the app at 390 × 844, not a rendered phone. Scan-distance testing on
+                  physical boards has not been performed; the QR registry still points at the development URL.
+                </span>
               </figcaption>
             </figure>
           </div>
@@ -1260,7 +1323,7 @@ function FingerpostBoard({ record }: { record: QrRecord }) {
         <div className="sgn-finger-tabs">
           {fingerDestinations.map((destination) => (
             <div className="sgn-finger-tab" key={destination.label}>
-              <span className="sgn-finger-arrow" aria-hidden="true">→</span>
+              <span className="sgn-finger-arrow" aria-hidden="true">â†’</span>
               <span className="sgn-finger-copy">
                 <strong>{destination.label}</strong>
                 <small>{destination.kind}</small>
@@ -1667,3 +1730,4 @@ function IndoorSafetyBoard() {
     </article>
   )
 }
+
