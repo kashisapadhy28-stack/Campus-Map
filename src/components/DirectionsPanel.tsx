@@ -66,7 +66,13 @@ export function DirectionsPanel({
   const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null)
   const navScope: NavScope =
     scopeOverride ??
-    (destination ? (destination.kind === 'building' ? 'outdoor' : 'indoor') : 'outdoor')
+    (destination
+      ? destination.kind === 'building'
+        ? 'outdoor'
+        : 'indoor'
+      : activeIndoorFloorId
+        ? 'indoor'
+        : 'outdoor')
 
   const index = useMemo(
     () => buildSearchIndex(places, facilities, indoor, categories),
@@ -116,7 +122,9 @@ export function DirectionsPanel({
     }
     return allIndoorOptions
   }, [index, navScope, allIndoorOptions, selectedFloorId])
-  const activeFloorId = selectedFloorId ?? (navScope === 'indoor' ? destination?.floorId ?? null : null)
+  const activeFloorId =
+    selectedFloorId ??
+    (navScope === 'indoor' ? destination?.floorId ?? activeIndoorFloorId ?? null : null)
 
   const canSwap = Boolean(
     (routeFloorId && destination?.floorId === routeFloorId) ||

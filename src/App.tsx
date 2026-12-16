@@ -75,11 +75,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(readBuildingFromUrl)
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(() => readParam('facility'))
   const [category, setCategory] = useState('all')
-  const [leftOpen, setLeftOpen] = useState(
-    () => Boolean(readParam('to') || readParam('floor') || readParam('room')),
-  )
+  const [leftOpen, setLeftOpen] = useState(() => Boolean(readParam('to')))
   const [rightOpen, setRightOpen] = useState(
-    () => Boolean(readParam('building') || readParam('facility')),
+    () => Boolean((readParam('building') || readParam('facility')) && readParam('src') !== 'qr'),
   )
   const [dataOpen, setDataOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
@@ -181,14 +179,14 @@ export default function App() {
     const targetId =
       selectedRoomId ??
       (navDestination?.floorId === indoorFloorId ? navDestination.roomId ?? null : null)
-    if (!targetId) return null
+    if (!targetId || targetId === indoorStartId) return null
     return computeIndoorFloorRoute(indoorFloorId, indoorStartId, targetId)
   }, [indoorOpen, indoorFloorId, selectedRoomId, navDestination, indoorStartId])
 
   // Validate deep links once the source data is available. Unknown IDs are
   // surfaced explicitly instead of being silently swapped for a default.
   useEffect(() => {
-    if (!buildings || deepLinkChecked.current) return
+    if (!buildings || !navigation || deepLinkChecked.current) return
     const wantsFloor = Boolean(readParam('floor'))
     const wantsRoom = Boolean(readParam('room'))
     if ((wantsFloor || wantsRoom) && !indoor) return
@@ -200,6 +198,27 @@ export default function App() {
     const floorParam = readParam('floor')
     const roomParam = readParam('room')
     const facilityParam = readParam('facility')
+    const fromParam = readParam('from')
+
+    const setScannedSpotPin = (spotId: string) => {
+      const targetPlace =
+        buildings.buildings.find((place) => place.id === spotId) ??
+        buildings.buildings.find((place) => place.id === 'main-gate') ??
+        buildings.buildings[0]
+      if (!targetPlace) return
+      setNavStartId(targetPlace.id)
+      const nodeIds = navigation.placeNodes[targetPlace.id] ?? []
+      const node =
+        nodeIds.length > 0 ? navigation.nodes.find((entry) => entry.id === nodeIds[0]) : null
+      defaultPinAppliedRef.current = true
+      setUserLocation({
+        placeId: targetPlace.id,
+        label: targetPlace.shortName,
+        x: node?.x ?? targetPlace.map.labelX ?? 700,
+        y: node?.y ?? targetPlace.map.labelY ?? 240,
+        source: 'campus-spot',
+      })
+    }
 
     const building = buildingParam
       ? (buildings.buildings.find((place) => place.id === buildingParam) ?? null)
@@ -273,53 +292,82 @@ export default function App() {
       return
     }
 
-    if (visitor) {
+    if (visitor || (source === 'qr' && !buildingParam && !floorParam && !roomParam && !facilityParam)) {
+      if (!fromParam) setScannedSpotPin('main-gate')
       setNotice({
         tone: 'info',
-        title: 'Welcome to PVPPCOE & Visual Arts',
-        body: 'Search for a department or room, or tap a building to explore its floor directory, departments and facilities. The outdoor map is stylised and not to scale.',
+        title: 'You are here · Main Campus Gate',
+        body: 'Welcome to PVPPCOE & Visual Arts. Tap ☰ (Route & Navigate) to choose any building, room or outdoor destination from here.',
       })
       return
     }
 
-    if (source === 'qr') {
-      if (room) {
+    if (room && roomFloor) {
+      if (!fromParam) setScannedSpotPin(building?.id ?? indoor?.buildingId ?? 'main-academic')
+      setIndoorOpen(true)
+      setIndoorFloorId(roomFloor.id)
+      setSelectedRoomId(room.id)
+      setIndoorStartId(
+        isFloorRoomRouteSupported(roomFloor.id, room.id)
+          ? room.id
+          : getFloorDefaultOrigin(roomFloor.id).id,
+      )
+      if (source === 'qr') {
         setNotice({
           tone: 'info',
-          title: `Scanned · Room ${room.number ?? room.name}`,
-          body: `${room.name}${roomFloor ? `, ${roomFloor.label} floor` : ''}. ${
-            room.hasPin
-              ? 'The room pin is highlighted on the floor map.'
-              : 'No verified pin exists for this room, so the directory record opens without a map marker.'
-          }${room.confidence !== 'verified' ? ' The room label is marked for on-site verification.' : ''}`,
+          title: `You are here · Room ${room.number ?? room.name}`,
+          body: `${room.name}, ${roomFloor.label} floor. Tap ☰ to navigate from here to any room or campus spot.${
+            room.hasPin ? '' : ' No floor-plan pin exists yet for this room.'
+          }${room.confidence !== 'verified' ? ' Label marked for on-site verification.' : ''}`,
         })
-      } else if (floor) {
+      }
+      return
+    }
+
+    if (floor) {
+      if (!fromParam) setScannedSpotPin(building?.id ?? indoor?.buildingId ?? 'main-academic')
+      setIndoorOpen(true)
+      setIndoorFloorId(floor.id)
+      setSelectedRoomId(null)
+      setIndoorStartId(getFloorDefaultOrigin(floor.id).id)
+      if (source === 'qr') {
         setNotice({
           tone: 'info',
-          title: `Scanned · ${floor.label} floor`,
-          body: `${floor.roomCount} rooms with ${floor.pinnedCount} mapped pins. Open the room directory to search this floor.`,
+          title: `You are here · ${floor.label} floor`,
+          body: `${floor.roomCount} rooms on this floor. Tap ☰ to choose a destination room or campus spot from here.`,
         })
-      } else if (building) {
+      }
+      return
+    }
+
+    if (building) {
+      if (!fromParam) setScannedSpotPin(building.id)
+      setSelectedId(building.id)
+      setZoomNonce((value) => value + 1)
+      if (source === 'qr') {
         setNotice({
           tone: 'info',
-          title: `Scanned · ${building.shortName}`,
-          body: `${building.name}. Open the building panel for its floor directory, departments and facilities.${
+          title: `You are here · ${building.shortName}`,
+          body: `${building.name}. Tap ☰ to choose where you want to go from here.${
             building.confidence !== 'verified'
-              ? ` This building is marked “${
+              ? ` Marked “${
                   building.confidence === 'partial' ? 'needs verification' : 'indicative'
-                }” in the campus data — verify it on site.`
+                }” — verify on site.`
               : ''
           }`,
         })
-      } else {
-        setNotice({
-          tone: 'warning',
-          title: 'QR destination not recognised',
-          body: 'This QR link does not match a building, floor or room in the verified campus data.',
-        })
       }
+      return
     }
-  }, [buildings, indoor])
+
+    if (source === 'qr') {
+      setNotice({
+        tone: 'warning',
+        title: 'QR destination not recognised',
+        body: 'This QR link does not match a building, floor or room in the verified campus data.',
+      })
+    }
+  }, [buildings, indoor, navigation])
 
   useEffect(() => {
     if (!indoor) return
@@ -1006,6 +1054,7 @@ export default function App() {
                 floor={activeFloor}
                 floors={indoor.floors}
                 selectedRoomId={selectedRoomId}
+                indoorStartId={indoorStartId}
                 indoorRoute={floorRoute}
                 onSelectRoom={handleRoomSelect}
                 onFloorChange={handleFloorChange}

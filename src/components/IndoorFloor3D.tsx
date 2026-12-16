@@ -17,6 +17,7 @@ interface IndoorFloor3DProps {
   floor: IndoorFloor
   config: Floor3DConfig
   selectedRoomId: string | null
+  indoorStartId?: string | null
   indoorRoute?: GroundRouteResult | null
   onSelectRoom: (room: IndoorRoom) => void
 }
@@ -33,6 +34,7 @@ export function IndoorFloor3D({
   floor,
   config,
   selectedRoomId,
+  indoorStartId = null,
   indoorRoute = null,
   onSelectRoom,
 }: IndoorFloor3DProps) {
@@ -64,6 +66,28 @@ export function IndoorFloor3D({
 
   const configRef = useRef(config)
   configRef.current = config
+
+  const activePin = useMemo(() => {
+    const anchor = indoorStartId
+      ? config.rooms.find((room) => room.roomId === indoorStartId) ?? null
+      : null
+    if (anchor) {
+      return {
+        x: anchor.cx,
+        y: anchor.cy,
+        z: anchor.height + 0.5,
+        label: `You are here · ${anchor.title}`,
+      }
+    }
+    return {
+      x: config.userPin.x,
+      y: config.userPin.y,
+      z: 0.5,
+      label: config.userPin.label,
+    }
+  }, [config, indoorStartId])
+  const activePinRef = useRef(activePin)
+  activePinRef.current = activePin
 
   const selectedRoomIdRef = useRef(selectedRoomId)
   selectedRoomIdRef.current = selectedRoomId
@@ -281,8 +305,10 @@ export function IndoorFloor3D({
       const placedRects: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
 
       if (userBadgeRef.current) {
-        tempVec.copy(floorImgToWorld(cfg.userPin.x, cfg.userPin.y, cfg, 44)).project(camera)
-        if (tempVec.z <= 1 && tempVec.z >= -1 && !indoorRouteRef.current) {
+        const pin = activePinRef.current
+        tempVec.copy(floorImgToWorld(pin.x, pin.y, cfg, pin.z + 43.5)).project(camera)
+        const showPinBadge = !indoorRouteRef.current || indoorRouteRef.current.points.length < 2
+        if (tempVec.z <= 1 && tempVec.z >= -1 && showPinBadge) {
           const ux = (tempVec.x * 0.5 + 0.5) * w
           const uy = (-tempVec.y * 0.5 + 0.5) * h
           userBadgeRef.current.style.opacity = '1'
@@ -419,8 +445,17 @@ export function IndoorFloor3D({
   useEffect(() => {
     const handles = sceneHandlesRef.current
     if (!handles) return
+    handles.userPinGroup.position.copy(
+      floorImgToWorld(activePin.x, activePin.y, config, activePin.z),
+    )
+    handles.userPinGroup.visible = !indoorRoute || indoorRoute.points.length < 2
+  }, [activePin, config, indoorRoute])
+
+  useEffect(() => {
+    const handles = sceneHandlesRef.current
+    if (!handles) return
     rebuildIndoorRoute3D(handles.routeGroup, indoorRoute, config)
-    handles.userPinGroup.visible = !indoorRoute
+    handles.userPinGroup.visible = !indoorRoute || indoorRoute.points.length < 2
     if (!indoorRoute || indoorRoute.points.length < 2) return
 
     let minX = Infinity
@@ -571,9 +606,9 @@ export function IndoorFloor3D({
             </button>
           ))}
 
-        {!indoorRoute && (
+        {(!indoorRoute || indoorRoute.points.length < 2) && (
           <div className="user-pin-badge-3d" ref={userBadgeRef}>
-            {config.userPin.label}
+            {activePin.label}
           </div>
         )}
 

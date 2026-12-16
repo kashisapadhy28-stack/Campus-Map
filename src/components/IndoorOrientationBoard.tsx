@@ -9,6 +9,7 @@ interface IndoorOrientationBoardProps {
   floors: IndoorFloor[]
   config: Floor3DConfig
   selectedRoomId: string | null
+  indoorStartId?: string | null
   indoorRoute?: GroundRouteResult | null
   onSelectRoom: (room: IndoorRoom) => void
   onFloorChange: (floorId: string) => void
@@ -427,6 +428,7 @@ export function IndoorOrientationBoard({
   floors,
   config,
   selectedRoomId,
+  indoorStartId = null,
   indoorRoute = null,
   onSelectRoom,
   onFloorChange,
@@ -483,7 +485,16 @@ export function IndoorOrientationBoard({
   const apron = config.apronPoly.length
     ? config.apronPoly.map((point) => point.join(',')).join(' ')
     : null
-  const pinLabel = config.userPin.label.includes('Entrance') ? 'Main entrance' : 'Main lobby'
+  const originAnchor = indoorStartId
+    ? config.rooms.find((anchor) => anchor.roomId === indoorStartId) ?? null
+    : null
+  const activePinX = originAnchor ? originAnchor.cx : config.userPin.x
+  const activePinY = originAnchor ? originAnchor.cy : config.userPin.y
+  const pinLabel = originAnchor
+    ? originAnchor.title
+    : config.userPin.label.includes('Entrance')
+      ? 'Main entrance'
+      : 'Main lobby'
   const shadowId = `board-shadow-${floor.id}`
   const planBox = polygonBox(config.footprintPoly)
   const padX = Math.max(40, planBox.w * 0.09)
@@ -643,11 +654,10 @@ export function IndoorOrientationBoard({
               <BoardRouteOverlay route={indoorRoute} />
             )}
 
-            {(!indoorRoute ||
-              (indoorRoute.startId !== 'main-entrance' && indoorRoute.startId !== 'main-lobby')) && (
+            {(!indoorRoute || indoorRoute.points.length < 2) && (
               <g
                 className="board-you"
-                transform={`translate(${config.userPin.x} ${config.userPin.y})`}
+                transform={`translate(${activePinX} ${activePinY})`}
               >
                 <circle className="board-you__pulse" cy={-36} r={26} />
                 <path

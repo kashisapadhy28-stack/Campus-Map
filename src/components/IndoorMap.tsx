@@ -18,6 +18,7 @@ interface IndoorMapProps {
   floor: IndoorFloor
   floors: IndoorFloor[]
   selectedRoomId: string | null
+  indoorStartId?: string | null
   indoorRoute?: GroundRouteResult | null
   onSelectRoom: (room: IndoorRoom) => void
   onFloorChange: (floorId: string) => void
@@ -93,7 +94,16 @@ function RoomLegend() {
 }
 
 export function IndoorMap(props: IndoorMapProps) {
-  const { floor, floors, selectedRoomId, indoorRoute = null, onSelectRoom, onFloorChange, onExit } = props
+  const {
+    floor,
+    floors,
+    selectedRoomId,
+    indoorStartId = null,
+    indoorRoute = null,
+    onSelectRoom,
+    onFloorChange,
+    onExit,
+  } = props
   const config3d = INDOOR_3D_CONFIGS[floor.id]
   // The flat orientation board mirrors the printed wall map and is the default
   // floor experience. The interactive 3D massing stays one tap away.
@@ -108,6 +118,7 @@ export function IndoorMap(props: IndoorMapProps) {
         floors={floors}
         config={config3d}
         selectedRoomId={selectedRoomId}
+        indoorStartId={indoorStartId}
         indoorRoute={indoorRoute}
         onSelectRoom={onSelectRoom}
         onFloorChange={onFloorChange}
@@ -138,6 +149,7 @@ export function IndoorMap(props: IndoorMapProps) {
         floor={floor}
         config={config3d}
         selectedRoomId={selectedRoomId}
+        indoorStartId={indoorStartId}
         indoorRoute={indoorRoute}
         onSelectRoom={onSelectRoom}
       />
