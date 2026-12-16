@@ -74,6 +74,11 @@ export function LocationPromptModal({
   }
 
   const requestGps = () => {
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setGpsStatus('error')
+      setGpsMessage('Live browser GPS requires HTTPS (or localhost). Select your building spot or floor (G–6) below.')
+      return
+    }
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus('error')
       setGpsMessage('Browser geolocation is unavailable here. Pick your campus spot below instead.')

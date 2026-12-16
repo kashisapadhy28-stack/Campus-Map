@@ -72,7 +72,10 @@ function normaliseBase(value) {
 
 const baseUrl = normaliseBase(readArg('base'))
 const targetUrl = `${baseUrl}/?src=qr`
-const isDevelopment = /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(baseUrl)
+const isDevelopment =
+  /^https?:\/\/(127\.0\.0\.1|localhost|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(
+    baseUrl,
+  )
 
 await mkdir(outDir, { recursive: true })
 
