@@ -33,6 +33,8 @@ interface DirectionsPanelProps {
   onClear: () => void
   mode: ExploreMode
   onModeChange: (mode: ExploreMode) => void
+  onFloorSelect?: (floorId: string) => void
+  onScopeChange?: (scope: NavScope) => void
   onClose: () => void
 }
 
@@ -54,6 +56,8 @@ export function DirectionsPanel({
   onClear,
   mode,
   onModeChange,
+  onFloorSelect,
+  onScopeChange,
   onClose,
 }: DirectionsPanelProps) {
   const [scopeOverride, setScopeOverride] = useState<NavScope | null>(null)
@@ -105,6 +109,7 @@ export function DirectionsPanel({
           onClick={() => {
             setScopeOverride('outdoor')
             setSelectedFloorId(null)
+            onScopeChange?.('outdoor')
           }}
         >
           <Icon name="compass" size={14} />
@@ -134,7 +139,10 @@ export function DirectionsPanel({
                 className={`floor-chip${active ? ' is-active' : ''}`}
                 aria-pressed={active}
                 title={`${entry.label} floor`}
-                onClick={() => setSelectedFloorId((prev) => (prev === entry.id ? null : entry.id))}
+                onClick={() => {
+                  setSelectedFloorId((prev) => (prev === entry.id ? null : entry.id))
+                  onFloorSelect?.(entry.id)
+                }}
               >
                 <span>{entry.shortLabel}</span>
               </button>
