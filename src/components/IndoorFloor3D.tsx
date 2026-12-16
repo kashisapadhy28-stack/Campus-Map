@@ -5,15 +5,19 @@ import type { IndoorFloor, IndoorRoom } from '../types'
 import {
   buildIndoorFloor3DScene,
   floorImgToWorld,
+  getIndoorRouteMidpoint,
+  rebuildIndoorRoute3D,
   type Floor3DConfig,
   type IndoorFloor3DHandles,
 } from '../lib/indoorFloor3dScene'
+import type { GroundRouteResult } from '../lib/indoorRouting'
 import { Icon } from './Icon'
 
 interface IndoorFloor3DProps {
   floor: IndoorFloor
   config: Floor3DConfig
   selectedRoomId: string | null
+  indoorRoute?: GroundRouteResult | null
   onSelectRoom: (room: IndoorRoom) => void
 }
 
@@ -25,12 +29,19 @@ function getOpeningOffset(baseOffset: [number, number, number], aspect: number) 
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: IndoorFloor3DProps) {
+export function IndoorFloor3D({
+  floor,
+  config,
+  selectedRoomId,
+  indoorRoute = null,
+  onSelectRoom,
+}: IndoorFloor3DProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasHostRef = useRef<HTMLDivElement>(null)
   const compassRef = useRef<HTMLDivElement>(null)
   const calloutRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
   const userBadgeRef = useRef<HTMLDivElement>(null)
+  const routeBadgeRef = useRef<HTMLDivElement>(null)
 
   const sceneHandlesRef = useRef<IndoorFloor3DHandles | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
@@ -56,6 +67,8 @@ export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: I
 
   const selectedRoomIdRef = useRef(selectedRoomId)
   selectedRoomIdRef.current = selectedRoomId
+  const indoorRouteRef = useRef(indoorRoute)
+  indoorRouteRef.current = indoorRoute
   const hoveredAnchorIdRef = useRef<string | null>(null)
   hoveredAnchorIdRef.current = hover?.anchorId ?? null
 
@@ -269,7 +282,7 @@ export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: I
 
       if (userBadgeRef.current) {
         tempVec.copy(floorImgToWorld(cfg.userPin.x, cfg.userPin.y, cfg, 44)).project(camera)
-        if (tempVec.z <= 1 && tempVec.z >= -1) {
+        if (tempVec.z <= 1 && tempVec.z >= -1 && !indoorRouteRef.current) {
           const ux = (tempVec.x * 0.5 + 0.5) * w
           const uy = (-tempVec.y * 0.5 + 0.5) * h
           userBadgeRef.current.style.opacity = '1'
@@ -277,6 +290,23 @@ export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: I
           placedRects.push({ x1: ux - 84, y1: uy - 28, x2: ux + 84, y2: uy + 4 })
         } else {
           userBadgeRef.current.style.opacity = '0'
+        }
+      }
+
+      const activeRoute = indoorRouteRef.current
+      if (activeRoute && activeRoute.points.length >= 2 && routeBadgeRef.current) {
+        const mid = getIndoorRouteMidpoint(activeRoute.points)
+        if (mid) {
+          tempVec.copy(floorImgToWorld(mid[0], mid[1], cfg, 22)).project(camera)
+          if (tempVec.z <= 1 && tempVec.z >= -1) {
+            const rx = (tempVec.x * 0.5 + 0.5) * w
+            const ry = (-tempVec.y * 0.5 + 0.5) * h
+            routeBadgeRef.current.style.opacity = '1'
+            routeBadgeRef.current.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0) translate(-50%, -100%)`
+            placedRects.push({ x1: rx - 78, y1: ry - 36, x2: rx + 78, y2: ry + 4 })
+          } else {
+            routeBadgeRef.current.style.opacity = '0'
+          }
         }
       }
 
@@ -389,6 +419,31 @@ export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: I
   useEffect(() => {
     const handles = sceneHandlesRef.current
     if (!handles) return
+    rebuildIndoorRoute3D(handles.routeGroup, indoorRoute, config)
+    handles.userPinGroup.visible = !indoorRoute
+    if (!indoorRoute || indoorRoute.points.length < 2) return
+
+    let minX = Infinity
+    let maxX = -Infinity
+    let minY = Infinity
+    let maxY = -Infinity
+    for (const [px, py] of indoorRoute.points) {
+      if (px < minX) minX = px
+      if (px > maxX) maxX = px
+      if (py < minY) minY = py
+      if (py > maxY) maxY = py
+    }
+    const cx = (minX + maxX) / 2
+    const cy = (minY + maxY) / 2
+    const span = Math.max(maxX - minX, maxY - minY, 160)
+    const dist = THREE.MathUtils.clamp(span * 1.4, 290, 820)
+    const dir = new THREE.Vector3(-0.34, 0.72, 0.6).normalize()
+    flyTo(floorImgToWorld(cx, cy, config, 0), dir.multiplyScalar(dist), 600)
+  }, [indoorRoute, config, flyTo])
+
+  useEffect(() => {
+    const handles = sceneHandlesRef.current
+    if (!handles) return
 
     handles.rooms.forEach((visual, id) => {
       const isSelected = visual.anchor.roomId === selectedRoomId
@@ -436,14 +491,16 @@ export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: I
           floorImgToWorld(anchor.cx, anchor.cy, config, anchor.height + 2),
         )
         handles.selectionRing.visible = true
-        const focusScale = anchor.height >= 28 ? 0.96 : 0.78
-        const baseVec = new THREE.Vector3(...config.defaultOffset).multiplyScalar(focusScale)
-        flyTo(floorImgToWorld(anchor.cx, anchor.cy, config, 0), baseVec, 560)
+        if (!indoorRoute) {
+          const focusScale = anchor.height >= 28 ? 0.96 : 0.78
+          const baseVec = new THREE.Vector3(...config.defaultOffset).multiplyScalar(focusScale)
+          flyTo(floorImgToWorld(anchor.cx, anchor.cy, config, 0), baseVec, 560)
+        }
       }
     } else {
       handles.selectionRing.visible = false
     }
-  }, [selectedRoomId, hover, config, flyTo])
+  }, [selectedRoomId, hover, indoorRoute, config, flyTo])
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -514,9 +571,24 @@ export function IndoorFloor3D({ floor, config, selectedRoomId, onSelectRoom }: I
             </button>
           ))}
 
-        <div className="user-pin-badge-3d" ref={userBadgeRef}>
-          {config.userPin.label}
-        </div>
+        {!indoorRoute && (
+          <div className="user-pin-badge-3d" ref={userBadgeRef}>
+            {config.userPin.label}
+          </div>
+        )}
+
+        {indoorRoute && indoorRoute.points.length >= 2 && (
+          <div className="route-walk-badge-3d" ref={routeBadgeRef}>
+            <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="9.5" cy="3.5" r="1.4" fill="#ffffff" stroke="none" />
+              <path d="M7 8.5 L9.2 6.5 L11.5 8 L13.5 9 M9.2 6.5 L8.5 11 L6.5 15.5 M8.5 11 L11.5 13 L11.5 16" />
+            </svg>
+            <span>
+              <strong>Indicative walk</strong>
+              <small>{indoorRoute.stepsCount} segments · Follow signage</small>
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="compass-3d" aria-hidden="true" title="North">

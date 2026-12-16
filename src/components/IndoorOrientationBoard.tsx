@@ -1,6 +1,7 @@
 ﻿import { useMemo, useState } from 'react'
 import type { IndoorFloor, IndoorRoom } from '../types'
 import type { Floor3DConfig, FloorRoomAnchor } from '../lib/indoorFloor3dScene'
+import type { GroundRouteResult } from '../lib/indoorRouting'
 import { Icon } from './Icon'
 
 interface IndoorOrientationBoardProps {
@@ -8,6 +9,7 @@ interface IndoorOrientationBoardProps {
   floors: IndoorFloor[]
   config: Floor3DConfig
   selectedRoomId: string | null
+  indoorRoute?: GroundRouteResult | null
   onSelectRoom: (room: IndoorRoom) => void
   onFloorChange: (floorId: string) => void
   onExit: () => void
@@ -425,6 +427,7 @@ export function IndoorOrientationBoard({
   floors,
   config,
   selectedRoomId,
+  indoorRoute = null,
   onSelectRoom,
   onFloorChange,
   onExit,
@@ -636,25 +639,31 @@ export function IndoorOrientationBoard({
               )
             })}
 
-            <g
-              className="board-you"
-              transform={`translate(${config.userPin.x} ${config.userPin.y})`}
-            >
-              <circle className="board-you__pulse" cy={-36} r={26} />
-              <path
-                className="board-you__pin"
-                d="M0 0c-13-16-19-27-19-36a19 19 0 1 1 38 0C19-27 13-16 0 0Z"
-              />
-              <circle className="board-you__dot" cy={-36} r={6.5} />
-              <line className="board-you__leader" x1={0} y1={4} x2={0} y2={14} />
-              <g className="board-you__tag" transform="translate(0 14)">
-                <rect x={-58} y={0} width={116} height={34} rx={8} />
-                <text y={14}>You are here</text>
-                <text className="board-you__tag-sub" y={27}>
-                  {pinLabel}
-                </text>
+            {indoorRoute && indoorRoute.points.length >= 2 && (
+              <BoardRouteOverlay route={indoorRoute} />
+            )}
+
+            {(!indoorRoute || indoorRoute.startId !== 'main-entrance') && (
+              <g
+                className="board-you"
+                transform={`translate(${config.userPin.x} ${config.userPin.y})`}
+              >
+                <circle className="board-you__pulse" cy={-36} r={26} />
+                <path
+                  className="board-you__pin"
+                  d="M0 0c-13-16-19-27-19-36a19 19 0 1 1 38 0C19-27 13-16 0 0Z"
+                />
+                <circle className="board-you__dot" cy={-36} r={6.5} />
+                <line className="board-you__leader" x1={0} y1={4} x2={0} y2={14} />
+                <g className="board-you__tag" transform="translate(0 14)">
+                  <rect x={-58} y={0} width={116} height={34} rx={8} />
+                  <text y={14}>You are here</text>
+                  <text className="board-you__tag-sub" y={27}>
+                    {pinLabel}
+                  </text>
+                </g>
               </g>
-            </g>
+            )}
           </svg>
         </div>
 
@@ -691,6 +700,54 @@ export function IndoorOrientationBoard({
         </div>
       )}
     </div>
+  )
+}
+
+function BoardRouteOverlay({ route }: { route: GroundRouteResult }) {
+  const dots: Array<{ x: number; y: number }> = []
+  const spacing = 11
+  for (let i = 1; i < route.points.length; i += 1) {
+    const [ax, ay] = route.points[i - 1]
+    const [bx, by] = route.points[i]
+    const len = Math.hypot(bx - ax, by - ay)
+    if (len < 3) continue
+    const steps = Math.max(1, Math.floor(len / spacing))
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps
+      if (i === 1 && t * len < 9) continue
+      if (i === route.points.length - 1 && (1 - t) * len < 12) continue
+      dots.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t })
+    }
+  }
+
+  const start = route.points[0]
+  const end = route.points[route.points.length - 1]
+  const midIdx = Math.floor(route.points.length / 2)
+  const mid = route.points[midIdx]
+
+  return (
+    <g className="board-route" aria-label={`Indicative corridor path from ${route.startLabel} to ${route.endLabel}`}>
+      {dots.map((dot, index) => (
+        <circle
+          key={index}
+          className="board-route__dot"
+          cx={dot.x}
+          cy={dot.y}
+          r={4.2}
+        />
+      ))}
+      <circle className="board-route__start" cx={start[0]} cy={start[1]} r={7.5} />
+      <g className="board-route__end" transform={`translate(${end[0]} ${end[1]})`}>
+        <path d="M0 0c-9-11-14-19-14-26a14 14 0 1 1 28 0C14-19 9-11 0 0Z" />
+        <circle cy={-26} r={4.8} />
+      </g>
+      <g className="board-route__pill" transform={`translate(${mid[0]} ${mid[1] - 18})`}>
+        <rect x={-64} y={-20} width={128} height={20} rx={10} />
+        <text x={0} y={-7}>
+          Indicative indoor walk
+        </text>
+      </g>
+    </g>
   )
 }
 

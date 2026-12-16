@@ -5855,3 +5855,38 @@ a.header-btn {
   fill: rgba(255, 253, 248, 0.72) !important;
 }
 
+.board-route__dot {
+  fill: #3440f5;
+  stroke: #1e1b4b;
+  stroke-width: 1.5;
+}
+
+.board-route__start {
+  fill: #ffffff;
+  stroke: #0f172a;
+  stroke-width: 2.5;
+}
+
+.board-route__end path {
+  fill: #ef2323;
+  stroke: #ffffff;
+  stroke-width: 1.4;
+}
+
+.board-route__end circle {
+  fill: #ffffff;
+}
+
+.board-route__pill rect {
+  fill: #1d4ed8;
+  stroke: #ffffff;
+  stroke-width: 1.2;
+}
+
+.board-route__pill text {
+  fill: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IndoorFloor, IndoorRoom, ViewBox } from '../types'
 import { publicUrl } from '../hooks/useCampusData'
 import { INDOOR_3D_CONFIGS } from '../lib/indoorFloor3dScene'
+import type { GroundRouteResult } from '../lib/indoorRouting'
 import { IndoorFloor3D } from './IndoorFloor3D'
 import { IndoorOrientationBoard } from './IndoorOrientationBoard'
 import { Icon } from './Icon'
@@ -17,6 +18,7 @@ interface IndoorMapProps {
   floor: IndoorFloor
   floors: IndoorFloor[]
   selectedRoomId: string | null
+  indoorRoute?: GroundRouteResult | null
   onSelectRoom: (room: IndoorRoom) => void
   onFloorChange: (floorId: string) => void
   onExit: () => void
@@ -91,7 +93,7 @@ function RoomLegend() {
 }
 
 export function IndoorMap(props: IndoorMapProps) {
-  const { floor, floors, selectedRoomId, onSelectRoom, onFloorChange, onExit } = props
+  const { floor, floors, selectedRoomId, indoorRoute = null, onSelectRoom, onFloorChange, onExit } = props
   const config3d = INDOOR_3D_CONFIGS[floor.id]
   // The flat orientation board mirrors the printed wall map and is the default
   // floor experience. The interactive 3D massing stays one tap away.
@@ -106,6 +108,7 @@ export function IndoorMap(props: IndoorMapProps) {
         floors={floors}
         config={config3d}
         selectedRoomId={selectedRoomId}
+        indoorRoute={indoorRoute}
         onSelectRoom={onSelectRoom}
         onFloorChange={onFloorChange}
         onExit={onExit}
@@ -135,6 +138,7 @@ export function IndoorMap(props: IndoorMapProps) {
         floor={floor}
         config={config3d}
         selectedRoomId={selectedRoomId}
+        indoorRoute={indoorRoute}
         onSelectRoom={onSelectRoom}
       />
       <RoomLegend />

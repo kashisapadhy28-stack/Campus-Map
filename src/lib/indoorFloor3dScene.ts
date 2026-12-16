@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { IconName } from '../components/Icon'
+import type { GroundRouteResult } from './indoorRouting'
 
 export interface FloorRoomAnchor {
   id: string
@@ -2962,6 +2963,7 @@ export interface IndoorFloor3DHandles {
   rooms: Map<string, FloorRoomVisual>
   clickableMeshes: THREE.Mesh[]
   selectionRing: THREE.Mesh
+  routeGroup: THREE.Group
   userPinGroup: THREE.Group
   userPinRing: THREE.Mesh
   disposables: Array<{ dispose: () => void }>
@@ -3281,13 +3283,144 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
   userPinGroup.position.copy(floorImgToWorld(config.userPin.x, config.userPin.y, config, 0.5))
   root.add(userPinGroup)
 
+  const routeGroup = new THREE.Group()
+  root.add(routeGroup)
+
   return {
     root,
     rooms,
     clickableMeshes,
     selectionRing,
+    routeGroup,
     userPinGroup,
     userPinRing,
     disposables,
   }
+}
+
+export function getIndoorRouteMidpoint(points: Array<[number, number]>): [number, number] | null {
+  if (points.length === 0) return null
+  if (points.length === 1) return points[0]
+  let total = 0
+  for (let i = 1; i < points.length; i++) {
+    total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])
+  }
+  const half = total / 2
+  let walked = 0
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]
+    const b = points[i]
+    const seg = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (walked + seg >= half && seg > 0) {
+      const t = (half - walked) / seg
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+    }
+    walked += seg
+  }
+  return points[Math.floor(points.length / 2)]
+}
+
+export function rebuildIndoorRoute3D(
+  routeGroup: THREE.Group,
+  route: GroundRouteResult | null,
+  config: Pick<Floor3DConfig, 'centerX' | 'centerZ'>,
+) {
+  const geometries = new Set<THREE.BufferGeometry>()
+  const materials = new Set<THREE.Material>()
+  while (routeGroup.children.length > 0) {
+    const child = routeGroup.children[0]
+    routeGroup.remove(child)
+    child.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        geometries.add(node.geometry)
+        if (Array.isArray(node.material)) node.material.forEach((m) => materials.add(m))
+        else materials.add(node.material)
+      }
+    })
+  }
+  geometries.forEach((g) => g.dispose())
+  materials.forEach((m) => m.dispose())
+
+  if (!route || route.points.length === 0) return
+
+  const worldPoints = route.points.map(([px, py]) => floorImgToWorld(px, py, config, 3.0))
+  const startPt = worldPoints[0]
+  const endPt = worldPoints[worldPoints.length - 1]
+
+  if (worldPoints.length >= 2) {
+    const dotCasingGeo = new THREE.CylinderGeometry(4.9, 4.9, 1.1, 18)
+    const dotCasingMat = new THREE.MeshBasicMaterial({ color: '#1e1b4b' })
+    const dotGeo = new THREE.CylinderGeometry(3.4, 3.4, 1.9, 18)
+    const dotMat = new THREE.MeshStandardMaterial({
+      color: '#3440f5',
+      emissive: '#222ee0',
+      emissiveIntensity: 0.45,
+      roughness: 0.25,
+    })
+
+    const spacing = 10
+    for (let i = 1; i < worldPoints.length; i++) {
+      const a = worldPoints[i - 1]
+      const b = worldPoints[i]
+      const segLen = a.distanceTo(b)
+      if (segLen < 3) continue
+      const steps = Math.max(1, Math.floor(segLen / spacing))
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps
+        if (i === 1 && t * segLen < 10) continue
+        if (i === worldPoints.length - 1 && (1 - t) * segLen < 12) continue
+        const px = a.x + (b.x - a.x) * t
+        const pz = a.z + (b.z - a.z) * t
+
+        const casing = new THREE.Mesh(dotCasingGeo, dotCasingMat)
+        casing.position.set(px, 2.5, pz)
+        const dot = new THREE.Mesh(dotGeo, dotMat)
+        dot.position.set(px, 3.0, pz)
+        routeGroup.add(casing, dot)
+      }
+    }
+
+    const originBorder = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.6, 8.6, 1.4, 22),
+      new THREE.MeshBasicMaterial({ color: '#0f172a' }),
+    )
+    originBorder.position.set(startPt.x, 2.8, startPt.z)
+    const originFill = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.2, 6.2, 2.2, 22),
+      new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 }),
+    )
+    originFill.position.set(startPt.x, 3.2, startPt.z)
+    routeGroup.add(originBorder, originFill)
+  }
+
+  // Red 3D arrival pin at the destination room threshold
+  const destPin = new THREE.Group()
+  const destMat = new THREE.MeshStandardMaterial({
+    color: '#ef2323',
+    roughness: 0.24,
+    metalness: 0.14,
+  })
+  const destWhite = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 })
+
+  const destBase = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 1.4, 22), destWhite)
+  destBase.position.y = 1.0
+  destPin.add(destBase)
+
+  const destCone = new THREE.Mesh(new THREE.ConeGeometry(7.2, 15.5, 22), destMat)
+  destCone.rotation.x = Math.PI
+  destCone.position.y = 10.5
+  destCone.castShadow = true
+  destPin.add(destCone)
+
+  const destBall = new THREE.Mesh(new THREE.SphereGeometry(8.6, 22, 22), destMat)
+  destBall.position.y = 20
+  destBall.castShadow = true
+  destPin.add(destBall)
+
+  const destHole = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 14), destWhite)
+  destHole.position.set(0, 20, -6.2)
+  destPin.add(destHole)
+
+  destPin.position.set(endPt.x, 2.2, endPt.z)
+  routeGroup.add(destPin)
 }

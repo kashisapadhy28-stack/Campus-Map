@@ -22,6 +22,7 @@ import { useIndoorData } from './hooks/useIndoorData'
 import { useNavigationData } from './hooks/useNavigationData'
 import { useQrRegistry } from './hooks/useQrRegistry'
 import { INDOOR_3D_CONFIGS } from './lib/indoorFloor3dScene'
+import { computeGroundFloorRoute, isGroundRouteSupported } from './lib/indoorRouting'
 import { planRoute } from './lib/routing'
 import { buildSearchIndex } from './lib/search'
 import type { CampusFacility, CampusSearchResult, IndoorRoom, QuickLink, UserLocation } from './types'
@@ -88,6 +89,7 @@ export default function App() {
   const [roomQuery, setRoomQuery] = useState('')
   const [leftMode, setLeftMode] = useState<ExploreMode>('directions')
   const [navStartId, setNavStartId] = useState(() => readParam('from') ?? 'main-gate')
+  const [indoorStartId, setIndoorStartId] = useState<string>('main-entrance')
   const [pendingDestinationId, setPendingDestinationId] = useState<string | null>(() => readParam('to'))
   const [navDestination, setNavDestination] = useState<CampusSearchResult | null>(null)
   const includeIndicative = true
@@ -185,6 +187,15 @@ export default function App() {
       includeIndicative,
     })
   }, [navigation, navDestination, startResult, includeIndicative])
+
+  const groundRoute = useMemo(() => {
+    if (!indoorOpen || indoorFloorId !== 'ground') return null
+    const targetId =
+      selectedRoomId ??
+      (navDestination?.floorId === 'ground' ? navDestination.roomId ?? null : null)
+    if (!targetId) return null
+    return computeGroundFloorRoute(indoorStartId, targetId)
+  }, [indoorOpen, indoorFloorId, selectedRoomId, navDestination, indoorStartId])
 
   // Validate deep links once the source data is available. Unknown IDs are
   // surfaced explicitly instead of being silently swapped for a default.
@@ -559,13 +570,27 @@ export default function App() {
       setLeftOpen(true)
       if (isCompact) setRightOpen(false)
       if (result) {
+        if (
+          result.roomId &&
+          result.floorId === 'ground' &&
+          ((indoorOpen && indoorFloorId === 'ground') ||
+            navStartId === result.buildingId ||
+            indoorStartId !== 'main-entrance')
+        ) {
+          setIndoorOpen(true)
+          setIndoorFloorId('ground')
+          setSelectedRoomId(result.roomId)
+          setRightOpen(false)
+          if (isCompact) setLeftOpen(false)
+          return
+        }
         setIndoorOpen(false)
         setSelectedRoomId(null)
         setRoomQuery('')
         setSelectedId(result.buildingId)
       }
     },
-    [isCompact],
+    [isCompact, indoorOpen, indoorFloorId, navStartId, indoorStartId],
   )
 
   const handleStartChange = useCallback(
@@ -588,6 +613,22 @@ export default function App() {
   )
 
   const handleSwapRoute = useCallback(() => {
+    if (indoorOpen && indoorFloorId === 'ground') {
+      const targetId =
+        selectedRoomId ??
+        (navDestination?.floorId === 'ground' ? navDestination.roomId ?? null : null)
+      if (targetId && isGroundRouteSupported(targetId) && indoorStartId !== targetId) {
+        const nextDest =
+          indoorStartId === 'main-entrance'
+            ? null
+            : searchIndex.find((entry) => entry.roomId === indoorStartId) ?? null
+        setIndoorStartId(targetId)
+        setSelectedRoomId(indoorStartId === 'main-entrance' ? null : indoorStartId)
+        if (nextDest) setNavDestination(nextDest)
+        else setNavDestination(null)
+        return
+      }
+    }
     if (!navDestination || !startResult) return
     if (navDestination.buildingId === navStartId) return
     const nextDestination = searchIndex.find(
@@ -596,11 +637,24 @@ export default function App() {
     if (!nextDestination) return
     handleStartChange(navDestination.buildingId)
     setNavDestination(nextDestination)
-  }, [navDestination, navStartId, startResult, searchIndex, handleStartChange])
+  }, [
+    indoorOpen,
+    indoorFloorId,
+    selectedRoomId,
+    navDestination,
+    indoorStartId,
+    startResult,
+    navStartId,
+    searchIndex,
+    handleStartChange,
+  ])
 
   const handleClearRoute = useCallback(() => {
     setNavDestination(null)
-  }, [])
+    if (indoorOpen && indoorFloorId === 'ground') {
+      setSelectedRoomId(null)
+    }
+  }, [indoorOpen, indoorFloorId])
 
   const handleDirectionsToRoom = useCallback(
     (room: IndoorRoom) => {
@@ -1011,6 +1065,9 @@ export default function App() {
               onClear={handleClearRoute}
               mode={leftMode}
               onModeChange={setLeftMode}
+              isGroundOpen={indoorOpen && indoorFloorId === 'ground'}
+              indoorStartId={indoorStartId}
+              onIndoorStartChange={setIndoorStartId}
               onFloorSelect={handleNavFloorSelect}
               onScopeChange={handleNavScopeChange}
               onClose={() => setLeftOpen(false)}
@@ -1058,6 +1115,7 @@ export default function App() {
                 floor={activeFloor}
                 floors={indoor.floors}
                 selectedRoomId={selectedRoomId}
+                indoorRoute={groundRoute}
                 onSelectRoom={handleRoomSelect}
                 onFloorChange={handleFloorChange}
                 onExit={handleExitIndoor}

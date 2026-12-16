@@ -33,6 +33,9 @@ interface DirectionsPanelProps {
   onClear: () => void
   mode: ExploreMode
   onModeChange: (mode: ExploreMode) => void
+  isGroundOpen?: boolean
+  indoorStartId?: string
+  onIndoorStartChange?: (startId: string) => void
   onFloorSelect?: (floorId: string) => void
   onScopeChange?: (scope: NavScope) => void
   onClose: () => void
@@ -56,6 +59,9 @@ export function DirectionsPanel({
   onClear,
   mode,
   onModeChange,
+  isGroundOpen = false,
+  indoorStartId = 'main-entrance',
+  onIndoorStartChange,
   onFloorSelect,
   onScopeChange,
   onClose,
@@ -70,8 +76,35 @@ export function DirectionsPanel({
     () => buildSearchIndex(places, facilities, indoor, categories),
     [places, facilities, indoor, categories],
   )
-  const startOptions = useMemo(() => index.filter((result) => result.kind === 'building'), [index])
+  const buildingStartOptions = useMemo(() => index.filter((result) => result.kind === 'building'), [index])
   const allIndoorOptions = useMemo(() => index.filter((result) => result.kind !== 'building'), [index])
+  const groundStartOptions = useMemo(() => {
+    const entrance: CampusSearchResult = {
+      id: 'ground-main-entrance',
+      kind: 'room',
+      title: 'Main Entrance (You are here)',
+      subtitle: 'Ground floor · Main entrance foyer',
+      buildingId: 'main-academic',
+      buildingName: "Vasantdada Patil Pratishthan's College of Engineering and Visual Arts",
+      buildingShortName: 'Main Academic Block',
+      floorId: 'ground',
+      floorLabel: 'Ground',
+      roomId: 'main-entrance',
+      badge: 'IN',
+      color: '#dc2626',
+      confidence: 'verified',
+      searchText: 'main entrance foyer you are here ground',
+    }
+    const groundRooms = allIndoorOptions.filter((r) => r.floorId === 'ground' && Boolean(r.roomId))
+    return [entrance, ...groundRooms, ...buildingStartOptions]
+  }, [allIndoorOptions, buildingStartOptions])
+  const startOptions = isGroundOpen && navScope === 'indoor' ? groundStartOptions : buildingStartOptions
+  const displayedStart = useMemo(() => {
+    if (isGroundOpen && navScope === 'indoor') {
+      return groundStartOptions.find((entry) => entry.roomId === indoorStartId) ?? groundStartOptions[0]
+    }
+    return start
+  }, [isGroundOpen, navScope, groundStartOptions, indoorStartId, start])
   const destinationOptions = useMemo(() => {
     if (navScope === 'outdoor') {
       return index.filter((result) => result.kind === 'building')
@@ -84,7 +117,8 @@ export function DirectionsPanel({
   const activeFloorId = selectedFloorId ?? (navScope === 'indoor' ? destination?.floorId ?? null : null)
 
   const canSwap = Boolean(
-    destination && start && destination.buildingId !== start.buildingId,
+    (isGroundOpen && destination?.floorId === 'ground') ||
+      (destination && start && destination.buildingId !== start.buildingId),
   )
 
   return (
@@ -155,10 +189,17 @@ export function DirectionsPanel({
         <EndpointPicker
           label="Source"
           icon="locate"
-          selected={start}
+          selected={displayedStart}
           options={startOptions}
           placeholder="Choose where you are starting from"
-          onSelect={(result) => onStartChange(result.buildingId)}
+          onSelect={(result) => {
+            if (result.roomId) {
+              onIndoorStartChange?.(result.roomId)
+            } else {
+              onIndoorStartChange?.('main-entrance')
+              onStartChange(result.buildingId)
+            }
+          }}
           extraAction={
             onRequestLocation ? (
               <button type="button" className="endpoint-picker__clear" onClick={onRequestLocation}>
