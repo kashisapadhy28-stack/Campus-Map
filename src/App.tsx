@@ -294,11 +294,6 @@ export default function App() {
 
     if (visitor || (source === 'qr' && !buildingParam && !floorParam && !roomParam && !facilityParam)) {
       if (!fromParam) setScannedSpotPin('main-gate')
-      setNotice({
-        tone: 'info',
-        title: 'You are here · Main Campus Gate',
-        body: 'Welcome to PVPPCOE & Visual Arts. Tap ☰ (Route & Navigate) to choose any building, room or outdoor destination from here.',
-      })
       return
     }
 
@@ -753,12 +748,6 @@ export default function App() {
     setZoomNonce((value) => value + 1)
   }, [selectedId])
 
-  const toggleRight = useCallback(() => {
-    const next = !rightOpen
-    setRightOpen(next)
-    if (next && isCompact) setLeftOpen(false)
-  }, [isCompact, rightOpen])
-
   const handleBack = useCallback(() => {
     setSelectedId(null)
     setSelectedFacilityId(null)
@@ -930,72 +919,6 @@ export default function App() {
             <span className="brand-kicker">PVPPCOE · Vasantdada Patil Pratishthan&apos;s</span>
             <h1>Campus Navigator</h1>
           </div>
-        </div>
-
-        <div className="header-actions">
-          <button
-            type="button"
-            className={`header-btn${leftOpen ? ' is-active' : ''}`}
-            onClick={handleDirectionsMode}
-            aria-pressed={leftOpen}
-            aria-label="Show directions"
-            title="Directions"
-          >
-            <Icon name="compass" size={17} />
-            <span>Directions</span>
-          </button>
-          <button
-            type="button"
-            className={`header-btn${rightOpen ? ' is-active' : ''}`}
-            onClick={toggleRight}
-            aria-pressed={rightOpen}
-            aria-label={rightOpen ? 'Hide details panel' : 'Show details panel'}
-            title={rightOpen ? 'Hide details panel' : 'Show details panel'}
-          >
-            <Icon name="building" size={17} />
-            <span>{indoorOpen ? 'Room' : 'Buildings'}</span>
-          </button>
-          <a
-            className="header-btn header-btn--icon"
-            href="?page=signage"
-            aria-label="Open the physical signage family"
-            title="Signage family"
-          >
-            <Icon name="print" size={17} />
-          </a>
-          <a
-            className="header-btn header-btn--icon"
-            href="?page=accessibility"
-            aria-label="Open the proposed accessibility and safety signs"
-            title="Accessibility & safety signs"
-          >
-            <Icon name="accessibility" size={18} />
-          </a>
-          <a
-            className="header-btn header-btn--icon"
-            href="?page=brand"
-            aria-label="Open the brand identity kit"
-            title="Brand identity kit"
-          >
-            <Icon name="sparkle" size={18} />
-          </a>
-          <a
-            className="header-btn header-btn--icon"
-            href="?page=presentation"
-            aria-label="Open the final design presentation"
-            title="Design presentation"
-          >
-            <Icon name="book" size={18} />
-          </a>
-          <button
-            type="button"
-            className="header-btn header-btn--icon"
-            onClick={() => setDataOpen(true)}
-            aria-label="Open map data and sources"
-            title="Map data & sources"
-          >
-            <Icon name="info" size={18} />
-          </button>
         </div>
       </header>
 
@@ -1221,9 +1144,6 @@ export default function App() {
       <LocationPromptModal
         open={locationModalOpen}
         places={places}
-        floors={indoor?.floors ?? []}
-        indoorOpen={indoorOpen}
-        activeFloorId={indoorFloorId}
         navigation={navigation}
         currentLocation={userLocation}
         onSelectLocation={(location) => {
@@ -1232,33 +1152,6 @@ export default function App() {
           setUserLocation(location)
           setNavStartId(location.placeId)
           setToast(`You are here: ${location.label}. Tap ☰ to navigate.`)
-        }}
-        onSelectFloor={(floorId) => {
-          const academic = places.find((place) => place.id === 'main-academic')
-          if (academic && navigation) {
-            const nodeIds = navigation.placeNodes[academic.id] ?? []
-            const node =
-              nodeIds.length > 0 ? navigation.nodes.find((entry) => entry.id === nodeIds[0]) : null
-            setNavStartId(academic.id)
-            setUserLocation({
-              placeId: academic.id,
-              label: academic.shortName,
-              x: node?.x ?? academic.map.labelX ?? 700,
-              y: node?.y ?? academic.map.labelY ?? 240,
-              source: 'campus-spot',
-            })
-          }
-          setIndoorFloorId(floorId)
-          setIndoorStartId(getFloorDefaultOrigin(floorId).id)
-          setIndoorOpen(true)
-          setSelectedRoomId(null)
-          setRightOpen(false)
-          const label = indoor?.floors.find((entry) => entry.id === floorId)?.label ?? floorId
-          setToast(`You are here: ${label} floor. Tap ☰ to choose a room or destination.`)
-        }}
-        onClearLocation={() => {
-          setUserLocation(null)
-          setToast('Location pin cleared.')
         }}
         onClose={() => setLocationModalOpen(false)}
       />

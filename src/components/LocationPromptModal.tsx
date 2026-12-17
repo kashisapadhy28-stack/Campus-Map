@@ -1,18 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { CampusPlace, IndoorFloor, NavigationData, UserLocation } from '../types'
+import type { CampusPlace, NavigationData, UserLocation } from '../types'
 import { Icon } from './Icon'
 
 interface LocationPromptModalProps {
   open: boolean
   places: CampusPlace[]
-  floors?: IndoorFloor[]
-  indoorOpen?: boolean
-  activeFloorId?: string
   navigation: NavigationData | null
   currentLocation: UserLocation | null
   onSelectLocation: (location: UserLocation) => void
-  onSelectFloor?: (floorId: string) => void
-  onClearLocation: () => void
   onClose: () => void
 }
 
@@ -29,21 +24,13 @@ function resolvePlaceCoords(place: CampusPlace, navigation: NavigationData | nul
 export function LocationPromptModal({
   open,
   places,
-  floors = [],
-  indoorOpen = false,
-  activeFloorId,
   navigation,
   currentLocation,
   onSelectLocation,
-  onSelectFloor,
-  onClearLocation,
   onClose,
 }: LocationPromptModalProps) {
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'requesting' | 'ready' | 'error'>('idle')
   const [gpsMessage, setGpsMessage] = useState<string | null>(null)
-  const [gpsCoords, setGpsCoords] = useState<UserLocation['coords'] | undefined>(
-    currentLocation?.coords,
-  )
 
   useEffect(() => {
     if (!open) return
@@ -56,32 +43,15 @@ export function LocationPromptModal({
 
   if (!open) return null
 
-  const pickCampusSpot = (
-    place: CampusPlace,
-    source: UserLocation['source'] = gpsCoords ? 'gps' : 'campus-spot',
-    coordsOverride?: UserLocation['coords'],
-  ) => {
-    const { x, y } = resolvePlaceCoords(place, navigation)
-    onSelectLocation({
-      placeId: place.id,
-      label: place.shortName,
-      x,
-      y,
-      source,
-      coords: coordsOverride ?? gpsCoords,
-    })
-    onClose()
-  }
-
   const requestGps = () => {
     if (typeof window !== 'undefined' && !window.isSecureContext) {
       setGpsStatus('error')
-      setGpsMessage('Live browser GPS requires HTTPS (or localhost). Select your building spot or floor (G–6) below.')
+      setGpsMessage('Live browser GPS requires HTTPS (or localhost). Tap × to use the campus map.')
       return
     }
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setGpsStatus('error')
-      setGpsMessage('Browser geolocation is unavailable here. Pick your campus spot below instead.')
+      setGpsMessage('Browser geolocation is unavailable here.')
       return
     }
     setGpsStatus('requesting')
@@ -93,13 +63,8 @@ export function LocationPromptModal({
           lng: position.coords.longitude,
           accuracy: Math.round(position.coords.accuracy),
         }
-        setGpsCoords(coords)
         setGpsStatus('ready')
-        setGpsMessage(
-          `GPS active (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}, ±${coords.accuracy} m). Confirm your campus spot below to drop the pin accurately on this stylised map.`,
-        )
-        // Automatically place the pin at the active spot or Main Gate so the user
-        // immediately sees their marker without getting stuck if they close.
+        setGpsMessage(`Location shared (±${coords.accuracy} m).`)
         const defaultPlace =
           places.find((entry) => entry.id === (currentLocation?.placeId ?? 'main-gate')) ?? places[0]
         if (defaultPlace) {
@@ -113,13 +78,14 @@ export function LocationPromptModal({
             coords,
           })
         }
+        onClose()
       },
       (err) => {
         setGpsStatus('error')
         setGpsMessage(
           err.code === err.PERMISSION_DENIED
-            ? 'Location permission was declined. Pick where you are on campus below.'
-            : 'Could not read GPS signal right now. Pick your campus spot below.',
+            ? 'Location permission was declined.'
+            : 'Could not read GPS signal right now.',
         )
       },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
@@ -176,78 +142,6 @@ export function LocationPromptModal({
             {gpsMessage && (
               <p className={`loc-gps-note${gpsStatus === 'error' ? ' is-warn' : ''}`}>{gpsMessage}</p>
             )}
-          </div>
-
-          <div className="loc-spots">
-            <span className="loc-spots__label">Or pick your current campus spot directly</span>
-            <div className="loc-spots__grid">
-              {places.map((place) => {
-                const active = !indoorOpen && currentLocation?.placeId === place.id
-                return (
-                  <button
-                    key={place.id}
-                    type="button"
-                    className={`loc-spot-btn${active ? ' is-active' : ''}`}
-                    onClick={() => pickCampusSpot(place)}
-                  >
-                    <span className={`abbr-badge abbr-badge--${place.category}`}>{place.abbr}</span>
-                    <span>
-                      <strong>{place.shortName}</strong>
-                      <small>{place.name}</small>
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {floors.length > 0 && onSelectFloor && (
-            <div className="loc-floors">
-              <span className="loc-spots__label">Or inside Main Academic Block · select your floor</span>
-              <div className="loc-floors__strip" role="group" aria-label="Select current floor">
-                {floors.map((entry) => {
-                  const active = indoorOpen && activeFloorId === entry.id
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className={`loc-floor-btn${active ? ' is-active' : ''}`}
-                      aria-pressed={active}
-                      onClick={() => {
-                        onSelectFloor(entry.id)
-                        onClose()
-                      }}
-                    >
-                      <strong>{entry.shortLabel}</strong>
-                      <small>{entry.label}</small>
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="modal__foot">
-          <span className="loc-foot-note">
-            Stylised map (not geo-calibrated); campus spot sets the exact pin &amp; route source.
-          </span>
-          <div className="loc-foot-actions">
-            {currentLocation && (
-              <button
-                type="button"
-                className="btn btn--ghost btn--small"
-                onClick={() => {
-                  onClearLocation()
-                  onClose()
-                }}
-              >
-                Hide my pin
-              </button>
-            )}
-            <button type="button" className="btn btn--ghost btn--small" onClick={onClose}>
-              {currentLocation ? 'Done' : 'Skip for now'}
-            </button>
           </div>
         </div>
       </div>
