@@ -72,6 +72,7 @@ export default function App() {
   const { navigation, error: navigationError } = useNavigationData()
   const { registry: qrRegistry, loading: qrLoading, error: qrError, retry: qrRetry } = useQrRegistry()
   const isCompact = useMediaQuery('(max-width: 1120px)')
+  const isQrEntry = useMemo(() => readParam('src') === 'qr', [])
   const [selectedId, setSelectedId] = useState<string | null>(readBuildingFromUrl)
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(() => readParam('facility'))
   const [category, setCategory] = useState('all')
@@ -1143,7 +1144,11 @@ export default function App() {
 
       <LocationPromptModal
         open={locationModalOpen}
+        minimal={isQrEntry}
         places={places}
+        floors={indoor?.floors ?? []}
+        indoorOpen={indoorOpen}
+        activeFloorId={indoorFloorId}
         navigation={navigation}
         currentLocation={userLocation}
         onSelectLocation={(location) => {
@@ -1152,6 +1157,33 @@ export default function App() {
           setUserLocation(location)
           setNavStartId(location.placeId)
           setToast(`You are here: ${location.label}. Tap ☰ to navigate.`)
+        }}
+        onSelectFloor={(floorId) => {
+          const academic = places.find((place) => place.id === 'main-academic')
+          if (academic && navigation) {
+            const nodeIds = navigation.placeNodes[academic.id] ?? []
+            const node =
+              nodeIds.length > 0 ? navigation.nodes.find((entry) => entry.id === nodeIds[0]) : null
+            setNavStartId(academic.id)
+            setUserLocation({
+              placeId: academic.id,
+              label: academic.shortName,
+              x: node?.x ?? academic.map.labelX ?? 700,
+              y: node?.y ?? academic.map.labelY ?? 240,
+              source: 'campus-spot',
+            })
+          }
+          setIndoorFloorId(floorId)
+          setIndoorStartId(getFloorDefaultOrigin(floorId).id)
+          setIndoorOpen(true)
+          setSelectedRoomId(null)
+          setRightOpen(false)
+          const label = indoor?.floors.find((entry) => entry.id === floorId)?.label ?? floorId
+          setToast(`You are here: ${label} floor. Tap ☰ to choose a room or destination.`)
+        }}
+        onClearLocation={() => {
+          setUserLocation(null)
+          setToast('Location pin cleared.')
         }}
         onClose={() => setLocationModalOpen(false)}
       />
