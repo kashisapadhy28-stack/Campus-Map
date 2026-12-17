@@ -139,13 +139,13 @@ export function IndoorFloor3D({
     renderer.setSize(host.clientWidth || 800, host.clientHeight || 600)
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.06
+    renderer.toneMapping = THREE.NeutralToneMapping
+    renderer.toneMappingExposure = 1.04
     host.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color('#1a2c1e')
-    scene.fog = new THREE.FogExp2('#1a2c1e', 0.00022)
+    scene.background = new THREE.Color('#13291b')
+    scene.fog = new THREE.FogExp2('#13291b', 0.00018)
 
     const aspect = (host.clientWidth || 800) / Math.max(host.clientHeight || 600, 1)
     const camera = new THREE.PerspectiveCamera(40, aspect, 15, 5000)
@@ -177,10 +177,10 @@ export function IndoorFloor3D({
     controls.update()
     controlsRef.current = controls
 
-    const hemi = new THREE.HemisphereLight('#f0f9ff', '#274225', 1.08)
+    const hemi = new THREE.HemisphereLight('#ffffff', '#e6ece4', 1.18)
     scene.add(hemi)
 
-    const sun = new THREE.DirectionalLight('#fffaf0', 1.85)
+    const sun = new THREE.DirectionalLight('#fffdf8', 1.25)
     sun.position.set(-480, 780, 520)
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
@@ -514,8 +514,8 @@ export function IndoorFloor3D({
           visual.topMat.opacity = 0.04
           visual.wallMat.opacity = 0.04
         }
-        visual.edgeMat.color.setHex(visual.isCirculation ? 0x94a3b8 : 0xcbd5e1)
-        visual.edgeMat.opacity = visual.isCirculation ? 0.16 : 0.9
+        visual.edgeMat.color.set(visual.defaultEdgeColor)
+        visual.edgeMat.opacity = visual.isCirculation ? 0.16 : 0.72
       }
     })
 

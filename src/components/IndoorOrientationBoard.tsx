@@ -36,7 +36,7 @@ function hexToRgb(hex: string) {
 }
 
 /** Soft block fill mixed with paper, so the category still reads at a glance. */
-function pastel(hex: string, amount = 0.7) {
+function pastel(hex: string, amount = 0.54) {
   const { r, g, b } = hexToRgb(hex)
   const mix = (channel: number) => Math.round(channel + (255 - channel) * amount)
   return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`

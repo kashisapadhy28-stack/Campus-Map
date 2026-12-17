@@ -2955,7 +2955,48 @@ export interface FloorRoomVisual {
   topMat: THREE.MeshStandardMaterial
   wallMat: THREE.MeshStandardMaterial
   edgeMat: THREE.LineBasicMaterial
+  defaultEdgeColor: string
   isCirculation: boolean
+}
+
+function getRoom3DPalette(anchor: FloorRoomAnchor): { top: string; wall: string; edge: string } {
+  const title = anchor.title.toLowerCase()
+  const badge = anchor.badgeBg.toLowerCase()
+
+  if (anchor.icon === 'first-aid' || badge === '#dc2626' || title.includes('first aid')) {
+    return { top: '#fda4af', wall: '#fff1f2', edge: '#e11d48' }
+  }
+  if (anchor.icon === 'book' || badge === '#1d4ed8' || title.includes('library') || title.includes('reading') || title.includes('reference')) {
+    return { top: '#67e8f9', wall: '#ecfeff', edge: '#0891b2' }
+  }
+  if (title.includes('washroom') || title.includes('toilet') || badge === '#0d9488') {
+    if (title.includes('boys') || title.includes('girls') || title.includes('common')) {
+      return { top: '#a5b4fc', wall: '#eef2ff', edge: '#6366f1' }
+    }
+    return { top: '#5eead4', wall: '#f0fdfa', edge: '#0d9488' }
+  }
+  if (title.includes('canteen') || title.includes('kitchen') || badge === '#ea580c') {
+    return { top: '#fed7aa', wall: '#fff7ed', edge: '#ea580c' }
+  }
+  if (title.includes('seminar') || title.includes('auditorium') || title.includes('board room')) {
+    return { top: '#c4b5fd', wall: '#f5f3ff', edge: '#7c3aed' }
+  }
+  if (badge === '#d97706' || anchor.icon === 'admin' || title.includes('office') || title.includes('principal') || title.includes('accounts') || title.includes('registrar') || title.includes('exam') || title.includes('iqac')) {
+    return { top: '#fde078', wall: '#fefce8', edge: '#ca8a04' }
+  }
+  if (badge === '#6d28d9' || title.includes('faculty') || title.includes('staff') || title.includes('trustee') || title.includes('pa ') || title.includes('hod')) {
+    return { top: '#fdbc9e', wall: '#fff4ef', edge: '#ea580c' }
+  }
+  if (badge === '#b45309' || title.includes('workshop') || title.includes('studio') || title.includes('drawing') || title.includes('display')) {
+    return { top: '#fdba74', wall: '#fff7ed', edge: '#d97706' }
+  }
+  if (badge === '#0f766e' || anchor.icon === 'sparkle' || anchor.icon === 'monitor' || title.includes('lab')) {
+    return { top: '#f9a8d4', wall: '#fdf2f8', edge: '#db2777' }
+  }
+  if (badge === '#2563eb' || anchor.icon === 'pen' || title.includes('classroom') || title.includes('tutorial') || title.includes('applied art')) {
+    return { top: '#7cc4fa', wall: '#eff6ff', edge: '#2563eb' }
+  }
+  return { top: anchor.tint, wall: '#f8fafc', edge: '#64748b' }
 }
 
 export interface IndoorFloor3DHandles {
@@ -3067,10 +3108,10 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
     return item
   }
 
-  // Dark forest studio base matching Outdoor 3D map aesthetic
+  // Clean warm limestone plinth & forest studio base
   const lawnBaseGeo = track(new THREE.BoxGeometry(1080, 18, 1180))
   const lawnBaseMat = track(
-    new THREE.MeshStandardMaterial({ color: '#2b5d27', roughness: 0.92, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#1f4d24', roughness: 0.9, metalness: 0.02 }),
   )
   const lawnBase = new THREE.Mesh(lawnBaseGeo, lawnBaseMat)
   lawnBase.position.set(config.boardW / 2 - config.centerX, -22, config.boardH / 2 - config.centerZ)
@@ -3079,16 +3120,16 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
 
   const earthEdgeGeo = track(new THREE.BoxGeometry(1076, 12, 1176))
   const earthEdgeMat = track(
-    new THREE.MeshStandardMaterial({ color: '#243a27', roughness: 0.96, metalness: 0.01 }),
+    new THREE.MeshStandardMaterial({ color: '#18311b', roughness: 0.95, metalness: 0.01 }),
   )
   const earthEdge = new THREE.Mesh(earthEdgeGeo, earthEdgeMat)
   earthEdge.position.set(config.boardW / 2 - config.centerX, -34, config.boardH / 2 - config.centerZ)
   root.add(earthEdge)
 
-  // Clean light-gray presentation plinth
+  // Warm ivory architectural presentation plinth
   const boardGeo = track(new THREE.BoxGeometry(config.boardW + 10, 14, config.boardH + 10))
   const boardMat = track(
-    new THREE.MeshStandardMaterial({ color: '#eaedf2', roughness: 0.88, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#f3efe6', roughness: 0.84, metalness: 0.01 }),
   )
   const board = new THREE.Mesh(boardGeo, boardMat)
   board.position.set(config.boardW / 2 - config.centerX, -7.2, config.boardH / 2 - config.centerZ)
@@ -3096,10 +3137,10 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
   board.castShadow = true
   root.add(board)
 
-  // Clean white architectural floor plate tracing the building footprint
+  // Crisp pure white architectural floor plate tracing the building footprint
   const interiorFloorGeo = track(buildExtrudedPoly(config.footprintPoly, config.centerX, config.centerZ, 1.2, false))
   const interiorFloorMat = track(
-    new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.86, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.78, metalness: 0.01 }),
   )
   const interiorFloor = new THREE.Mesh(interiorFloorGeo, interiorFloorMat)
   interiorFloor.position.y = -1.0
@@ -3109,23 +3150,23 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
   // Lobby welcome threshold apron
   const apronGeo = track(buildExtrudedPoly(config.apronPoly, config.centerX, config.centerZ, 1.4, false))
   const apronMat = track(
-    new THREE.MeshStandardMaterial({ color: '#e9eef4', roughness: 0.82, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#efe6d2', roughness: 0.76, metalness: 0.01 }),
   )
   const apron = new THREE.Mesh(apronGeo, apronMat)
   apron.position.y = -0.6
   apron.receiveShadow = true
   root.add(apron)
 
-  // Clean white 3D architectural walls & staircases
+  // Crisp architectural walls & staircases
   const archGroup = new THREE.Group()
   const whiteWallTopMat = track(
-    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, metalness: 0.02 }),
+    new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.48, metalness: 0.01 }),
   )
   const whiteWallSideMat = track(
-    new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.72, metalness: 0.03 }),
+    new THREE.MeshStandardMaterial({ color: '#ece8df', roughness: 0.68, metalness: 0.02 }),
   )
   const whiteWallEdgeMat = track(
-    new THREE.LineBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.85 }),
+    new THREE.LineBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.75 }),
   )
 
   for (const [x1, y1, x2, y2, h] of config.walls) {
@@ -3146,17 +3187,17 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
   }
 
   const stairMat = track(
-    new THREE.MeshStandardMaterial({ color: '#eef2f6', roughness: 0.74, metalness: 0.03 }),
+    new THREE.MeshStandardMaterial({ color: '#f1ede4', roughness: 0.68, metalness: 0.02 }),
   )
   const stairEdgeMat = track(
-    new THREE.LineBasicMaterial({ color: '#94a3b8', transparent: true, opacity: 0.7 }),
+    new THREE.LineBasicMaterial({ color: '#64748b', transparent: true, opacity: 0.65 }),
   )
   for (const spec of config.stairs) {
     addStaircase(archGroup, spec, config, stairMat, stairEdgeMat, track)
   }
   root.add(archGroup)
 
-  // Solid text-free pastel 3D extruded rooms with clean white architectural walls
+  // Vibrant colour-coded 3D extruded rooms with luminous walls and crisp category edges
   const rooms = new Map<string, FloorRoomVisual>()
   const clickableMeshes: THREE.Mesh[] = []
 
@@ -3165,36 +3206,37 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
     group.userData.roomId = anchor.roomId
     group.userData.anchorId = anchor.id
     const isCirculation = anchor.height <= 4
+    const palette = getRoom3DPalette(anchor)
 
     const geo = track(buildExtrudedPoly(anchor.poly, config.centerX, config.centerZ, anchor.height, !isCirculation))
     const topMat = track(
       isCirculation
         ? new THREE.MeshStandardMaterial({
-            color: anchor.tint,
+            color: palette.top,
             roughness: 0.8,
             transparent: true,
             opacity: 0.04,
             depthWrite: false,
           })
         : new THREE.MeshStandardMaterial({
-            color: anchor.tint,
-            roughness: 0.64,
-            metalness: 0.03,
+            color: palette.top,
+            roughness: 0.46,
+            metalness: 0.02,
           }),
     )
     const wallMat = track(
       isCirculation
         ? new THREE.MeshStandardMaterial({
-            color: anchor.tint,
+            color: palette.wall,
             roughness: 0.8,
             transparent: true,
             opacity: 0.04,
             depthWrite: false,
           })
         : new THREE.MeshStandardMaterial({
-            color: '#f4f6f9',
-            roughness: 0.72,
-            metalness: 0.03,
+            color: palette.wall,
+            roughness: 0.62,
+            metalness: 0.02,
           }),
     )
 
@@ -3209,9 +3251,9 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
     const edgeGeo = track(new THREE.EdgesGeometry(geo, 22))
     const edgeMat = track(
       new THREE.LineBasicMaterial({
-        color: isCirculation ? '#94a3b8' : '#cbd5e1',
+        color: isCirculation ? '#94a3b8' : palette.edge,
         transparent: true,
-        opacity: isCirculation ? 0.16 : 0.9,
+        opacity: isCirculation ? 0.16 : 0.72,
       }),
     )
     const edges = new THREE.LineSegments(edgeGeo, edgeMat)
@@ -3219,7 +3261,16 @@ export function buildIndoorFloor3DScene(config: Floor3DConfig): IndoorFloor3DHan
     group.add(edges)
 
     clickableMeshes.push(mesh)
-    rooms.set(anchor.id, { anchor, group, mesh, topMat, wallMat, edgeMat, isCirculation })
+    rooms.set(anchor.id, {
+      anchor,
+      group,
+      mesh,
+      topMat,
+      wallMat,
+      edgeMat,
+      defaultEdgeColor: isCirculation ? '#94a3b8' : palette.edge,
+      isCirculation,
+    })
     root.add(group)
   }
 
